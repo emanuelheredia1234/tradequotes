@@ -54,6 +54,30 @@ describe("brandTheme", () => {
   });
 });
 
+describe("brandTheme text contrast", () => {
+  const SUNKEN = "#f0ede5";
+  it.each([
+    ["#ffe94d", undefined],
+    ["#ffffff", undefined],
+    ["#ffffff", "#ffffff"],
+    ["#000000", undefined],
+    ["#7a1fa2", undefined],
+    ["#7f7f7f", undefined],
+    ["#00ff00", "#0b1220"],
+  ])("keeps every brand-coloured text at 4.5:1 or more for %s (ink %s)", (primary, ink) => {
+    const theme = brandTheme({ primary, ink });
+    expect(contrast(theme.onFill, theme.fill)).toBeGreaterThanOrEqual(4.5);
+    // Hovered buttons too: a hover shade toward the text colour used to drop mid-tone buttons below 4.5:1.
+    expect(contrast(theme.onFill, theme.strong)).toBeGreaterThanOrEqual(4.5);
+    for (const background of ["#ffffff", SUNKEN, theme.soft]) expect(contrast(theme.ink, background)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("gives a white brand without a dark colour a solid dark button, not a grey one that looks disabled", () => {
+    const theme = brandTheme({ primary: "#ffffff", ink: "#ffffff" });
+    expect(contrast(theme.fill, "#ffffff")).toBeGreaterThanOrEqual(7);
+  });
+});
+
 describe("brandTheme with a pale primary", () => {
   it("uses the brand's dark colour for buttons and keeps the pale one as the tint", () => {
     const theme = brandTheme({ primary: "#fff6b3", ink: "#1b2a3a" });

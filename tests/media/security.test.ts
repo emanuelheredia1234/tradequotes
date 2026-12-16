@@ -238,7 +238,8 @@ describe("media route: private assets", () => {
   });
 
   it("is never publicly cacheable and is revalidated on every use", async () => {
-    for (const headers of [{ cookie: acme.cookie }, { cookie: acme.cookie, range: "bytes=0-9" }, { cookie: acme.cookie, "if-none-match": `"${leadPhoto.sha256}"` }]) {
+    const variants: Record<string, string>[] = [{ cookie: acme.cookie }, { cookie: acme.cookie, range: "bytes=0-9" }, { cookie: acme.cookie, "if-none-match": `"${leadPhoto.sha256}"` }];
+    for (const headers of variants) {
       const res = await serve(leadPhoto, headers);
       expect([200, 206, 304]).toContain(res.status);
       const cache = res.headers.get("cache-control") ?? "";
@@ -516,7 +517,7 @@ describe("uploads: hostile files", () => {
 
   it("refuses pictures with enormous dimensions without decoding them", async () => {
     // 20000 x 20000 solid PNG: a few hundred kilobytes on the wire, 1.6 GB decoded.
-    const png = await sharp({ create: { width: 20_000, height: 20_000, channels: 3, background: "#000000" } }).png({ compressionLevel: 9 }).toBuffer();
+    const png = await sharp({ create: { width: 20_000, height: 20_000, channels: 3, background: "#000000" }, limitInputPixels: false }).png({ compressionLevel: 9 }).toBuffer();
     expect(png.length).toBeLessThan(2 * MB);
     // A GIF that merely claims 65535 x 65535 in its header.
     const gif = Buffer.concat([
@@ -603,7 +604,10 @@ describe("uploads: hostile files", () => {
         .withExif({ IFD0: { Make: "LEAKY-MAKE", Artist: "LEAKY-OWNER" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "51/1 30/1 2646/100" } })
         .withIccProfile("p3");
     for (const data of [await tagged().png().toBuffer(), await tagged().webp().toBuffer(), await tagged().tiff().toBuffer()]) {
-      expect(data.includes("LEAKY-MAKE")).toBe(true);
+      // libvips writes EXIF into PNG and WebP; its TIFF writer keeps only the profile.
+      const source = await sharp(data).metadata();
+      expect(source.icc).toBeDefined();
+      if (source.format !== "tiff") expect(data.includes("LEAKY-MAKE")).toBe(true);
       for (const kind of ["work_photo", "logo"] as const) {
         const asset = await saveImageAsset({ businessId: rival.business.id, kind, visibility: "public", data });
         for (const variant of ["orig", "thumb"] as const) await expectNoMetadata((await readAsset(asset, variant)) as Buffer);
@@ -917,11 +921,11 @@ describe("quote-form drafts", () => {
     for (const asset of [abandoned, claimed, afterSubmit, library]) await age(asset);
 
     const cutoff = new Date(Date.now() - 24 * 3600_000);
-    expect(await purgeUnclaimedDraftPhotos(cutoff)).toBeGreaterThanOrEqual(1);
+    expect(await purgeUnclaimedDraftPhotos(cutoff, 100)).toBe(1);
     expect(await getAsset(abandoned.id)).toBeNull();
     for (const kept of [claimed, fresh, afterSubmit, library]) expect(await getAsset(kept.id)).not.toBeNull();
     expect(await storedFiles(tenant.business.id)).toHaveLength(4 * 2);
-    expect(await purgeUnclaimedDraftPhotos(cutoff)).toBe(0);
+    expect(await purgeUnclaimedDraftPhotos(cutoff, 100)).toBe(0);
   });
 });
 

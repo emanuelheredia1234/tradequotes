@@ -22,13 +22,15 @@ interface Props {
   initialSlot: SlotDto | null;
   /** The emailed window is no longer open. */
   slotGone: boolean;
+  /** The contractor viewing their customer's page: times can be seen but not booked. */
+  preview?: boolean;
 }
 
 /**
  * Booking on the estimate page: the soonest windows as one-tap choices, the
  * full two weeks on request, then the address and a confirm button.
  */
-export function BookingPanel({ token, booking, business, contactPhone, initialSlot, slotGone }: Props) {
+export function BookingPanel({ token, booking, business, contactPhone, initialSlot, slotGone, preview = false }: Props) {
   const router = useRouter();
   const [booked, setBooked] = useState<BookingDto | null>(booking.existing);
   const [selected, setSelected] = useState<SlotDto | null>(initialSlot);
@@ -45,6 +47,10 @@ export function BookingPanel({ token, booking, business, contactPhone, initialSl
   }, [booking.existing]);
 
   const pick = (slot: SlotDto) => {
+    if (preview) {
+      setNotice("Preview only: booking is off while you are signed in as the business. Your customer books from this page.");
+      return;
+    }
     setSelected(slot);
     setNotice(null);
     if (!startedSent.current) {
@@ -86,7 +92,7 @@ export function BookingPanel({ token, booking, business, contactPhone, initialSl
   return (
     <div>
       {notice ? (
-        <Notice tone="warn" className="mb-4">
+        <Notice tone={preview ? "info" : "warn"} className="mb-4">
           {notice}
         </Notice>
       ) : null}

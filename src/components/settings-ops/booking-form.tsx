@@ -56,6 +56,7 @@ export function BookingForm({ booking, today, timezoneLabel }: Props) {
   const set = (patch: Partial<BookingSettings>) => form.update("booking", patch);
   const err = (path: string) => form.fieldError(`booking.${path}`);
   const stepTooLong = b.slotStepMinutes > b.windowMinutes;
+  const noticeTooLong = b.minNoticeHours >= b.maxDaysAhead * 24;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,8 +125,13 @@ export function BookingForm({ booking, today, timezoneLabel }: Props) {
                 error={err("capacityPerWindow")}
                 onValue={(n) => set({ capacityPerWindow: n })}
               />
-              <Field label="Notice you need" htmlFor="min-notice" hint="The soonest a customer can book, counted from now." error={err("minNoticeHours")}>
-                <Select id="min-notice" value={b.minNoticeHours} onChange={(event) => set({ minNoticeHours: Number(event.target.value) })}>
+              <Field
+                label="Notice you need"
+                htmlFor="min-notice"
+                hint="The soonest a customer can book, counted from now."
+                error={err("minNoticeHours") ?? (noticeTooLong ? "This is longer than how far ahead customers can book, so no time could ever be offered." : null)}
+              >
+                <Select id="min-notice" value={b.minNoticeHours} invalid={noticeTooLong || Boolean(err("minNoticeHours"))} onChange={(event) => set({ minNoticeHours: Number(event.target.value) })}>
                   {withCurrent(NOTICE_HOUR_CHOICES, b.minNoticeHours).map((h) => (
                     <option key={h} value={h}>
                       {h === 0 ? "None, any open time" : formatDelay(h)}
@@ -167,6 +173,11 @@ export function BookingForm({ booking, today, timezoneLabel }: Props) {
           <Card className={cn(!b.enabled && "opacity-70")}>
             <CardHeader title="Weekly hours" description={`When visits can start and end. ${timezoneLabel}.`} />
             <CardBody>
+              {err("hours") ? (
+                <p role="alert" className="mb-4 text-sm font-medium text-danger">
+                  {err("hours")}
+                </p>
+              ) : null}
               <WeeklyHours hours={b.hours} onChange={(hours) => set({ hours })} error={(path) => err(`hours.${path}`)} />
             </CardBody>
           </Card>

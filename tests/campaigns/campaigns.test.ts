@@ -55,6 +55,8 @@ describe("ad claims guard", () => {
     expect(hasUnsupportedClaim("20% off all repairs", facts)).toBe(true);
     expect(hasUnsupportedClaim("Same-day service", facts)).toBe(true);
     expect(hasUnsupportedClaim("Get your price range in about a minute", facts)).toBe(false);
+    expect(hasUnsupportedClaim("Best remodeler in Columbus", facts)).toBe(true);
+    expect(hasUnsupportedClaim("Spring is the best time to seal a deck", facts)).toBe(false);
   });
 
   it("drops only the offending sentences of a caption and keeps short lines whole or not at all", () => {

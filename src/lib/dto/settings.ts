@@ -201,6 +201,14 @@ export function badgeBlocker(badge: string, facts: Pick<BusinessSectionData, "fr
   return BADGE_REQUIREMENTS.find((r) => r.pattern.test(badge) && !facts[r.field])?.message ?? null;
 }
 
+/**
+ * Why a badge may not be advertised where the business is, or null. California's contractor rules forbid
+ * advertising "bonded" (the same rule advertisedBadges applies to ads and the quote page).
+ */
+export function badgeRegionBlocker(badge: string, region: string | null | undefined): string | null {
+  return region?.trim().toUpperCase() === "CA" && /bonded/i.test(badge) ? "California does not allow contractors to advertise that they are bonded. Remove this badge." : null;
+}
+
 /** Live preview of an ad in the brand being edited. */
 export interface BrandPreviewRequest {
   colors: BrandKit["colors"];

@@ -23,7 +23,8 @@ const toClock = (minutes: number) => `${String(Math.floor(minutes / 60)).padStar
 /** A sensible next range: an hour after the last one ends, four hours long, inside the day. */
 function nextRange(ranges: TimeWindow[]): TimeWindow {
   if (!ranges.length) return { start: "08:00", end: "17:00" };
-  const lastEnd = toMinutes(ranges[ranges.length - 1].end);
+  // An end of "00:00" is the midnight that closes the day.
+  const lastEnd = toMinutes(ranges[ranges.length - 1].end) || 24 * 60;
   const start = Math.min(lastEnd + 60, 22 * 60);
   return { start: toClock(start), end: toClock(Math.min(start + 240, 23 * 60 + 45)) };
 }
@@ -110,6 +111,9 @@ export function WeeklyHours({ hours, onChange, error }: Props) {
                           <p role="alert" className="mt-1 text-sm font-medium text-danger">
                             {startError ?? endError}
                           </p>
+                        ) : range.end === "00:00" ? (
+                          // A time box shows midnight as 12:00 AM, which reads like the start of the day.
+                          <p className="mt-1 text-sm text-muted">Until midnight, at the end of the day.</p>
                         ) : null}
                       </div>
                     );

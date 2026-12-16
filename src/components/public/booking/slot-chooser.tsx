@@ -10,7 +10,7 @@ import { Notice } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/progress";
 
 /** A window as a large button: day on top, arrival time below. */
-export function SlotButton({ slot, selected, onClick, showDay = true }: { slot: SlotDto; selected?: boolean; onClick: () => void; showDay?: boolean }) {
+export function SlotButton({ slot, selected, onClick, showDay = true, current = false }: { slot: SlotDto; selected?: boolean; onClick: () => void; showDay?: boolean; current?: boolean }) {
   return (
     <button
       type="button"
@@ -25,15 +25,19 @@ export function SlotButton({ slot, selected, onClick, showDay = true }: { slot: 
       <span className="min-w-0">
         {showDay ? <span className="block text-[15px] font-semibold text-ink">{slot.dayLabel}</span> : null}
         <span className={cn("block", showDay ? "text-sm text-muted" : "text-[15px] font-semibold text-ink")}>Arrives {slot.timeLabel}</span>
+        {current ? <span className="block text-sm text-muted">Your current time</span> : null}
       </span>
     </button>
   );
 }
 
 /** Every open window for the next two weeks: pick a day, then a time. */
-export function AllSlots({ data, selected, onPick }: { data: SlotsResponse; selected: string | null; onPick: (slot: SlotDto) => void }) {
+export function AllSlots({ data, selected, onPick, currentStart }: { data: SlotsResponse; selected: string | null; onPick: (slot: SlotDto) => void; currentStart?: string }) {
   const days = data.days.filter((d) => d.slots.length);
-  const [day, setDay] = useState<string | null>(() => days.find((d) => d.slots.some((s) => s.start === selected))?.day ?? days[0]?.day ?? null);
+  const [day, setDay] = useState<string | null>(() => {
+    const anchor = selected ?? currentStart;
+    return days.find((d) => d.slots.some((s) => s.start === anchor))?.day ?? days[0]?.day ?? null;
+  });
   const current = days.find((d) => d.day === day) ?? days[0];
 
   if (!current) {
@@ -42,7 +46,8 @@ export function AllSlots({ data, selected, onPick }: { data: SlotsResponse; sele
 
   return (
     <div>
-      <div role="group" aria-label="Day" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Days wrap onto rows instead of scrolling sideways: a hidden scroll strip gives no hint that later days exist. */}
+      <div role="group" aria-label="Day" className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
         {days.map((d) => {
           const [weekday, ...rest] = d.dayLabel.split(", ");
           const active = d.day === current.day;
@@ -53,7 +58,7 @@ export function AllSlots({ data, selected, onPick }: { data: SlotsResponse; sele
               onClick={() => setDay(d.day)}
               aria-pressed={active}
               className={cn(
-                "flex h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-(--radius-control) border px-3 text-center transition-colors",
+                "flex h-16 min-w-0 flex-col items-center justify-center rounded-(--radius-control) border px-1 text-center transition-colors",
                 active ? "border-(--brand) bg-(--brand) text-(--on-brand)" : "border-line-strong bg-surface text-ink hover:border-ink/40",
               )}
             >
@@ -63,10 +68,10 @@ export function AllSlots({ data, selected, onPick }: { data: SlotsResponse; sele
           );
         })}
       </div>
-      <p className="mt-2 mb-2.5 text-sm font-semibold text-ink">{current.dayLabel}</p>
+      <p className="mt-4 mb-2.5 text-sm font-semibold text-ink">{current.dayLabel}</p>
       <div className="grid gap-2.5 sm:grid-cols-2">
         {current.slots.map((slot) => (
-          <SlotButton key={slot.start} slot={slot} showDay={false} selected={slot.start === selected} onClick={() => onPick(slot)} />
+          <SlotButton key={slot.start} slot={slot} showDay={false} selected={slot.start === selected} current={slot.start === currentStart} onClick={() => onPick(slot)} />
         ))}
       </div>
       <p className="mt-3 text-xs text-muted">Times are {data.timezoneLabel}. The window is when we arrive.</p>
@@ -96,7 +101,18 @@ export function useAllSlots(path: string) {
 }
 
 /** Skeleton and error states around `AllSlots`, so the panel never jumps while it loads. */
-export function AllSlotsLoader({ state, selected, onPick }: { state: ReturnType<typeof useAllSlots>; selected: string | null; onPick: (slot: SlotDto) => void }) {
+export function AllSlotsLoader({
+  state,
+  selected,
+  onPick,
+  currentStart,
+}: {
+  state: ReturnType<typeof useAllSlots>;
+  selected: string | null;
+  onPick: (slot: SlotDto) => void;
+  /** Start of the appointment being moved, marked so it is not mistaken for a new time. */
+  currentStart?: string;
+}) {
   const { data, error, loading, load } = state;
   useEffect(() => {
     if (!data && !loading && !error) void load();
@@ -115,12 +131,12 @@ export function AllSlotsLoader({ state, selected, onPick }: { state: ReturnType<
   if (!data) {
     return (
       <div aria-busy="true" aria-label="Loading times">
-        <div className="flex gap-2 overflow-hidden">
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-16 w-16 shrink-0" />
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-2">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Skeleton key={i} className="h-16" />
           ))}
         </div>
-        <div className="mt-9 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-11 grid gap-2.5 sm:grid-cols-2">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-14" />
           ))}
@@ -135,7 +151,7 @@ export function AllSlotsLoader({ state, selected, onPick }: { state: ReturnType<
           Refreshing times
         </p>
       ) : null}
-      <AllSlots data={data} selected={selected} onPick={onPick} />
+      <AllSlots data={data} selected={selected} onPick={onPick} currentStart={currentStart} />
     </div>
   );
 }

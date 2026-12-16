@@ -11,6 +11,7 @@ import { CREATIVE_FORMATS, type CreativeSpec, type FontPairId, type SocialPlatfo
 import {
   BADGE_REQUIREMENTS,
   FONT_PAIR_IDS,
+  badgeRegionBlocker,
   LIMITS,
   REVIEW_SOURCES,
   US_STATES,
@@ -45,7 +46,10 @@ const log = logger("settings");
 // Everything typed here ends up in emails, ads and public pages. Markup is never
 // needed in any of it, so tags are refused rather than escaped and stored.
 const MARKUP = /<\s*\/?\s*[a-z!?]/i;
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩]/g;
+// Bidi overrides and isolates can make stored text read differently from what was checked, and zero-width
+// spaces and byte-order marks hide text. Joiners (U+200C, U+200D) and direction marks stay: emoji sequences,
+// Persian and other scripts need them.
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 function clean(value: string, multiline: boolean): string {
   const stripped = value.replace(CONTROL, "");
@@ -179,8 +183,8 @@ const businessSchema = z
   .superRefine((value, ctx) => {
     // A badge may only state what the switches on the same page confirm.
     value.badges.forEach((badge, index) => {
-      const unmet = BADGE_REQUIREMENTS.find((r) => r.pattern.test(badge) && !value[r.field]);
-      if (unmet) ctx.addIssue({ code: "custom", path: ["badges", index], message: unmet.message });
+      const unmet = BADGE_REQUIREMENTS.find((r) => r.pattern.test(badge) && !value[r.field])?.message ?? badgeRegionBlocker(badge, value.region);
+      if (unmet) ctx.addIssue({ code: "custom", path: ["badges", index], message: unmet });
     });
     if (value.licenseNumber && !value.licensed) {
       ctx.addIssue({ code: "custom", path: ["licensed"], message: 'Turn on "Licensed" or remove the licence number.' });

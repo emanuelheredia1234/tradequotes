@@ -20,6 +20,7 @@ function questionError(question: ServiceQuestion, raw: string | undefined): stri
   if (question.type !== "number") return null;
   const n = parseNumber(value);
   if (!Number.isFinite(n) || n <= 0) return "Enter a number greater than zero.";
+  if (!Number.isInteger(n)) return "Enter a whole number.";
   const min = question.min ?? 0;
   const max = question.max;
   if (n < min || (max !== undefined && n > max)) {

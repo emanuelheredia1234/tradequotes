@@ -17,10 +17,10 @@ export function SiteFooter() {
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">Ads from your job photos, instant estimates from your prices, and visits booked online.</p>
         </div>
         <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-7 gap-y-3 text-[15px] font-medium text-ink-2">
+          <ul className="-mx-2 flex flex-wrap gap-x-3 text-[15px] font-medium text-ink-2">
             {LINKS.map((link) => (
               <li key={link.href}>
-                <Link href={link.href} className="hover:text-ink hover:underline hover:underline-offset-4">
+                <Link href={link.href} className="inline-flex min-h-11 items-center px-2 hover:text-ink hover:underline hover:underline-offset-4">
                   {link.label}
                 </Link>
               </li>

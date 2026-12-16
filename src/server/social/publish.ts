@@ -27,6 +27,7 @@ import {
   explainResultFailure,
   explainSkipped,
   explainStalled,
+  explainUnconfirmedHandoff,
   type ContractorAction,
   type Explanation,
 } from "./messages";
@@ -602,11 +603,15 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
     const fail = (errorCode: string, failure: UploadPostError["failure"], which: readonly SocialPlatform[] = platforms, status: PostTarget["status"] = "failed") =>
       Promise.all(which.map((platform) => patchTargets(post.id, [platform], failurePatch(errorCode, explainRequestFailure(platform, failure), { status }))));
 
+    // A webhook can arrive before an answer and a status read can then record a result. Whatever the hand-off
+    // learns is written only onto targets nothing has followed yet, so an outcome already read is never undone.
+    const notFollowed = unchangedSince({ requestId: null, jobId: null }, ["pending"]);
+
     if (replay) {
       // A webhook already proved the earlier send arrived: follow it instead of sending anything.
       if (attempt.requestId) {
         await closeAttempt(attempt, { httpStatus: 200, response: { recovered: "webhook" } });
-        await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.requestId });
+        await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.requestId }, notFollowed);
         return { defer: null };
       }
       // The earlier send may have arrived. Asking first avoids uploading the file a second time.
@@ -614,7 +619,7 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
         const status = await client.getStatus({ requestId: attempt.idempotencyKey });
         if (status.phase !== "not_found") {
           await closeAttempt(attempt, { httpStatus: 200, response: { recovered: "status" }, requestId: attempt.idempotencyKey });
-          await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.idempotencyKey });
+          await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.idempotencyKey }, notFollowed);
           return { defer: null };
         }
       }
@@ -647,10 +652,10 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
       const outcome = "video" in media ? await client.uploadVideo({ ...base, video: media.video, cover: media.cover }) : await client.uploadPhotos({ ...base, photos: media.photos });
       if (outcome.kind === "scheduled") {
         await closeAttempt(attempt, { httpStatus: outcome.httpStatus, response: outcome.raw, jobId: outcome.jobId, requestId: outcome.requestId });
-        await patchTargets(post.id, platforms, { jobId: outcome.jobId });
+        await patchTargets(post.id, platforms, { jobId: outcome.jobId }, notFollowed);
       } else if (outcome.kind === "accepted") {
         await closeAttempt(attempt, { httpStatus: outcome.httpStatus, response: outcome.raw, requestId: outcome.requestId });
-        await patchTargets(post.id, platforms, { status: "publishing", requestId: outcome.requestId });
+        await patchTargets(post.id, platforms, { status: "publishing", requestId: outcome.requestId }, notFollowed);
       } else if (outcome.kind === "finished") {
         await closeAttempt(attempt, { httpStatus: outcome.httpStatus, response: outcome.raw, requestId: outcome.requestId });
         const requestId = outcome.requestId;
@@ -666,33 +671,41 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
     } catch (err) {
       if (!isUploadPostError(err)) throw err;
       const closed = () => closeAttempt(attempt, { httpStatus: err.httpStatus, response: err.body ?? { failure: err.failure } });
+      // A refusal of this send says nothing about an earlier send of the same attempt whose answer was lost: a replay
+      // keeps its attempt, and so its key, until the provider answers it, or the next run would mint a second key.
+      const closedUnlessReplay = () => (replay ? Promise.resolve() : closed());
       switch (err.failure) {
+        case "bad_response":
+          // A 2xx we cannot read is still a 2xx: the provider may hold the upload. Handled like a lost answer below.
+          operatorAlert("the provider accepted an upload with an answer we cannot read", { postId: post.id, status: err.httpStatus });
+          throw err;
         case "network":
         case "server":
-          // Outcome unknown. The attempt stays open and the queue runs the job again with the same key.
+          // Outcome unknown. The attempt stays open and the job runs again with the same key, which the provider
+          // answers with the original upload instead of creating a second one.
           throw err;
         case "idempotency_in_flight":
           // The first send is still being processed: the same key must go again, so the attempt stays open.
           return { defer: new Date(Date.now() + 10_000) };
-        // Refusals below started nothing at the provider: the attempt is closed and the next run sends a fresh one.
+        // Refusals below started nothing at the provider: a first send is closed and the next run sends a fresh one.
         case "rate_limited":
-          await closed();
+          await closedUnlessReplay();
           return { defer: err.retryAt ?? new Date(Date.now() + MINUTE) };
         case "circuit_open":
         case "unauthorized":
         case "forbidden":
         case "account_not_found":
-          await closed();
+          await closedUnlessReplay();
           operatorAlert("publishing is blocked: the provider rejects our credentials", { postId: post.id, status: err.httpStatus, code: err.errorCode });
           return { defer: err.retryAt ?? new Date(Date.now() + OPERATOR_RETRY_MS) };
         case "monthly_limit":
           // The provider account's monthly allowance is used up for every tenant: hold the post until an operator acts or it resets.
-          await closed();
+          await closedUnlessReplay();
           operatorAlert("the provider's monthly upload allowance is used up", { postId: post.id });
           return { defer: new Date(Date.now() + OPERATOR_RETRY_MS) };
         case "scheduled_posts_limit": {
           // Too many posts are waiting at the provider. Posts due within 15 minutes are exempt, so hand this one over late.
-          await closed();
+          await closedUnlessReplay();
           const late = new Date(Math.max(Date.now() + MINUTE, dueTime(post) - LATE_HANDOFF_LEAD_MS));
           const db = await getDb();
           await db.update(schema.posts).set({ handoffAt: late }).where(eq(schema.posts.id, post.id));
@@ -819,7 +832,7 @@ export async function publishPostJob(postId: string): Promise<Record<string, unk
   const stillUnsent = after?.targets.filter(isUnsent) ?? [];
   if (stillUnsent.length && defer) {
     if (Date.now() - due > GIVE_UP_AFTER_DUE_MS) {
-      await Promise.all(stillUnsent.map((t) => patchTargets(postId, [t.platform], failurePatch(LOCAL.unavailable, explainRequestFailure(t.platform, "network")))));
+      await markUnavailable(postId, stillUnsent);
     } else {
       await queuePublish(post, defer);
     }
@@ -833,6 +846,16 @@ export async function publishPostJob(postId: string): Promise<Record<string, unk
   return { status, deferredUntil: stillUnsent.length && defer ? defer.toISOString() : null, simulated: post.simulated };
 }
 
+/**
+ * Fails targets the hand-off could not deliver. "Not sent" is only said where no upload is waiting for an
+ * answer; where one is, the provider may have the post, and a retry replays it under the same key.
+ */
+async function markUnavailable(postId: string, targets: readonly PostTarget[]): Promise<void> {
+  const inFlight = await inFlightPlatforms(postId);
+  const explain = (platform: SocialPlatform) => (inFlight.has(platform) ? explainUnconfirmedHandoff(platform) : explainRequestFailure(platform, "network"));
+  await Promise.all(targets.map((t) => patchTargets(postId, [t.platform], failurePatch(LOCAL.unavailable, explain(t.platform)))));
+}
+
 /** Called when the hand-off job has failed for the last time. `error` is the job's own message, for the log only. */
 export async function markPostFailed(postId: string, error: string): Promise<void> {
   const loaded = await loadPost(postId);
@@ -840,7 +863,7 @@ export async function markPostFailed(postId: string, error: string): Promise<voi
   const { post, targets } = loaded;
   if (post.status !== "scheduled" && post.status !== "publishing") return;
   const unsent = targets.filter(isUnsent);
-  await Promise.all(unsent.map((t) => patchTargets(postId, [t.platform], failurePatch(LOCAL.unavailable, explainRequestFailure(t.platform, "network")))));
+  await markUnavailable(postId, unsent);
   await releaseSubmission(postId);
   await refreshPost(postId);
   // Anything the provider did accept still needs its outcome read.

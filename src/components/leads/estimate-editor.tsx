@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Notice } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
@@ -79,7 +79,8 @@ export function EstimateEditor(props: Props) {
 
 function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUntil }: Props) {
   const [lines, setLines] = useState<Line[]>(() => linesFrom(estimate));
-  const [summary, setSummary] = useState(estimate?.summary ?? "");
+  // An automatic estimate without a price says the estimate is coming; kept, that line would reach the customer inside the estimate itself.
+  const [summary, setSummary] = useState(estimate && (estimate.highCents > 0 || estimate.source === "manual") ? estimate.summary : "");
   const [included, setIncluded] = useState((estimate?.included ?? []).join("\n"));
   const [canChange, setCanChange] = useState((estimate?.canChange ?? []).join("\n"));
   const [assumptions, setAssumptions] = useState((estimate?.assumptions ?? []).join("\n"));
@@ -96,6 +97,8 @@ function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUnt
   const form = useApiForm(fieldNames);
   const formRef = useRef<HTMLFormElement>(null);
   const [showFirstError, setShowFirstError] = useState(0);
+  // The server names line errors by position; remembering the order at submit keeps each message on its line after a move.
+  const [submittedKeys, setSubmittedKeys] = useState<string[]>([]);
 
   // A preview only: the server recomputes every figure from the same formula when it saves.
   const preview = useMemo(() => {
@@ -114,6 +117,15 @@ function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUnt
 
   const tiersWillGo = (estimate?.tiers.length ?? 0) > 0;
   const update = (key: string, patch: Partial<Line>) => setLines((all) => all.map((l) => (l.key === key ? { ...l, ...patch } : l)));
+  const move = (from: number, to: number) =>
+    setLines((all) => {
+      if (to < 0 || to >= all.length) return all;
+      const next = [...all];
+      const [line] = next.splice(from, 1);
+      next.splice(to, 0, line);
+      return next;
+    });
+  const atLimit = lines.length >= ESTIMATE_LIMITS.lineItems;
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,6 +146,7 @@ function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUnt
       timeline,
       validUntil,
     };
+    setSubmittedKeys(lines.map((l) => l.key));
     const saved = await form.submit(`/api/app/leads/${leadId}/estimate`, body);
     if (saved) onSaved();
     else setShowFirstError((n) => n + 1);
@@ -148,6 +161,10 @@ function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUnt
   }, [showFirstError]);
 
   const err = (name: string) => form.fieldError(name);
+  const lineErr = (key: string, field: keyof EstimateLineInput) => {
+    const index = submittedKeys.indexOf(key);
+    return index < 0 ? null : form.fieldError(`lineItems.${index}.${field}`);
+  };
 
   return (
     <form ref={formRef} onSubmit={onSubmit} noValidate className="space-y-6">
@@ -166,51 +183,63 @@ function EditorForm({ onClose, onSaved, leadId, estimate, today, defaultValidUnt
             const cents = preview.perLine[i];
             return (
               <li key={line.key} className="rounded-(--radius-control) border border-line bg-paper/60 p-3.5">
-                <div className="flex items-start gap-2">
-                  <Field label={`Item ${i + 1}`} htmlFor={id("name")} error={err(`lineItems.${i}.name`)} className="min-w-0 flex-1">
-                    <Input id={id("name")} value={line.name} onChange={(e) => update(line.key, { name: e.target.value })} maxLength={ESTIMATE_LIMITS.name} placeholder="What the work is" invalid={Boolean(err(`lineItems.${i}.name`))} />
-                  </Field>
-                  <Button
-                    variant="ghost"
-                    className="mt-7 size-12 shrink-0 px-0"
-                    aria-label={`Remove item ${i + 1}${line.name ? `, ${line.name}` : ""}`}
-                    disabled={lines.length === 1}
-                    onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
-                    icon={<Trash2 className="size-4" aria-hidden="true" />}
-                  />
-                </div>
-                <Field label="Description" optional htmlFor={id("description")} error={err(`lineItems.${i}.description`)} className="mt-3">
+                <Field label={`Item ${i + 1}`} htmlFor={id("name")} error={lineErr(line.key, "name")}>
+                  <Input id={id("name")} value={line.name} onChange={(e) => update(line.key, { name: e.target.value })} maxLength={ESTIMATE_LIMITS.name} placeholder="What the work is" invalid={Boolean(lineErr(line.key, "name"))} />
+                </Field>
+                <Field label="Description" optional htmlFor={id("description")} error={lineErr(line.key, "description")} className="mt-3">
                   <Input id={id("description")} value={line.description} onChange={(e) => update(line.key, { description: e.target.value })} maxLength={ESTIMATE_LIMITS.description} />
                 </Field>
                 <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  <Field label="Quantity" htmlFor={id("quantity")} error={err(`lineItems.${i}.quantity`)}>
-                    <Input id={id("quantity")} inputMode="decimal" value={line.quantity} onChange={(e) => update(line.key, { quantity: e.target.value })} invalid={Boolean(err(`lineItems.${i}.quantity`))} />
+                  <Field label="Quantity" htmlFor={id("quantity")} error={lineErr(line.key, "quantity")}>
+                    <Input id={id("quantity")} inputMode="decimal" value={line.quantity} onChange={(e) => update(line.key, { quantity: e.target.value })} invalid={Boolean(lineErr(line.key, "quantity"))} />
                   </Field>
-                  <Field label="Unit" htmlFor={id("unit")} error={err(`lineItems.${i}.unitLabel`)}>
+                  <Field label="Unit" htmlFor={id("unit")} error={lineErr(line.key, "unitLabel")}>
                     <Input id={id("unit")} value={line.unitLabel} onChange={(e) => update(line.key, { unitLabel: e.target.value })} maxLength={ESTIMATE_LIMITS.unitLabel} placeholder="per sq ft" />
                   </Field>
-                  <Field label="Low, per unit" htmlFor={id("low")} error={err(`lineItems.${i}.unitLowDollars`)}>
-                    <DollarInput id={id("low")} value={line.low} onChange={(low) => update(line.key, { low })} invalid={Boolean(err(`lineItems.${i}.unitLowDollars`))} />
+                  <Field label="Low, per unit" htmlFor={id("low")} error={lineErr(line.key, "unitLowDollars")}>
+                    <DollarInput id={id("low")} value={line.low} onChange={(low) => update(line.key, { low })} invalid={Boolean(lineErr(line.key, "unitLowDollars"))} />
                   </Field>
-                  <Field label="High, per unit" htmlFor={id("high")} error={err(`lineItems.${i}.unitHighDollars`)}>
-                    <DollarInput id={id("high")} value={line.high} onChange={(high) => update(line.key, { high })} invalid={Boolean(err(`lineItems.${i}.unitHighDollars`))} />
+                  <Field label="High, per unit" htmlFor={id("high")} error={lineErr(line.key, "unitHighDollars")}>
+                    <DollarInput id={id("high")} value={line.high} onChange={(high) => update(line.key, { high })} invalid={Boolean(lineErr(line.key, "unitHighDollars"))} />
                   </Field>
                 </div>
-                <p className="mt-2 text-right text-sm text-muted">
-                  Line total: <span className="tabular font-semibold text-ink">{cents ? formatRange(cents.totalLowCents, cents.totalHighCents) : "–"}</span>
-                </p>
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <div className="-ml-2 flex">
+                    <Button variant="ghost" className="size-11 px-0" aria-label={`Move item ${i + 1} up`} disabled={i === 0} onClick={() => move(i, i - 1)} icon={<ArrowUp className="size-4" aria-hidden="true" />} />
+                    <Button
+                      variant="ghost"
+                      className="size-11 px-0"
+                      aria-label={`Move item ${i + 1} down`}
+                      disabled={i === lines.length - 1}
+                      onClick={() => move(i, i + 1)}
+                      icon={<ArrowDown className="size-4" aria-hidden="true" />}
+                    />
+                    <Button
+                      variant="ghost"
+                      className="size-11 px-0 text-danger"
+                      aria-label={`Remove item ${i + 1}${line.name ? `, ${line.name}` : ""}`}
+                      disabled={lines.length === 1}
+                      onClick={() => setLines((all) => all.filter((l) => l.key !== line.key))}
+                      icon={<Trash2 className="size-4" aria-hidden="true" />}
+                    />
+                  </div>
+                  <p className="text-sm text-muted">
+                    Line total: <span className="tabular font-semibold text-ink">{cents ? formatRange(cents.totalLowCents, cents.totalHighCents) : "–"}</span>
+                  </p>
+                </div>
               </li>
             );
           })}
         </ol>
         <Button
           variant="secondary"
-          disabled={lines.length >= ESTIMATE_LIMITS.lineItems}
+          disabled={atLimit}
           onClick={() => setLines((all) => [...all, { key: newKey(), name: "", description: "", quantity: "1", unitLabel: "per job", low: "", high: "" }])}
           icon={<Plus className="size-4" aria-hidden="true" />}
         >
           Add line item
         </Button>
+        {atLimit ? <p className="text-sm text-muted">An estimate can have up to {ESTIMATE_LIMITS.lineItems} line items. Combine smaller items to make room.</p> : null}
         <div aria-live="polite" className="rounded-(--radius-control) bg-sunken px-4 py-3">
           <p className="text-sm text-muted">The customer sees</p>
           <p className="tabular text-xl font-extrabold text-ink">{preview.total ? formatRange(preview.total.lowCents, preview.total.highCents) : "Fill in every price to see the total"}</p>

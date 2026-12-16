@@ -1,13 +1,11 @@
 import "server-only";
-import { and, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
+import { and, eq, isNotNull, lt, or } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { deleteExpiredSessions } from "./auth/session";
 import { getDb, schema } from "./db/client";
 import { enqueue } from "./jobs/queue";
-import { errorMessage, logger } from "./log";
-import { deleteAsset } from "./media/assets";
+import { purgeUnclaimedDraftPhotos } from "./media/assets";
 
-const log = logger("maintenance");
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -33,30 +31,9 @@ export async function scheduleMaintenance(delayMs = 15 * 60_000): Promise<void> 
   await enqueue("maintenance.daily", {}, { runAt, dedupeKey: dailyKey(runAt), priority: 500 });
 }
 
-async function deleteAbandonedDraftPhotos(): Promise<number> {
-  const db = await getDb();
-  const stale = await db
-    .select()
-    .from(schema.assets)
-    .where(
-      and(
-        eq(schema.assets.kind, "lead_photo"),
-        isNull(schema.assets.leadId),
-        isNotNull(schema.assets.draftKey),
-        lt(schema.assets.createdAt, new Date(Date.now() - DRAFT_PHOTO_TTL_MS)),
-      ),
-    )
-    .limit(DRAFT_BATCH);
-  let removed = 0;
-  for (const asset of stale) {
-    try {
-      await deleteAsset(asset);
-      removed += 1;
-    } catch (err) {
-      log.warn("could not delete an abandoned draft photo", { assetId: asset.id, error: errorMessage(err) });
-    }
-  }
-  return removed;
+/** Re-checks the claim inside the delete, so a photo attached to a request a moment ago is never removed. */
+function deleteAbandonedDraftPhotos(): Promise<number> {
+  return purgeUnclaimedDraftPhotos(new Date(Date.now() - DRAFT_PHOTO_TTL_MS), DRAFT_BATCH);
 }
 
 /** Job: housekeeping that keeps private data and table sizes in check. Schedules tomorrow's run before it starts work. */

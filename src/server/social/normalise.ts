@@ -149,16 +149,6 @@ export function normaliseResults(value: unknown, opts: { final: boolean } = { fi
   return [];
 }
 
-/** A webhook delivery carries one platform: `platform` at the top and the outcome under `result`. */
-export function normaliseWebhookResult(payload: unknown): NormalisedResult | null {
-  if (!isRecord(payload)) return null;
-  const platform = str(payload.platform);
-  if (!platform) return null;
-  const result = isRecord(payload.result) ? payload.result : {};
-  // The code's position in the payload is not documented; accept it on either level.
-  return normaliseResult(platform, { ...result, error_code: result.error_code ?? payload.error_code });
-}
-
 const DONE_STATUSES = new Set(["completed", "failed", "retryable"]);
 const APPROVAL_STATUSES = new Set(["pending_approval", "draft", "approving", "rejected", "withdrawn", "expired"]);
 

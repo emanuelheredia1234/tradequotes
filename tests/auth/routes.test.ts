@@ -1,5 +1,5 @@
 import "./mocks";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { closeDb, getDb, schema } from "@/server/db/client";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { POST as login } from "@/app/api/auth/login/route";
@@ -12,7 +12,7 @@ import { registerUser } from "@/server/auth/accounts";
 import { createSession, findSessionUser } from "@/server/auth/session";
 import { createBusiness } from "@/server/businesses/service";
 import { sha256 } from "@/server/security/secret";
-import { call, cookieJar, lastResetToken, outbox, resetState, setEnv } from "./helpers";
+import { call, cookieJar, nextResetToken, outbox, resetState, setEnv } from "./helpers";
 
 const PASSWORD = "correct horse battery";
 const DANA = { name: "Dana Reyes", email: "dana@example.com", password: PASSWORD };
@@ -38,7 +38,7 @@ describe("POST /api/auth/signup", () => {
   it("returns field errors and creates nothing for bad input", async () => {
     const res = await call(signup, "/api/auth/signup", { name: "", email: "nope", password: "short" });
     expect(res.status).toBe(400);
-    expect(Object.keys(res.error?.fields ?? {}).sort()).toEqual(["email", "name"]);
+    expect(Object.keys(res.error?.fields ?? {}).sort()).toEqual(["email", "name", "password"]);
     const weak = await call(signup, "/api/auth/signup", { ...DANA, password: "short" });
     expect(weak.error?.fields?.password).toMatch(/at least 8/i);
     expect(cookieJar.writes).toHaveLength(0);
@@ -221,7 +221,17 @@ describe("POST /api/auth/forgot", () => {
     expect(known.status).toBe(200);
     expect(unknown.status).toBe(200);
     expect(unknown.data).toEqual(known.data);
-    expect(outbox.map((e) => [e.kind, e.to])).toEqual([["password_reset", DANA.email]]);
+    await vi.waitFor(() => expect(outbox.map((e) => [e.kind, e.to])).toEqual([["password_reset", DANA.email]]));
+  });
+
+  it("answers before the reset work is done, so its timing does not show whether an account exists", async () => {
+    await registerUser(DANA);
+    outbox.length = 0;
+    const res = await call(forgot, "/api/auth/forgot", { email: DANA.email });
+    expect(res.status).toBe(200);
+    // The reply is already back while the link is still being stored and emailed.
+    expect(outbox).toHaveLength(0);
+    await nextResetToken();
   });
 
   it("sends at most 3 reset emails an hour to one address, whoever asks", async () => {
@@ -229,7 +239,9 @@ describe("POST /api/auth/forgot", () => {
     outbox.length = 0;
     for (let i = 0; i < 3; i++) expect((await call(forgot, "/api/auth/forgot", { email: DANA.email }, { ip: `198.51.100.${40 + i}` })).status).toBe(200);
     expect((await call(forgot, "/api/auth/forgot", { email: DANA.email }, { ip: "198.51.100.50" })).status).toBe(429);
-    expect(outbox).toHaveLength(3);
+    // Letter case and spaces do not make a new address.
+    expect((await call(forgot, "/api/auth/forgot", { email: " DANA@example.COM " }, { ip: "198.51.100.51" })).status).toBe(429);
+    await vi.waitFor(() => expect(outbox).toHaveLength(3));
     // The cap applies to addresses without an account too, so it gives nothing away.
     for (let i = 0; i < 3; i++) expect((await call(forgot, "/api/auth/forgot", { email: "nobody@example.com" }, { ip: `198.51.100.${60 + i}` })).status).toBe(200);
     expect((await call(forgot, "/api/auth/forgot", { email: "nobody@example.com" }, { ip: "198.51.100.70" })).status).toBe(429);
@@ -241,7 +253,7 @@ describe("POST /api/auth/reset", () => {
     const user = await registerUser(DANA);
     const elsewhere = await createSession(user.id);
     await call(forgot, "/api/auth/forgot", { email: DANA.email });
-    const token = lastResetToken();
+    const token = await nextResetToken();
 
     const res = await call(reset, "/api/auth/reset", { token, password: "a brand new secret" });
     expect(res.status).toBe(200);
@@ -255,7 +267,7 @@ describe("POST /api/auth/reset", () => {
   it("refuses a used or altered link without signing anyone in", async () => {
     await registerUser(DANA);
     await call(forgot, "/api/auth/forgot", { email: DANA.email });
-    const token = lastResetToken();
+    const token = await nextResetToken();
     await call(reset, "/api/auth/reset", { token, password: "a brand new secret" });
     cookieJar.writes.length = 0;
 

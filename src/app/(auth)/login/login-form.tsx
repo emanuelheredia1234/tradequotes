@@ -45,8 +45,8 @@ export function LoginForm({ next }: { next: string | null }) {
       <Button type="submit" size="lg" full loading={form.pending}>
         Sign in
       </Button>
-      <p className="text-center text-sm">
-        <Link href="/forgot-password" className="font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
+      <p className="-mb-2 text-center text-sm">
+        <Link href="/forgot-password" className="inline-flex min-h-11 items-center px-2 font-medium text-muted underline-offset-4 hover:text-ink hover:underline">
           Forgot your password?
         </Link>
       </p>

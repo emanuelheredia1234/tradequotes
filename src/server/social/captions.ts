@@ -225,6 +225,18 @@ export function withoutContactDetails(text: string): string {
   return dropSentences(text, (sentence) => PHONE_PATTERN.test(sentence) || EMAIL_PATTERN.test(sentence) || HANDLE_PATTERN.test(sentence) || URL_PATTERN.test(sentence));
 }
 
+/** A phone number written the way people write one: separated groups, brackets or a country code. */
+const FORMATTED_PHONE = /(?:\+\d{1,3}[\s.-]?)?\(?\d{2,4}\)?[\s.-]\d{2,4}[\s.-]\d{3,4}/;
+
+/**
+ * The licence line for Google Business. The line is a legal requirement and a licence number is often a long
+ * run of digits, so a bare number stays. The field is free text, though, and a line that carries an email,
+ * address, handle or a written-out phone number is not a licence: it is left out rather than get the post removed.
+ */
+function licenceForGoogle(line: string): string {
+  return EMAIL_PATTERN.test(line) || URL_PATTERN.test(line) || HANDLE_PATTERN.test(line) || FORMATTED_PHONE.test(line) ? "" : line;
+}
+
 /** "#RoofRepair" from "roof repair", "#roofing" from "#Roofing!"; drops empties and case-insensitive repeats. */
 export function normaliseHashtags(tags: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -397,7 +409,7 @@ export function composeTexts(input: ComposeInput): ComposedTexts {
   if (has("google_business")) {
     const link = links.google_business;
     const cta = link ? `Use the Book button to get your ${offer}.` : "";
-    const body = assemble({ body: withoutContactDetails(short) || withoutContactDetails(headline), fixed: [cta, licence], hashtags: [] }, TEXT_LIMITS.googleBusiness);
+    const body = assemble({ body: withoutContactDetails(short) || withoutContactDetails(headline), fixed: [cta, licenceForGoogle(licence)], hashtags: [] }, TEXT_LIMITS.googleBusiness);
     // There is no Google Business text field: the generic title is the post.
     fields.title = body;
     if (link) {

@@ -52,6 +52,8 @@ export function sentence(text: string): string {
  */
 export function oneLine(value: string): string {
   return value
+    // Direction overrides would let a name display reversed or reordered ("Acme" shown as someone else) in the inbox.
+    .replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
     .replace(/[\p{Cc}\u2028\u2029]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim();

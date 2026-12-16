@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyRequestFailure, classifyResultFailure } from "@/server/social/errors";
-import { normaliseProfile, normaliseStatus, normaliseSubmit, normaliseWebhookResult } from "@/server/social/normalise";
+import { normaliseProfile, normaliseStatus, normaliseSubmit } from "@/server/social/normalise";
 import type { RequestFailure, RetryClass } from "@/server/social/types";
 
 /** Bodies below are the provider's documented examples, verbatim. */
@@ -163,31 +163,6 @@ describe("status reads", () => {
     expect(normaliseStatus(200, { status: "something_new" }).phase).toBe("running");
     expect(normaliseStatus(200, { status: "pending" }).phase).toBe("pending");
     expect(normaliseStatus(200, { status: "pending_approval" }).phase).toBe("approval");
-  });
-});
-
-describe("webhook payload", () => {
-  it("upload_completed carries one platform's result", () => {
-    const result = normaliseWebhookResult({
-      event: "upload_completed",
-      request_id: "f7e8d9c0b1a2...",
-      job_id: "a1b2c3d4e5f6...",
-      external_id: "cms-post-8841",
-      user_email: "user@example.com",
-      profile_username: "your_profile_username",
-      platform: "instagram",
-      media_type: "video",
-      title: "My Awesome Video",
-      caption: "Check this out! #cool",
-      result: { success: true, url: "https://www.instagram.com/p/C1234567890/", publish_id: "17987654321098765", post_id: "17987654321098765", error: null },
-      created_at: "2024-03-15T14:30:00.000000",
-    });
-    expect(result).toMatchObject({ platform: "instagram", state: "published", postUrl: "https://www.instagram.com/p/C1234567890/", postId: "17987654321098765" });
-  });
-
-  it("a failed delivery takes the code from either level", () => {
-    expect(normaliseWebhookResult({ platform: "facebook", error_code: "account_reauth_required", result: { success: false, error: "x" } })).toMatchObject({ state: "failed", retryClass: "reconnect" });
-    expect(normaliseWebhookResult({ platform: "facebook", result: { success: false, error_code: "content_duplicate" } })).toMatchObject({ state: "failed", retryClass: "fix_content" });
   });
 });
 

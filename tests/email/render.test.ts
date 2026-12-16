@@ -96,6 +96,66 @@ describe("hostile input", () => {
     expect(hrefs(html)).toContain('https://example.com/b/x" onmouseover="alert(1)');
   });
 
+  /**
+   * Replaces every URL field (any key ending in "url", at any depth) with `url`,
+   * except the unsubscribe link: an opt-out email without a working one is
+   * refused outright, which the next test covers.
+   */
+  function withUrls<T>(value: T, url: string, key = ""): T {
+    if (typeof value === "string") return (/url$/i.test(key) && key !== "unsubscribeUrl" ? url : value) as T;
+    if (Array.isArray(value)) return value.map((item) => withUrls(item, url)) as T;
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withUrls(v, url, k)])) as T;
+    return value;
+  }
+
+  /** Every attribute value in the HTML part, with the quoted values' content removed so only the markup itself is left. */
+  function bareTags(html: string): string[] {
+    return [...html.matchAll(/<[a-z][^>]*>/gi)].map(([tag]) => tag.replace(/"[^"]*"/g, '""'));
+  }
+
+  it.each(ALL_KINDS)("%s never links or loads a script, data or other non-web URL from any URL field", (kind) => {
+    for (const url of ["javascript:alert(1)", " JavaScript:alert(1)", "data:text/html;base64,PHNjcmlwdD4=", "vbscript:msgbox(1)", "java&#115;cript:alert(1)"]) {
+      const { html } = renderEmail(kind, withUrls(SAMPLES[kind], url));
+      expect(html.toLowerCase()).not.toMatch(/javascript:|data:text|vbscript:|java&amp;#115;cript/);
+      for (const src of html.matchAll(/<img\b[^>]*\bsrc="([^"]*)"/g)) expect(src[1]).toMatch(/^https?:\/\//);
+    }
+  });
+
+  it.each(OPT_OUT_KINDS)("%s is refused rather than sent with an unsubscribe link that is not a web page", (kind) => {
+    for (const unsubscribeUrl of ["javascript:alert(1)", "mailto:x@example.com", ""]) {
+      expect(() => renderEmail(kind, { ...SAMPLES[kind], unsubscribeUrl })).toThrow(/web unsubscribe link/);
+    }
+  });
+
+  it.each(ALL_KINDS)("%s keeps a quote or angle bracket in any URL field inside its attribute", (kind) => {
+    const { html } = renderEmail(kind, withUrls(SAMPLES[kind], `https://example.com/x" onmouseover="alert(1)'><script>alert(1)</script>`));
+    expect(html).not.toContain("<script>");
+    for (const tag of bareTags(html)) expect(tag).not.toMatch(/\bon\w+\s*=/i);
+  });
+
+  it("only loads the logo and the job photo from web addresses", () => {
+    const { html } = render("follow_up", { business: { ...business, logoUrl: "data:image/png;base64,AAAA" }, photoUrl: "file:///etc/passwd" });
+    expect(html).not.toContain("data:image");
+    expect(html).not.toContain("file:");
+    expect(html).not.toMatch(/<img\b[^>]*src=""/);
+  });
+
+  it("escapes markup in a phone number, a licence line and a customer's email address", () => {
+    const { html } = renderEmail("contractor_new_lead", {
+      ...SAMPLES.contractor_new_lead,
+      leadEmail: `dana"onclick="alert(1)@example.com`,
+      leadPhone: `<b>303</b>5550142`,
+    });
+    expect(html).not.toContain("<b>303</b>");
+    for (const tag of bareTags(html)) expect(tag).not.toMatch(/\bon\w+\s*=/i);
+  });
+
+  it("drops direction overrides from the subject, where they could disguise who it is from", () => {
+    const { subject, preheader } = render("estimate_ready", { business: { ...business, name: "Acme\u202egnifooR\u202c" } });
+    expect(subject).not.toMatch(/[\u202a-\u202e\u2066-\u2069]/);
+    expect(preheader).not.toMatch(/[\u202a-\u202e\u2066-\u2069]/);
+  });
+
   it("keeps line breaks in a name out of the subject, where they would start a new header", () => {
     const { subject } = render("estimate_ready", { business: { ...business, name: "Acme Roofing\r\nBcc: attacker@example.com" } });
     expect(subject).not.toMatch(/[\r\n]/);

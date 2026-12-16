@@ -45,7 +45,7 @@ const RULES: Rule[] = [
   { pattern: /[$€£]\s?\d|\b\d+\s?(%|percent)\s?(off|discount|savings?)\b|\b(half|\d+)\s?off\b|\bsave\s+(up to\s+)?[$\d]/i },
   { pattern: /\b(discount|coupon|promo code|rebate|financing|0%\s?apr|no money down|price match)\b/i, allowed: (f) => f.hasOffer },
   { pattern: /\b(guarantee[ds]?|warrant(y|ies|ied)|money[- ]back|risk[- ]free)\b/i, allowed: (f) => f.badges.some((b) => /guarantee|warrant/.test(b)) },
-  { pattern: /(#\s?1\b|\bnumber one\b|\bbest\s+(in|price|rated|roofer|plumber|contractor|company|service)\b|\blowest price|\bcheapest\b|\bunbeatable\b|\btop[- ]rated\b|\baward[- ]winning\b)/i },
+  { pattern: /(#\s?1\b|\bnumber one\b|\bbest\s+(?!time\b|way\b|season\b|months?\b)[a-z]+|\blowest price|\bcheapest\b|\bunbeatable\b|\btop[- ]rated\b|\baward[- ]winning\b)/i },
   { pattern: /\bfree\b/i, allowed: (f) => f.freeEstimates },
   { pattern: /\blicen[sc]ed\b/i, allowed: (f) => f.licensed },
   { pattern: /\binsured\b/i, allowed: (f) => f.insured },

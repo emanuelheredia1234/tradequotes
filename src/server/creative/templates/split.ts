@@ -1,7 +1,7 @@
 import "server-only";
 import { rgba } from "@/lib/color";
 import { fillRoundRect, withShadow, type Rect } from "../draw";
-import { copyBlocks, copyColumn, drawStack, legalBlock, markOverPhoto, markScrim, photoFill, shapeOf, stackHeight, toneOn } from "../components";
+import { copyBlocks, copyBlocksWithin, copyColumn, drawStack, legalBlock, markOverPhoto, markScrim, photoFill, shapeOf, stackHeight, toneOn } from "../components";
 import type { ImageTemplate, Scene } from "../types";
 
 /** Copy centred in the free part of a panel, with the licence line pinned to the panel's bottom edge. */
@@ -49,19 +49,20 @@ function drawStacked(scene: Scene, align: "left" | "center"): void {
 function drawStory(scene: Scene): void {
   const { ctx, u, safe, palette } = scene;
   const column = copyColumn(scene);
-  const pad = u * 4.8;
+  const pad = u * 4.4;
   const brandRow = u * 8.2;
   const tone = toneOn(scene, "primary");
   const textWidth = column.w - pad * 2;
-  const blocks = copyBlocks(scene, {
-    x: safe.x + pad,
+  const blocks = copyBlocksWithin(scene, {
+    x: column.x + pad,
     width: textWidth,
-    maxHeight: safe.h - brandRow - u * 6 - pad * 2,
+    maxHeight: safe.h - brandRow - u * 4 - pad * 2,
     tone,
     headlineSize: u * 10.4,
   });
   const cardH = stackHeight(blocks) + pad * 2;
-  const card: Rect = { x: safe.x, y: safe.y + safe.h - cardH, w: safe.w, h: cardH };
+  // The card is only as wide as the copy column: wider, it would run under TikTok's buttons and leave the copy off-centre in it.
+  const card: Rect = { x: column.x, y: safe.y + safe.h - cardH, w: column.w, h: cardH };
 
   photoFill(scene, 0, { x: 0, y: 0, w: scene.W, h: scene.H });
   markScrim(scene);

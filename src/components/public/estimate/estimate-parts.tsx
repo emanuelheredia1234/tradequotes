@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import type { EstimateDto, EstimateView } from "@/lib/api";
 import { api, errorText } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
-import { formatRange } from "@/lib/format";
+import { formatMoney, formatRange } from "@/lib/format";
 import { usePoll } from "@/components/ui/use-poll";
 import { PhotoPicker, uploadWithProgress, usePhotoUploads } from "../photo-uploads";
 
@@ -38,7 +38,7 @@ export function Estimating({ token, serviceName, businessName }: { token: string
           <Hourglass className="relative size-5" aria-hidden="true" />
         </span>
         <div>
-          <p className="text-lg font-bold text-ink">Preparing your estimate</p>
+          <h2 className="text-lg font-bold text-ink">Preparing your estimate</h2>
           <p className="text-[15px] text-muted">{serviceName}</p>
         </div>
       </div>
@@ -57,7 +57,20 @@ export function Estimating({ token, serviceName, businessName }: { token: string
 }
 
 /** The price, with good / better / best options when the price book has them. */
-export function PriceCard({ token, estimate, ownerName, serviceName }: { token: string; estimate: EstimateDto; ownerName: string; serviceName: string }) {
+export function PriceCard({
+  token,
+  estimate,
+  ownerName,
+  serviceName,
+  preview = false,
+}: {
+  token: string;
+  estimate: EstimateDto;
+  ownerName: string;
+  serviceName: string;
+  /** The contractor looking at their customer's page: options can be compared, but the customer's choice stays as it is. */
+  preview?: boolean;
+}) {
   const [tier, setTier] = useState<string | null>(estimate.selectedTier);
   const [saving, setSaving] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [message, setMessage] = useState("");
@@ -69,6 +82,11 @@ export function PriceCard({ token, estimate, ownerName, serviceName }: { token: 
     if (key === tier || saving === "saving") return;
     const previous = tier;
     setTier(key);
+    if (preview) {
+      setSaving("saved");
+      setMessage("Preview only: your customer's choice is not changed.");
+      return;
+    }
     setSaving("saving");
     setMessage("");
     try {
@@ -84,16 +102,19 @@ export function PriceCard({ token, estimate, ownerName, serviceName }: { token: 
 
   return (
     <div>
-      <p className="text-sm font-semibold uppercase tracking-wide text-muted">{estimate.ballpark ? "Ballpark online estimate" : "Online estimate"}</p>
-      <p className="tabular mt-1 text-[40px] leading-none font-extrabold tracking-tight text-ink sm:text-5xl">{formatRange(low, high)}</p>
+      <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{estimate.ballpark ? "Ballpark online estimate" : "Online estimate"}</h2>
+      {/* Sized to the screen so a typical range stays on one line on a phone; each figure stays whole if it must wrap. */}
+      <p className="tabular mt-1 text-[clamp(1.75rem,7.6vw,3rem)] leading-tight font-extrabold tracking-tight text-ink">
+        <Range low={low} high={high} />
+      </p>
       <p className="mt-2 text-[15px] text-ink-2">
         {chosen ? `${chosen.label} · ` : ""}
         {serviceName}
       </p>
       <p className="mt-3 rounded-(--radius-control) bg-sunken px-3.5 py-2.5 text-sm leading-relaxed text-ink-2">
         {estimate.ballpark
-          ? `This range is wide because some details need a look in person. ${ownerName} confirms the exact price after a visit.`
-          : `This is an online estimate, not a final quote. ${ownerName} confirms the exact price after a visit.`}
+          ? `This is an online estimate, not a contract or a final quote. The range is wide because some details need a look in person; ${ownerName} confirms the exact price after a visit.`
+          : `This is an online estimate, not a contract or a final quote. ${ownerName} confirms the exact price after a visit.`}
       </p>
       {estimate.summary ? <p className="mt-4 text-[15px] leading-relaxed text-ink">{estimate.summary}</p> : null}
 
@@ -135,6 +156,15 @@ export function PriceCard({ token, estimate, ownerName, serviceName }: { token: 
         </fieldset>
       ) : null}
     </div>
+  );
+}
+
+function Range({ low, high }: { low: number; high: number }) {
+  if (low === high) return <span className="whitespace-nowrap">{formatMoney(low)}</span>;
+  return (
+    <>
+      <span className="whitespace-nowrap">{formatMoney(low)} –</span> <span className="whitespace-nowrap">{formatMoney(high)}</span>
+    </>
   );
 }
 
@@ -201,10 +231,12 @@ export function InReview({ ownerName, serviceName, bookingOpen }: { ownerName: s
       <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--brand-soft) text-(--brand-ink)">
         <Mail className="size-5" aria-hidden="true" />
       </span>
-      <div>
-        <p className="text-lg font-bold text-ink">{ownerName} will email your exact estimate</p>
+      <div className="min-w-0">
+        <h2 className="text-lg font-bold text-ink">{ownerName} will email your exact estimate</h2>
+        {/* The service may be the customer's own words ("Something else"), so it is shown as given, not built into a sentence. */}
+        <p className="mt-0.5 text-[15px] font-semibold break-words text-ink-2">{serviceName}</p>
         <p className="mt-1 text-[15px] leading-relaxed text-ink-2">
-          Your request for {serviceName.toLowerCase()} needs a closer look than an online price allows, so {ownerName} is pricing it personally.
+          This job needs a closer look than an online price allows, so {ownerName} is pricing it personally.
           {bookingOpen ? " You can already pick a time for a visit." : ""}
         </p>
       </div>
@@ -213,7 +245,7 @@ export function InReview({ ownerName, serviceName, bookingOpen }: { ownerName: s
 }
 
 /** Photos after the fact, straight onto the request. */
-export function AddPhotos({ token, ownerName, existing }: { token: string; ownerName: string; existing: number }) {
+export function AddPhotos({ token, ownerName, existing, preview = false }: { token: string; ownerName: string; existing: number; preview?: boolean }) {
   const room = Math.max(0, 8 - existing);
   const uploads = usePhotoUploads({
     max: room,
@@ -232,7 +264,13 @@ export function AddPhotos({ token, ownerName, existing }: { token: string; owner
         Photos of the area help {ownerName} prepare for the visit and price the job closely. Only {ownerName} sees them.
       </p>
       <div className="mt-4">
-        {room ? <PhotoPicker uploads={uploads} max={room} inputId="estimate-photos" /> : <p className="text-sm text-muted">You have shared the most photos one request can have.</p>}
+        {preview ? (
+          <p className="text-sm text-muted">Preview only: your customer adds photos here. Their photos are in the request on your dashboard.</p>
+        ) : room ? (
+          <PhotoPicker uploads={uploads} max={room} inputId="estimate-photos" />
+        ) : (
+          <p className="text-sm text-muted">You have shared the most photos one request can have.</p>
+        )}
       </div>
     </div>
   );

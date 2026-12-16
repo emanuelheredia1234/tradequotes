@@ -18,12 +18,12 @@ export function Hero() {
             Add your website and a few photos of finished work. TradeQuotes makes the ads, answers every quote request with an instant estimate from your price list, and lets the
             customer book a visit.
           </p>
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+          <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-6">
             <LinkButton href="/signup" size="lg" className="px-7 text-[17px]">
               Start free
               <ArrowRight className="size-5" aria-hidden="true" />
             </LinkButton>
-            <Link href="#how" className="text-center text-[15px] font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline sm:text-left">
+            <Link href="#how" className="inline-flex min-h-11 items-center justify-center text-[15px] font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline sm:justify-start">
               See how it works
             </Link>
           </div>

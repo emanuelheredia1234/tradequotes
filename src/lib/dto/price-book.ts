@@ -42,6 +42,12 @@ export interface PriceBookService extends ServiceFields {
   sort: number;
   /** Quote requests that refer to this service. */
   requestCount: number;
+  /**
+   * When the service was last saved (ISO). The editor sends it back with a
+   * save, so a save based on an older copy is refused instead of silently
+   * undoing changes made in another window.
+   */
+  version: string;
 }
 
 /** One row of the quick price editor: the nine-in-ten edit. */

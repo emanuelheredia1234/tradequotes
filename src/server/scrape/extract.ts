@@ -110,20 +110,23 @@ export function plainText(value: unknown, maxLength = 500): string {
   // Decoded twice at most by design: once here, so "&lt;script&gt;" is also seen as a tag and removed.
   const decoded = decodeEntities(String(value).slice(0, maxLength * 8));
   const stripped = decoded
-    .replace(/<(script|style)\b[^>]*>[\s\S]*?(<\/\1\s*>|$)/gi, " ")
-    .replace(/<\/?[a-z!][^>]*>/gi, " ")
+    // Tag bodies stop at the next "<" as well as ">": with "[^>]*" an unclosed "<a <a <a ..." makes every match scan to the end (quadratic).
+    .replace(/<(script|style)\b[^<>]*>[\s\S]*?(<\/\1\s*>|$)/gi, " ")
+    .replace(/<\/?[a-z!][^<>]*>/gi, " ")
     // Control characters are exactly what must go.
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   return collapse(stripped).slice(0, maxLength);
 }
 
-/** Resolves a link against the page and keeps only http(s) targets. */
+/** Resolves a link against the page and keeps only http(s) targets without credentials. */
 export function resolveUrl(href: string | undefined | null, base: string): string | null {
   const raw = (href ?? "").trim();
   if (!raw || raw.length > 2000) return null;
   try {
     const url = new URL(raw, base);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    // "https://example.com@10.0.0.1/" reads as example.com to a person; safeFetch refuses it anyway.
+    if (url.username || url.password) return null;
     url.hash = "";
     return url.href;
   } catch {
@@ -136,7 +139,12 @@ const MAX_NESTING = 400;
 const VOID_ELEMENTS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "keygen", "link", "meta", "param", "source", "track", "wbr"]);
 /** Elements the parser closes on its own; counting them would inflate the depth of ordinary lists and tables. */
 const IMPLIED_END = new Set(["p", "li", "dt", "dd", "tr", "td", "th", "tbody", "thead", "tfoot", "option", "optgroup", "colgroup", "caption", "rb", "rt", "rp"]);
-const MARKUP_TOKEN = /<!--[^]*?(?:-->|$)|<(script|style|textarea|title|xmp|iframe|noembed|noframes)\b[^>]*>[^]*?(?:<\/\1\s*>|$)|<(\/?)([a-z][a-z0-9:-]*)\b[^>]*>/gi;
+/**
+ * Tag bodies are `[^<>]*`, not `[^>]*`: on a page of unclosed "<a <a <a ..." the latter makes every
+ * match attempt scan to the end of the document, which took minutes on 1 MB. A tag with a literal
+ * "<" inside an attribute is then simply not counted, which only matters for the depth estimate.
+ */
+const MARKUP_TOKEN = /<!--[^]*?(?:-->|$)|<(script|style|textarea|title|xmp|iframe|noembed|noframes)\b[^<>]*>[^]*?(?:<\/\1\s*>|$)|<(\/?)([a-z][a-z0-9:-]*)\b[^<>]*>/gi;
 
 /**
  * Drops opening tags (and their matching closers) beyond {@link MAX_NESTING} levels before the
@@ -173,7 +181,7 @@ export function loadHtml(html: string): CheerioAPI {
 }
 
 /** The URL relative links resolve against: `<base href>` when the page declares one. */
-function baseUrl($: CheerioAPI, pageUrl: string): string {
+export function baseUrl($: CheerioAPI, pageUrl: string): string {
   return resolveUrl($("base[href]").first().attr("href"), pageUrl) ?? pageUrl;
 }
 
@@ -383,6 +391,8 @@ function dedupeReviews(reviews: ExtractedReview[]): ExtractedReview[] {
   });
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 /** Deep copy with markup removed and every dimension bounded, so hostile JSON-LD cannot bloat stored snapshots. */
 function sanitizeJson(value: unknown, depth = 0): unknown {
   if (typeof value === "string") return plainText(value, 1000);
@@ -390,8 +400,11 @@ function sanitizeJson(value: unknown, depth = 0): unknown {
   if (depth >= 6 || value === null || typeof value !== "object") return null;
   if (Array.isArray(value)) return value.slice(0, 40).map((item) => sanitizeJson(item, depth + 1));
   const out: Json = {};
-  for (const [key, child] of Object.entries(value).slice(0, 60)) {
-    out[plainText(key, 80)] = sanitizeJson(child, depth + 1);
+  for (const [rawKey, child] of Object.entries(value).slice(0, 60)) {
+    const key = plainText(rawKey, 80);
+    // JSON.parse keeps "__proto__" as an ordinary key; assigning it here would replace the copy's prototype instead.
+    if (!key || UNSAFE_KEYS.has(key)) continue;
+    out[key] = sanitizeJson(child, depth + 1);
   }
   return out;
 }
@@ -453,26 +466,47 @@ function isHidden(el: Element): boolean {
   return /display\s*:\s*none|visibility\s*:\s*hidden/i.test(el.attribs.style ?? "");
 }
 
+/** A `<header>` inside an article or main content is that content's heading; anywhere else it is the site banner and menu. */
+function isSiteHeader(el: Element): boolean {
+  if (el.name !== "header") return false;
+  for (let parent = el.parent; parent && parent.type === "tag"; parent = parent.parent) {
+    if (parent.name === "main" || parent.name === "article" || parent.attribs.role === "main") return false;
+  }
+  return true;
+}
+
 function isChrome(el: Element): boolean {
-  if (CHROME_TAGS.has(el.name)) return true;
+  if (CHROME_TAGS.has(el.name) || isSiteHeader(el)) return true;
   const role = el.attribs.role ?? "";
-  if (role === "navigation" || role === "contentinfo" || role === "dialog") return true;
+  if (role === "navigation" || role === "contentinfo" || role === "dialog" || role === "banner") return true;
   return BANNER_HINT.test(`${el.attribs.id ?? ""} ${el.attribs.class ?? ""}`);
 }
 
+const UNLIMITED = { maxNodes: Number.POSITIVE_INFINITY, maxChars: Number.POSITIVE_INFINITY };
+
 /**
- * Text of a subtree with line breaks at block boundaries. Iterative on purpose:
- * hostile pages can nest elements deeper than the call stack allows.
+ * Text of a subtree with line breaks at block boundaries, read up to the given limits;
+ * `complete` says whether the whole subtree fit. Iterative on purpose: hostile pages can
+ * nest elements deeper than the call stack allows.
  */
-function renderText(roots: AnyNode[], skip: (el: Element) => boolean): string {
+function walkText(roots: AnyNode[], skip: (el: Element) => boolean, limits: { maxNodes: number; maxChars: number }): { text: string; complete: boolean } {
   const out: string[] = [];
   const stack: (AnyNode | null)[] = [...roots].reverse();
-  while (stack.length > 0) {
+  const { maxNodes, maxChars } = limits;
+  let visited = 0;
+  let chars = 0;
+  let truncated = false;
+  while (stack.length > 0 && visited < maxNodes && !truncated) {
     const node = stack.pop()!;
+    visited++;
     if (node === null) {
       out.push("\n");
     } else if (node.type === "text") {
-      out.push(node.data);
+      const room = maxChars - chars;
+      if (node.data.length > room) truncated = true;
+      const data = truncated ? node.data.slice(0, room) : node.data;
+      chars += data.length;
+      out.push(data);
     } else if (node.type === "tag") {
       if (NEVER_TEXT.has(node.name) || skip(node)) continue;
       const block = BLOCK_TAGS.has(node.name);
@@ -480,15 +514,22 @@ function renderText(roots: AnyNode[], skip: (el: Element) => boolean): string {
         out.push("\n");
         stack.push(null);
       }
-      for (let i = node.children.length - 1; i >= 0; i--) stack.push(node.children[i]!);
+      // Children past the node budget would never be visited; not stacking them keeps a capped call cheap on a huge flat list.
+      const take = Math.min(node.children.length, maxNodes - visited);
+      for (let i = take - 1; i >= 0; i--) stack.push(node.children[i]!);
     }
   }
-  return out
+  const text = out
     .join("")
     .split("\n")
     .map((line) => line.replace(/[^\S\n]+/g, " ").trim())
     .filter(Boolean)
     .join("\n");
+  return { text, complete: stack.length === 0 && !truncated };
+}
+
+function renderText(roots: AnyNode[], skip: (el: Element) => boolean, limits = UNLIMITED): string {
+  return walkText(roots, skip, limits).text;
 }
 
 function capText(text: string, maxLength: number): string {
@@ -510,13 +551,16 @@ export function extractText($: CheerioAPI, maxLength = 8000): string {
 
 /** Everything a visitor can read, footer included: contact details usually live there. */
 function fullText($: CheerioAPI): string {
-  return renderText(bodyNodes($), () => false).slice(0, 200_000);
+  return renderText(bodyNodes($), () => false, { maxNodes: Number.POSITIVE_INFINITY, maxChars: 200_000 });
 }
+
+/** Headings can nest inside each other on hostile pages: reading each one's whole subtree would be quadratic. */
+const HEADING_LIMITS = { maxNodes: 500, maxChars: 1000 };
 
 export function extractHeadings($: CheerioAPI, limit = 40): string[] {
   const headings: string[] = [];
   $("h1, h2, h3").each((_, el) => {
-    const text = collapse(renderText([el], isHidden)).slice(0, 160);
+    const text = collapse(renderText([el], isHidden, HEADING_LIMITS)).slice(0, 160);
     if (text && !headings.includes(text) && headings.length < limit) headings.push(text);
   });
   return headings;
@@ -614,8 +658,12 @@ const PO_BOX_ADDRESS = new RegExp(
   "gi",
 );
 
+/** One spelling per address, so "Dallas, TX, 75150" and "Dallas, TX 75150" are recognised as the same place. */
 function tidyAddress(value: string): string {
-  return collapse(value).replace(/\s+,/g, ",").replace(/,(\s*,)+/g, ",");
+  return collapse(value)
+    .replace(/\s+,/g, ",")
+    .replace(/,(\s*,)+/g, ",")
+    .replace(/\b([A-Z]{2})\.?,?\s+(\d{5}(?:-\d{4})?)$/, "$1 $2");
 }
 
 /** US street and PO box addresses that carry a state and ZIP code; nothing looser is guessed at. */
@@ -698,14 +746,42 @@ function isDataUri(value: string | undefined): boolean {
   return /^\s*data:/i.test(value ?? "");
 }
 
-/** The widest candidate in a srcset, with its declared width (0 for density descriptors). */
+const SRCSET_SPACE = /[\t\n\f\r ]/;
+
+/**
+ * The widest candidate in a srcset, with its declared width (0 for density descriptors).
+ * Parsed the way browsers do: image CDNs put commas inside URLs ("width=640,height=427"),
+ * so splitting on every comma would cut addresses in half.
+ */
 function largestFromSrcset(srcset: string | undefined): { url: string; width: number } | null {
-  if (!srcset || isDataUri(srcset)) return null;
+  if (!srcset) return null;
+  const text = srcset.slice(0, 4000);
   let best: { url: string; width: number } | null = null;
-  for (const part of srcset.slice(0, 4000).split(",")) {
-    const [url, descriptor] = part.trim().split(/\s+/);
-    if (!url) continue;
-    const width = descriptor?.endsWith("w") ? parseInt(descriptor, 10) || 0 : 0;
+  let i = 0;
+  while (i < text.length) {
+    while (i < text.length && (SRCSET_SPACE.test(text[i]!) || text[i] === ",")) i++;
+    const urlStart = i;
+    while (i < text.length && !SRCSET_SPACE.test(text[i]!)) i++;
+    let url = text.slice(urlStart, i);
+    let descriptor = "";
+    if (url.endsWith(",")) {
+      url = url.replace(/,+$/, "");
+    } else {
+      // Descriptors run to the next comma outside parentheses.
+      const descriptorStart = i;
+      let depth = 0;
+      for (; i < text.length; i++) {
+        const char = text[i];
+        if (char === "(") depth++;
+        else if (char === ")") depth = Math.max(0, depth - 1);
+        else if (char === "," && depth === 0) break;
+      }
+      descriptor = text.slice(descriptorStart, i).trim();
+      i++;
+    }
+    // Only web addresses compete: a wide "data:" or "javascript:" candidate must not hide the real one.
+    if (!url || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^https?:/i.test(url))) continue;
+    const width = /^\d+w$/i.test(descriptor) ? parseInt(descriptor, 10) : 0;
     if (!best || width > best.width) best = { url, width };
   }
   return best;
@@ -730,15 +806,36 @@ function iconSize(el: Element): number {
   return parseInt((el.attribs.sizes ?? "").split(/x/i)[0] ?? "", 10) || 0;
 }
 
-function mentionsLogo(el: Element): boolean {
+/** True for a link to the site's home page ("/", "/index.html", or the absolute root of this host). */
+function linksHome(anchor: Element, base: string, site: string): boolean {
+  const target = resolveUrl(anchor.attribs.href, base);
+  if (!target) return false;
+  const url = new URL(target);
+  return siteKey(target) === site && /^\/(index\.(html?|php))?$/i.test(url.pathname) && !url.search;
+}
+
+/**
+ * Whether an image is the site's logo: named or classed so, or the image a site builder marks
+ * with `data-logo`, or wrapped in the link back to the home page, as nearly every header logo is.
+ */
+function mentionsLogo(el: Element, base: string, site: string): boolean {
   const own = `${el.attribs.src ?? ""} ${el.attribs["data-src"] ?? ""} ${el.attribs.alt ?? ""} ${el.attribs.class ?? ""} ${el.attribs.id ?? ""}`;
-  if (/logo/i.test(own)) return true;
+  if (/logo/i.test(own) || "data-logo" in el.attribs) return true;
   // Themes often put the class on the wrapping link or div instead of the image.
   let parent = el.parent;
   for (let level = 0; level < 2 && parent && parent.type === "tag"; level++, parent = parent.parent) {
     if (/logo|site-branding|navbar-brand|custom-logo/i.test(`${parent.attribs.class ?? ""} ${parent.attribs.id ?? ""}`)) return true;
+    if (parent.name === "a" && linksHome(parent, base, site)) return true;
   }
   return false;
+}
+
+/** Award, review-site and association logos sit next to the contractor's own and are named like it ("angi-logo.png"). */
+const THIRD_PARTY_BADGE = /award|badge|certifi|accredit|partner|member|winner|best-?of|top-?work|\bbbb\b|angi|homeadvisor|nextdoor|google|yelp|houzz|thumbtack|financ|warranty|seal/i;
+
+function isThirdPartyBadge(el: Element, src: string): boolean {
+  const file = src.split(/[?#]/)[0]!.split("/").pop() ?? "";
+  return THIRD_PARTY_BADGE.test(`${file} ${el.attribs.alt ?? ""} ${el.attribs.title ?? ""}`);
 }
 
 /**
@@ -747,6 +844,7 @@ function mentionsLogo(el: Element): boolean {
  */
 export function extractLogoCandidates($: CheerioAPI, pageUrl: string, structured?: StructuredData): LogoCandidate[] {
   const base = baseUrl($, pageUrl);
+  const site = siteKey(pageUrl);
   const candidates: LogoCandidate[] = [];
   const add = (href: string | null | undefined, source: LogoCandidate["source"]) => {
     if (isDataUri(href ?? "")) return;
@@ -758,9 +856,9 @@ export function extractLogoCandidates($: CheerioAPI, pageUrl: string, structured
 
   let marked = 0;
   $("img").each((_, el) => {
-    if (marked >= 3 || !mentionsLogo(el)) return;
+    if (marked >= 3 || !mentionsLogo(el, base, site)) return;
     const source = imageSource(el);
-    if (!source) return;
+    if (!source || isThirdPartyBadge(el, source.url)) return;
     add(source.url, "header-logo");
     marked++;
   });
@@ -808,10 +906,11 @@ function isContentImageUrl(url: string): boolean {
  */
 export function extractImages($: CheerioAPI, pageUrl: string, limit = 40): ImageCandidate[] {
   const base = baseUrl($, pageUrl);
+  const site = siteKey(pageUrl);
   const ranked: { image: ImageCandidate; area: number }[] = [];
   const seen = new Set<string>();
   $("img").each((_, el) => {
-    if (insideChrome(el) || mentionsLogo(el)) return;
+    if (insideChrome(el) || mentionsLogo(el, base, site)) return;
     const source = imageSource(el);
     const url = source ? resolveUrl(source.url, base) : null;
     if (!source || !url || seen.has(url) || !isContentImageUrl(url)) return;
@@ -861,37 +960,69 @@ const TESTIMONIAL_BLOCK = '[class*="testimonial" i], [id*="testimonial" i], [cla
 const AUTHOR_PART = 'cite, [itemprop="author"], [class*="author" i], [class*="reviewer" i], [class*="client-name" i], [class*="customer-name" i], [class*="testimonial-name" i], [class*="review-name" i], [class*="testimonial__name" i]';
 const MARKED_QUOTE = 'blockquote, q, [itemprop="reviewBody"], [class*="testimonial-text" i], [class*="testimonial-content" i], [class*="review-text" i], [class*="review-content" i], [class*="review-body" i], [class*="quote" i]';
 
-function statedRating($: CheerioAPI, block: Element): number {
-  const scope = $(block);
-  const itemprop = scope.find('[itemprop="ratingValue"]').first();
-  const fromItemprop = toNumber(itemprop.attr("content") ?? itemprop.text());
+/** A single testimonial is a small block; anything larger is a wrapper or hostile markup and is not read as one. */
+const MAX_TESTIMONIAL_ELEMENTS = 200;
+/** Raw characters read from a testimonial: generous for indentation, far below a hostile multi-megabyte text node. */
+const TESTIMONIAL_TEXT_LIMITS = { maxNodes: MAX_TESTIMONIAL_ELEMENTS * 4, maxChars: MAX_REVIEW_CHARS * 8 };
+
+/** The elements of a subtree in document order, root excluded, or null when there are more than `limit`. */
+function subtreeElements(root: Element, limit: number): Element[] | null {
+  const found: Element[] = [];
+  const stack: AnyNode[] = [...root.children].reverse();
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    if (node.type !== "tag" && node.type !== "script" && node.type !== "style") continue;
+    const el = node as Element;
+    if (found.length >= limit) return null;
+    found.push(el);
+    for (let i = el.children.length - 1; i >= 0; i--) stack.push(el.children[i]!);
+  }
+  return found;
+}
+
+/** Ancestry by parent pointers: cheaper than a descendant search, which would make nested blocks quadratic. */
+function isInside(node: AnyNode, ancestor: AnyNode): boolean {
+  for (let parent = node.parent; parent; parent = parent.parent) if (parent === ancestor) return true;
+  return false;
+}
+
+function statedRating(block: Element, elements: Element[]): number {
+  const itemprop = elements.find((el) => el.attribs.itemprop === "ratingValue");
+  const fromItemprop = itemprop ? toNumber(itemprop.attribs.content ?? walkText([itemprop], () => false, { maxNodes: 20, maxChars: 20 }).text) : null;
   if (fromItemprop !== null && fromItemprop >= 1 && fromItemprop <= 5) return fromItemprop;
-  for (const el of scope.find("[aria-label], [title]").toArray().slice(0, 20)) {
+  for (const el of elements.filter((candidate) => candidate.attribs["aria-label"] !== undefined || candidate.attribs.title !== undefined).slice(0, 20)) {
     const match = `${el.attribs["aria-label"] ?? ""} ${el.attribs.title ?? ""}`.match(/\b([1-5](?:\.\d)?)\s*(?:out of|\/)\s*5\b/i);
     if (match) return Number(match[1]);
   }
-  const filled = (scope.text().match(/★/g) ?? []).length;
+  const filled = (walkText([block], () => false, TESTIMONIAL_TEXT_LIMITS).text.match(/★/g) ?? []).length;
   return filled >= 1 && filled <= 5 ? filled : 0;
 }
 
 function testimonialFromBlock($: CheerioAPI, block: Element): ExtractedReview | null {
-  const scope = $(block);
-  const authors = scope.find(AUTHOR_PART).toArray();
+  const elements = subtreeElements(block, MAX_TESTIMONIAL_ELEMENTS);
+  if (!elements) return null;
+  const authors = elements.filter((el) => $(el).is(AUTHOR_PART));
   // Nested author markup (<cite><span class="author">) still names one person.
-  const outerAuthors = authors.filter((el) => !authors.some((other) => other !== el && $(other).find(el).length > 0));
+  const outerAuthors = authors.filter((el) => !authors.some((other) => other !== el && isInside(el, other)));
   if (outerAuthors.length !== 1) return null;
   const authorEl = outerAuthors[0]!;
-  const author = cleanAuthor(collapse($(authorEl).text()));
-  const isQuote = (el: Element) =>
-    el !== authorEl && $(el).closest(authorEl).length === 0 && $(el).find(authorEl).length === 0 && collapse($(el).text()).length >= MIN_REVIEW_CHARS;
-  const marked = scope.find(MARKED_QUOTE).toArray().filter(isQuote);
+  const author = cleanAuthor(collapse(walkText([authorEl], () => false, { maxNodes: MAX_TESTIMONIAL_ELEMENTS * 4, maxChars: 400 }).text));
+  const isQuote = (el: Element) => {
+    if (el === authorEl || isInside(el, authorEl) || isInside(authorEl, el)) return false;
+    const { text, complete } = walkText([el], () => false, { maxNodes: MAX_TESTIMONIAL_ELEMENTS * 4, maxChars: 400 });
+    return !complete || collapse(text).length >= MIN_REVIEW_CHARS;
+  };
+  const marked = elements.filter((el) => $(el).is(MARKED_QUOTE) && isQuote(el));
   // Plain paragraphs only count when there is exactly one: with two, either could be an intro line rather than the quote.
-  const paragraphs = marked.length === 0 ? scope.find("p").toArray().filter(isQuote) : [];
+  const paragraphs = marked.length === 0 ? elements.filter((el) => el.name === "p" && isQuote(el)) : [];
   const quoteEl = marked[0] ?? (paragraphs.length === 1 ? paragraphs[0] : undefined);
   if (!quoteEl || author.length < 2) return null;
-  const text = cleanQuote(collapse(renderText([quoteEl], isHidden)).replace(/[★☆]+/g, " "));
+  const quote = walkText([quoteEl], isHidden, TESTIMONIAL_TEXT_LIMITS);
+  // A quote that does not fit is skipped rather than cut: a shortened quote is no longer verbatim.
+  if (!quote.complete) return null;
+  const text = cleanQuote(collapse(quote.text).replace(/[★☆]+/g, " "));
   if (text.length < MIN_REVIEW_CHARS || text.length > MAX_REVIEW_CHARS) return null;
-  return { author, text, rating: statedRating($, block) };
+  return { author, text, rating: statedRating(block, elements) };
 }
 
 /**
@@ -904,7 +1035,13 @@ export function extractTestimonials($: CheerioAPI, limit = 30): ExtractedReview[
   const parsed = blocks
     .map((block) => ({ block, review: testimonialFromBlock($, block) }))
     .filter((entry): entry is { block: Element; review: ExtractedReview } => entry.review !== null);
-  const innermost = parsed.filter((entry) => !parsed.some((other) => other !== entry && $(entry.block).find(other.block).length > 0));
+  // A parsed block that holds another parsed block is a wrapper: mark every such ancestor in one walk up from each block.
+  const parsedBlocks = new Set<AnyNode>(parsed.map((entry) => entry.block));
+  const wrappers = new Set<AnyNode>();
+  for (const entry of parsed) {
+    for (let parent = entry.block.parent; parent; parent = parent.parent) if (parsedBlocks.has(parent)) wrappers.add(parent);
+  }
+  const innermost = parsed.filter((entry) => !wrappers.has(entry.block));
   return dedupeReviews(innermost.map((entry) => entry.review)).slice(0, limit);
 }
 

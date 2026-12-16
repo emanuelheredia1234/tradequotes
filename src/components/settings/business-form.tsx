@@ -8,7 +8,7 @@ import { Card, CardBody, CardHeader, Notice } from "@/components/ui/card";
 import { Field, Input, Select, Switch, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
-import { LIMITS, US_STATES, badgeBlocker, type BusinessSectionData } from "@/lib/dto/settings";
+import { LIMITS, US_STATES, badgeBlocker, badgeRegionBlocker, type BusinessSectionData } from "@/lib/dto/settings";
 import { ChipInput } from "./chip-input";
 import { SaveBar } from "./save-bar";
 import { useSectionForm } from "./use-section-form";
@@ -304,7 +304,7 @@ export function BusinessForm({ initial, trades, timezones, gaps }: Props) {
             <div className="flex flex-wrap gap-2">
               {trustBadges.map((badge) => {
                 const selected = v.badges.some((b) => b.toLowerCase() === badge.toLowerCase());
-                const blocker = badgeBlocker(badge, v);
+                const blocker = badgeBlocker(badge, v) ?? badgeRegionBlocker(badge, v.region);
                 const disabled = (!selected && (Boolean(blocker) || v.badges.length >= LIMITS.badges)) || false;
                 return (
                   <button
@@ -337,7 +337,7 @@ export function BusinessForm({ initial, trades, timezones, gaps }: Props) {
               />
             </Field>
             {v.badges.map((badge, index) => {
-              const problem = err(`badges.${index}`) ?? badgeBlocker(badge, v);
+              const problem = err(`badges.${index}`) ?? badgeBlocker(badge, v) ?? badgeRegionBlocker(badge, v.region);
               return problem ? (
                 <Notice key={badge} tone="warn">
                   <strong className="font-semibold">{badge}:</strong> {problem}

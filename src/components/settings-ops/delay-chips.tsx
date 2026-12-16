@@ -41,7 +41,7 @@ export function DelayChips({ values, onChange, choices, max, format, describe, o
           <li
             key={hours}
             className={cn(
-              "inline-flex h-10 items-center gap-1 rounded-full border pl-4 pr-1 text-sm font-semibold tabular",
+              "inline-flex h-11 items-center gap-0.5 rounded-full border pl-4 text-sm font-semibold tabular",
               invalid ? "border-danger bg-danger-soft text-danger" : "border-line-strong bg-surface text-ink",
               disabled && "opacity-60",
             )}
@@ -51,7 +51,7 @@ export function DelayChips({ values, onChange, choices, max, format, describe, o
               type="button"
               disabled={disabled}
               onClick={() => onChange(values.filter((v) => v !== hours))}
-              className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:pointer-events-none"
+              className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink disabled:pointer-events-none"
               aria-label={`Remove ${describe(hours).toLowerCase()}`}
             >
               <X className="size-4" aria-hidden="true" />
@@ -60,7 +60,7 @@ export function DelayChips({ values, onChange, choices, max, format, describe, o
         ))}
         {!full && !adding ? (
           <li>
-            <Button variant="secondary" size="sm" className="h-10 rounded-full" disabled={disabled || !left.length} onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden="true" />}>
+            <Button variant="secondary" size="sm" className="h-11 rounded-full" disabled={disabled || !left.length} onClick={() => setAdding(true)} icon={<Plus className="size-4" aria-hidden="true" />}>
               Add
             </Button>
           </li>
@@ -81,12 +81,12 @@ export function DelayChips({ values, onChange, choices, max, format, describe, o
                   onChange(sort([...values, hours]));
                   setAdding(false);
                 }}
-                className="h-10 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink tabular hover:border-ink/40 hover:bg-sunken"
+                className="h-11 rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink tabular hover:border-ink/40 hover:bg-sunken"
               >
                 {format(hours)}
               </button>
             ))}
-            <Button variant="ghost" size="sm" className="h-10" onClick={() => setAdding(false)}>
+            <Button variant="ghost" size="sm" className="h-11" onClick={() => setAdding(false)}>
               Cancel
             </Button>
           </div>

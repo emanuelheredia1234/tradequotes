@@ -7,10 +7,10 @@ import { emailConfig } from "../env";
 import { enqueue } from "../jobs/queue";
 import { errorMessage, logger } from "../log";
 import { emailDriver } from "./drivers";
-import type { EmailMessage } from "./drivers/types";
+import { isRecipientRejection, type EmailMessage } from "./drivers/types";
 import { isWebUrl, oneLine } from "./html";
 import type { EmailKind, OutgoingEmail } from "./types";
-import { suppressionFor, type SuppressionReason } from "./unsubscribe";
+import { suppress, suppressionFor, type SuppressionReason } from "./unsubscribe";
 
 const log = logger("email");
 
@@ -45,14 +45,36 @@ export function fromHeader(fromName: string, configuredFrom: string): string {
   return /[()[\]:;@,.]/.test(name) ? `"${name}" <${address}>` : `${name} <${address}>`;
 }
 
-/** Header values are folded to one line; a name that is not a plain token is a bug at the call site. */
+/**
+ * Headers the message itself is built from. Setting one through `headers`
+ * would add a recipient, change the visible sender or break the MIME
+ * structure behind the stored fields' back.
+ */
+const RESERVED_HEADERS = new Set(
+  ["from", "sender", "to", "cc", "bcc", "reply-to", "subject", "date", "message-id", "return-path", "mime-version", "content-type", "content-transfer-encoding", "dkim-signature"],
+);
+
+/** Header values are folded to one line; a name that is not a plain token, or that the message owns, is a bug at the call site. */
 function cleanHeaders(headers: Record<string, string>): Record<string, string> {
   return Object.fromEntries(
     Object.entries(headers).map(([name, value]) => {
       if (!/^[A-Za-z0-9-]+$/.test(name)) throw new Error(`Invalid email header name "${name}"`);
+      if (RESERVED_HEADERS.has(name.toLowerCase())) throw new Error(`The ${name} header cannot be set through extra headers`);
       return [name, oneLine(value)];
     }),
   );
+}
+
+/**
+ * One bare address, nothing else. Recipients and reply addresses come from
+ * form input; a value like "a@x.com, b@y.com" or "Name <a@x.com>" would send
+ * the customer's estimate (or route their reply) somewhere else, so anything
+ * that is not a single plain address is refused.
+ */
+function singleAddress(value: string, field: string): string {
+  const address = value.trim();
+  if (!/^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+$/.test(address)) throw new Error(`The ${field} of an email must be a single address`);
+  return address;
 }
 
 /**
@@ -78,6 +100,8 @@ function assertOptOutReady(email: OutgoingEmail, headers: Record<string, string>
 export async function queueEmail(email: OutgoingEmail, tx?: DbOrTx): Promise<string | null> {
   const headers = cleanHeaders(email.headers ?? {});
   assertOptOutReady(email, headers);
+  const to = singleAddress(email.to, "recipient");
+  const replyTo = email.replyTo?.trim() ? singleAddress(email.replyTo, "reply address") : null;
   const db = tx ?? (await getDb());
   const id = newId("eml");
   const inserted = await db
@@ -87,9 +111,9 @@ export async function queueEmail(email: OutgoingEmail, tx?: DbOrTx): Promise<str
       businessId: email.businessId ?? null,
       leadId: email.leadId ?? null,
       kind: email.kind,
-      toEmail: email.to.trim(),
+      toEmail: to,
       fromEmail: fromHeader(email.fromName, emailConfig().from),
-      replyTo: email.replyTo?.trim() || null,
+      replyTo,
       subject: oneLine(email.rendered.subject),
       html: email.rendered.html,
       text: email.rendered.text,
@@ -181,6 +205,8 @@ export async function deliverEmail(emailId: string): Promise<{ status: string }>
   } catch (err) {
     // Kept on the row while the queue retries, so the outbox can show why an email is late.
     await settle(email.id, { error: errorMessage(err).slice(0, 1000) });
+    // A dead mailbox is dead for every sender: block it platform-wide and end any follow-ups to it.
+    if (isRecipientRejection(err)) await suppress(null, email.toEmail, "bounce");
     throw err;
   }
 }

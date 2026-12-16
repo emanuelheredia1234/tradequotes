@@ -57,6 +57,8 @@ export function BrandPreview({ colors, fontPair, tagline, logoVersion }: Props) 
         if (res.status === 204) return;
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
+        // Values changed while the picture downloaded; the newer request draws the one to show.
+        if (controller.signal.aborted) return;
         setWithPhoto(res.headers.get(PREVIEW_PHOTO_HEADER) !== "0");
         setSrc(URL.createObjectURL(blob));
         setStatus({ kind: "ready" });

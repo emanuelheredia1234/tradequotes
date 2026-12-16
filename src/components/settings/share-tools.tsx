@@ -90,7 +90,10 @@ export function ShareTools({ quoteUrl, quoteDisplayUrl, embedSnippet, bioLinks }
                     </p>
                     <p className="truncate font-mono text-sm text-muted">{link.url.replace(/^https?:\/\//, "")}</p>
                   </div>
-                  <CopyButton value={link.url} label="Copy" className="h-11 px-4" />
+                  {/* Every row's button reads "Copy"; the group names which link it copies. */}
+                  <div role="group" aria-label={`${PLATFORMS[link.platform]?.label ?? link.platform} link`}>
+                    <CopyButton value={link.url} label="Copy" className="h-11 px-4" />
+                  </div>
                 </li>
               ))}
             </ul>

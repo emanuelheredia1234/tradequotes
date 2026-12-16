@@ -15,6 +15,9 @@ export interface BrandTheme {
 }
 
 const WHITE = "#ffffff";
+/** The darkest neutral that brand-coloured text sits on (`--color-sunken`, used for summary boxes). */
+const SUNKEN = "#f0ede5";
+const BLACK = "#000000";
 
 /**
  * Turns a contractor's brand colours into the handful a public page needs.
@@ -27,17 +30,24 @@ export function brandTheme(colors: { primary: string; ink?: string }): BrandThem
   const base = normalizeHex(colors.primary, "#16324f");
   const pale = contrast(base, WHITE) < 1.8;
   const dark = colors.ink ? normalizeHex(colors.ink, "#0b1220") : null;
-  const fill = !pale ? base : dark && contrast(dark, WHITE) >= 3 ? dark : ensureContrast(base, WHITE, 3);
+  const fill = !pale ? base : dark && contrast(dark, WHITE) >= 3 ? dark : ensureContrast(base, WHITE, 7);
   const onFill = readableOn(fill);
-  const ink = ensureContrast(pale ? fill : base, WHITE, 4.5);
-  return {
-    fill,
-    onFill,
-    // Hover moves toward the text colour, so it is visible on near-black and near-white brands alike.
-    strong: mix(fill, onFill, 0.14),
-    ink,
-    soft: pale ? mix(base, WHITE, 0.6) : mix(ink, WHITE, 0.9),
-  };
+  // Brand-coloured text appears on white cards, on the sunken summary boxes and on the brand tint.
+  let ink = ensureContrast(pale ? fill : base, SUNKEN, 4.5);
+  const soft = pale ? mix(base, WHITE, 0.6) : mix(ink, WHITE, 0.9);
+  ink = ensureContrast(ink, soft, 4.5);
+  return { fill, onFill, strong: hoverOf(fill, onFill), ink, soft };
+}
+
+/**
+ * Hover shade of a button. It moves toward the text colour where the text
+ * stays readable (the only visible direction on near-black), and away from it
+ * otherwise, so a mid-tone button never drops below 4.5:1 while hovered.
+ */
+function hoverOf(fill: string, onFill: string): string {
+  const toward = mix(fill, onFill, 0.14);
+  if (contrast(toward, onFill) >= 4.5) return toward;
+  return mix(fill, onFill === WHITE ? BLACK : WHITE, 0.14);
 }
 
 /** Inline style that themes everything inside it (the UI primitives read these variables). */

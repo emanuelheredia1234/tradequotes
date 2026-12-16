@@ -14,14 +14,19 @@ interface Props extends Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "o
   invalid?: boolean;
 }
 
-const display = (cents: number | null) => (cents === null ? "" : dollarsInput(cents));
+/** "10000" → "10,000": prices are read at a glance, and parseDollars accepts the commas back. */
+function display(cents: number | null): string {
+  if (cents === null) return "";
+  const [whole, fraction] = dollarsInput(cents).split(".");
+  return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (fraction ? `.${fraction}` : "");
+}
 
 /**
  * Dollars as a contractor types them ("4800", "$4,800", "12.50"), reported as
  * integer cents. The typed text is kept as is while it is being edited and
  * replaced only when the amount changes from outside (undo, a save).
  */
-export function MoneyInput({ id, cents, onCents, invalid, className, ...rest }: Props) {
+export function MoneyInput({ id, cents, onCents, invalid, className, onBlur, ...rest }: Props) {
   const [text, setText] = useState(display(cents));
   const [shown, setShown] = useState(cents);
   if (cents !== shown) {
@@ -48,6 +53,12 @@ export function MoneyInput({ id, cents, onCents, invalid, className, ...rest }: 
           const parsed = next.trim() === "" ? null : parseDollars(next);
           setShown(parsed);
           onCents(parsed, next);
+        }}
+        onBlur={(event) => {
+          // Tidy a readable amount once typing is done; leave unreadable text for the error to point at.
+          const parsed = parseDollars(text);
+          if (parsed !== null && display(parsed) !== text) setText(display(parsed));
+          onBlur?.(event);
         }}
         {...rest}
       />

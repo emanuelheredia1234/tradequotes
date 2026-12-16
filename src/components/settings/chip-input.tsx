@@ -63,16 +63,17 @@ export function ChipInput({ id, values, onChange, max, maxLength, placeholder, n
               <li
                 key={value}
                 className={cn(
-                  "inline-flex h-9 max-w-full items-center gap-1 rounded-full border pl-3.5 pr-1 text-sm font-medium",
+                  "inline-flex h-11 max-w-full items-center rounded-full border pl-4 text-sm font-medium",
                   problem ? "border-danger bg-danger-soft text-danger" : "border-line-strong bg-sunken text-ink",
                 )}
                 title={problem ?? undefined}
               >
                 <span className="truncate">{value}</span>
+                {problem ? <span className="sr-only">{`: ${problem}`}</span> : null}
                 <button
                   type="button"
                   onClick={() => onChange(values.filter((_, i) => i !== index))}
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-(--brand)"
+                  className="-my-px -mr-px inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-(--brand)"
                   aria-label={`Remove ${value}`}
                 >
                   <X className="size-4" aria-hidden="true" />

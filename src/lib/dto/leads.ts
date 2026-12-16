@@ -220,6 +220,7 @@ export interface EstimateLineInput {
   id?: string;
   name: string;
   description: string;
+  /** Up to three decimals; more are rounded. */
   quantity: number;
   unitLabel: string;
   unitLowDollars: number;
@@ -248,18 +249,35 @@ export function lineCents(line: Pick<EstimateLineInput, "quantity" | "unitLowDol
   totalLowCents: number;
   totalHighCents: number;
 } {
-  // Quantities are kept to two decimals so the stored quantity times the unit price is the stored total.
-  const quantity = Math.round(line.quantity * 100) / 100;
-  const unitLowCents = Math.round(line.unitLowDollars * 100);
-  const unitHighCents = Math.round(line.unitHighDollars * 100);
+  // Everything is scaled to whole numbers first: 0.29 x 50 cents in floating point is 14.4999…, which would round to 14 instead of 15.
+  const thousandths = scaled(line.quantity, 3);
+  const unitLowCents = scaled(line.unitLowDollars, 2);
+  const unitHighCents = scaled(line.unitHighDollars, 2);
   return {
-    quantity,
+    quantity: thousandths / 1000,
     unitLowCents,
     unitHighCents,
-    totalLowCents: Math.round(quantity * unitLowCents),
-    totalHighCents: Math.round(quantity * unitHighCents),
+    totalLowCents: roundThousandths(thousandths * unitLowCents),
+    totalHighCents: roundThousandths(thousandths * unitHighCents),
   };
 }
+
+/** A whole number of thousandths of a cent to whole cents, half up, without the inexact n / 1000. */
+const roundThousandths = (n: number): number => Math.floor((n + 500) / 1000);
+
+/**
+ * `value` times 10^digits, rounded half up as the number reads in decimal:
+ * 1.005 dollars is 101 cents, although 1.005 * 100 is 100.4999… in binary.
+ */
+export function scaled(value: number, digits: number): number {
+  const text = String(value);
+  // Exponent notation only appears for tiny or huge values, where the binary error cannot change the rounding.
+  if (/e/i.test(text)) return Math.round(value * 10 ** digits);
+  return Math.round(Number(`${text}e${digits}`));
+}
+
+/** Longest private note, in characters. */
+export const NOTES_MAX = 5_000;
 
 export type OutcomeInput =
   | { kind: "won"; valueDollars: number }

@@ -7,7 +7,9 @@ import {
   LEADS_PER_PAGE,
   LEAD_TABS,
   LOST_REASONS,
+  NOTES_MAX,
   lineCents,
+  scaled,
   type ActivityItem,
   type BookingSummaryData,
   type EmailPreview,
@@ -61,6 +63,33 @@ function localDate(date: Date, timezone: string): string {
 
 function mapsUrl(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+const QUEUES = Symbol.for("tradequotes.leadQueues");
+const queueHolder = globalThis as typeof globalThis & { [QUEUES]?: Map<string, Promise<void>> };
+// On globalThis because each route bundle may load its own copy of this module.
+const leadQueues = (queueHolder[QUEUES] ??= new Map<string, Promise<void>>());
+
+/**
+ * Runs estimate changes for one request one at a time: saving, sending and
+ * recalculating each check the current version and then act on it. Side by
+ * side (a double tap, two tabs) a send could mail a version a save had just
+ * replaced, or two taps could both record a send. The app is one process, so
+ * a queue in memory per request is enough.
+ */
+async function oneAtATime<T>(leadId: string, work: () => Promise<T>): Promise<T> {
+  const previous = leadQueues.get(leadId) ?? Promise.resolve();
+  const run = previous.then(work);
+  const tail = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  leadQueues.set(leadId, tail);
+  try {
+    return await run;
+  } finally {
+    if (leadQueues.get(leadId) === tail) leadQueues.delete(leadId);
+  }
 }
 
 /** The business's own request. Another business's id answers exactly like one that never existed. */
@@ -306,6 +335,14 @@ const ACTIVITY_EVENTS: Partial<Record<EventType, string>> = {
   job_lost: "Marked as lost",
 };
 
+/** Why the follow-ups ended, still true after the request was reopened. */
+function stopReason(lead: Pick<Lead, "status" | "followUpStopReason">): string {
+  const reason = lead.followUpStopReason ?? "";
+  const outcome = reason === "won" || reason === "lost" || reason === "spam";
+  if (outcome && lead.status !== reason) return `They ended when ${STOP_REASONS[reason].charAt(0).toLowerCase()}${STOP_REASONS[reason].slice(1, -1)}, and do not restart after reopening.`;
+  return STOP_REASONS[reason] ?? "They were stopped.";
+}
+
 function emailStatus(email: { status: string; provider: string | null; error: string | null }): { label: string; tone: Tone; note: string | null } {
   if (email.status === "sent" && email.provider === "log") {
     return { label: "Saved, not sent", tone: "neutral", note: "Email delivery is not set up yet, so this email was saved here instead of being sent." };
@@ -389,9 +426,7 @@ async function activityFor(business: Business, lead: Lead, estimates: Pick<Estim
 }
 
 async function followUpState(business: Business, lead: Lead): Promise<FollowUpState> {
-  if (lead.followUpStoppedAt) {
-    return { next: null, queued: 0, stoppedReason: STOP_REASONS[lead.followUpStopReason ?? ""] ?? "They were stopped." };
-  }
+  if (lead.followUpStoppedAt) return { next: null, queued: 0, stoppedReason: stopReason(lead) };
   const db = await getDb();
   const queued = await db
     .select({ runAt: schema.jobs.runAt, payload: schema.jobs.payload })
@@ -563,8 +598,9 @@ const outcomeSchema = z.discriminatedUnion("kind", [
     kind: z.literal("won"),
     valueDollars: z
       .number({ error: "Enter the job value in dollars." })
-      .positive({ error: "Enter a job value above zero." })
-      .max(ESTIMATE_LIMITS.totalCents / 100, { error: "That value is too large." }),
+      // Checked in cents: $0.001 is above zero but would be stored as nothing.
+      .refine((v) => scaled(v, 2) >= 1, { error: "Enter a job value above zero." })
+      .refine((v) => scaled(v, 2) <= ESTIMATE_LIMITS.totalCents, { error: "That value is too large." }),
   }),
   z.strictObject({
     kind: z.literal("lost"),
@@ -577,7 +613,7 @@ const outcomeSchema = z.discriminatedUnion("kind", [
 
 export const leadPatchSchema = z
   .strictObject({
-    notes: z.string().max(5000, { error: "Keep notes under 5,000 characters." }).optional(),
+    notes: z.string().max(NOTES_MAX, { error: `Keep notes under ${NOTES_MAX.toLocaleString("en-US")} characters.` }).optional(),
     outcome: outcomeSchema.optional(),
   })
   .refine((v) => v.notes !== undefined || v.outcome !== undefined, { error: "Nothing to change." });
@@ -600,22 +636,22 @@ async function applyOutcome(lead: Lead, outcome: OutcomeInput): Promise<LeadStat
   if (outcome.kind === "reopen") {
     if (!closed) throw conflict("This request is already open.");
     const status = await reopenedStatus(lead);
-    await db.update(schema.leads).set({ status, wonValueCents: null, lostReason: null, updatedAt: now }).where(eq(schema.leads.id, lead.id));
+    await db.update(schema.leads).set({ status, wonValueCents: null, lostReason: null, updatedAt: now }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
     return status;
   }
   // Switching straight from one outcome to another (won to spam) is almost always a mis-tap; reopening first makes it deliberate.
   if (closed && lead.status !== outcome.kind) throw conflict("Reopen this request before changing how it ended.");
 
   if (outcome.kind === "won") {
-    const valueCents = Math.round(outcome.valueDollars * 100);
-    await db.update(schema.leads).set({ status: "won", wonValueCents: valueCents, lostReason: null, updatedAt: now }).where(eq(schema.leads.id, lead.id));
+    const valueCents = scaled(outcome.valueDollars, 2);
+    await db.update(schema.leads).set({ status: "won", wonValueCents: valueCents, lostReason: null, updatedAt: now }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
     await track({ businessId: lead.businessId, type: "job_won", leadId: lead.id, meta: { valueCents } });
   } else if (outcome.kind === "lost") {
     const reason = outcome.note ? `${outcome.reason}: ${outcome.note}` : outcome.reason;
-    await db.update(schema.leads).set({ status: "lost", lostReason: reason, wonValueCents: null, updatedAt: now }).where(eq(schema.leads.id, lead.id));
+    await db.update(schema.leads).set({ status: "lost", lostReason: reason, wonValueCents: null, updatedAt: now }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
     await track({ businessId: lead.businessId, type: "job_lost", leadId: lead.id, meta: { reason: outcome.reason } });
   } else {
-    await db.update(schema.leads).set({ status: "spam", updatedAt: now }).where(eq(schema.leads.id, lead.id));
+    await db.update(schema.leads).set({ status: "spam", updatedAt: now }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
   }
   await stopFollowUps(lead.id, outcome.kind);
   await dropQueuedFollowUps(lead.businessId, lead.id);
@@ -627,7 +663,7 @@ export async function updateLead(businessId: string, leadId: string, patch: Lead
   const lead = await ownLead(businessId, leadId);
   if (patch.notes !== undefined) {
     const db = await getDb();
-    await db.update(schema.leads).set({ notes: patch.notes, updatedAt: new Date() }).where(eq(schema.leads.id, lead.id));
+    await db.update(schema.leads).set({ notes: patch.notes, updatedAt: new Date() }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
   }
   let status = lead.status;
   if (patch.outcome) {
@@ -645,10 +681,12 @@ const dollars = z
   .number({ error: "Enter an amount in dollars." })
   .min(0, { error: "Amounts cannot be negative." })
   .max(LIMITS.unitDollars, { error: "That amount is too large." });
+// Errors are reported on the list itself: the editor shows each list as one box, not one field per line.
 const list = (what: string) =>
   z
-    .array(text(LIMITS.listItem, "each line"))
+    .array(z.string({ error: "Write one item per line." }).trim())
     .max(LIMITS.listItems, { error: `List at most ${LIMITS.listItems} ${what}.` })
+    .refine((items) => items.every((item) => item.length <= LIMITS.listItem), { error: `Keep each line under ${LIMITS.listItem} characters.` })
     .transform((items) => items.filter(Boolean));
 
 const lineSchema = z
@@ -658,13 +696,14 @@ const lineSchema = z
     description: text(LIMITS.description, "the description").default(""),
     quantity: z
       .number({ error: "Enter a quantity." })
-      .positive({ error: "The quantity must be above zero." })
-      .max(LIMITS.quantity, { error: "That quantity is too large." }),
+      // Checked at the precision that is stored: 0.0001 is above zero but would be saved as 0.
+      .refine((q) => scaled(q, 3) > 0, { error: "The quantity must be above zero." })
+      .refine((q) => q <= LIMITS.quantity, { error: "That quantity is too large." }),
     unitLabel: text(LIMITS.unitLabel, "the unit").default(""),
     unitLowDollars: dollars,
     unitHighDollars: dollars,
   })
-  .refine((l) => l.unitLowDollars <= l.unitHighDollars, { error: "The high price must be at least the low price.", path: ["unitHighDollars"] });
+  .refine((l) => scaled(l.unitLowDollars, 2) <= scaled(l.unitHighDollars, 2), { error: "The high price must be at least the low price.", path: ["unitHighDollars"] });
 
 export const estimateInputSchema = z.strictObject({
   lineItems: z
@@ -689,6 +728,11 @@ function sameLine(a: Pick<EstimateLineItem, "name" | "quantity" | "unitLowCents"
  * says about totals is trusted.
  */
 export async function saveEstimateVersion(business: Business, leadId: string, input: EstimateInput): Promise<{ estimateId: string; version: number; lowCents: number; highCents: number }> {
+  const lead = await ownLead(business.id, leadId);
+  return oneAtATime(lead.id, () => saveVersion(business, lead.id, input));
+}
+
+async function saveVersion(business: Business, leadId: string, input: EstimateInput): Promise<{ estimateId: string; version: number; lowCents: number; highCents: number }> {
   const lead = await ownLead(business.id, leadId);
   if (lead.status === "estimating") throw conflict("A new estimate is being prepared right now. Wait until it is ready, then edit it.");
   if (lead.status === "spam") throw conflict("Reopen this request before editing its estimate.");
@@ -721,7 +765,10 @@ export async function saveEstimateVersion(business: Business, leadId: string, in
       serviceKey: untouched ? old.serviceKey : null,
     };
   });
-  const totals = sumLineItems(lineItems);
+  const rounded = sumLineItems(lineItems);
+  const exactLow = lineItems.reduce((sum, item) => sum + item.totalLowCents, 0);
+  // Rounding gives very small totals a $25 floor; the customer must never see a low figure above the contractor's own.
+  const totals = { totalLowCents: Math.min(rounded.totalLowCents, exactLow), totalHighCents: rounded.totalHighCents };
   if (totals.totalHighCents > LIMITS.totalCents || lineItems.some((i) => i.totalHighCents > LIMITS.totalCents)) {
     throw badRequest("This estimate adds up to more than the app can store. Check the quantities and prices.");
   }
@@ -730,19 +777,19 @@ export async function saveEstimateVersion(business: Business, leadId: string, in
   const db = await getDb();
   const saved = await db.transaction(async (tx) => {
     // Lock the request so two saves at once cannot both become the same version.
-    const [locked] = await tx.select({ status: schema.leads.status }).from(schema.leads).where(eq(schema.leads.id, lead.id)).for("update");
+    const [locked] = await tx.select({ status: schema.leads.status }).from(schema.leads).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId))).for("update");
     if (locked?.status === "estimating") throw conflict("A new estimate is being prepared right now. Wait until it is ready, then edit it.");
     const [last] = await tx
       .select({ version: schema.estimates.version })
       .from(schema.estimates)
-      .where(eq(schema.estimates.leadId, lead.id))
+      .where(and(eq(schema.estimates.leadId, lead.id), eq(schema.estimates.businessId, lead.businessId)))
       .orderBy(desc(schema.estimates.version))
       .limit(1);
     const now = new Date();
     await tx
       .update(schema.estimates)
       .set({ status: "superseded", updatedAt: now })
-      .where(and(eq(schema.estimates.leadId, lead.id), ne(schema.estimates.status, "superseded")));
+      .where(and(eq(schema.estimates.leadId, lead.id), eq(schema.estimates.businessId, lead.businessId), ne(schema.estimates.status, "superseded")));
     const [estimate] = await tx
       .insert(schema.estimates)
       .values({
@@ -770,7 +817,7 @@ export async function saveEstimateVersion(business: Business, leadId: string, in
       .returning();
     // The customer's page now shows "being prepared" until this version is sent, so the request needs the contractor again.
     if (locked && ["new", "estimate_sent", "viewed"].includes(locked.status)) {
-      await tx.update(schema.leads).set({ status: "needs_review", updatedAt: now }).where(eq(schema.leads.id, lead.id));
+      await tx.update(schema.leads).set({ status: "needs_review", updatedAt: now }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
     }
     return estimate;
   });
@@ -782,6 +829,11 @@ export async function saveEstimateVersion(business: Business, leadId: string, in
 
 /** Emails the current estimate. Clicking twice sends one email: the second call finds it already sent. */
 export async function sendLeadEstimate(businessId: string, leadId: string): Promise<{ alreadySent: boolean; status: LeadStatus }> {
+  const { id } = await ownLead(businessId, leadId);
+  return oneAtATime(id, () => sendCurrent(businessId, id));
+}
+
+async function sendCurrent(businessId: string, leadId: string): Promise<{ alreadySent: boolean; status: LeadStatus }> {
   const lead = await ownLead(businessId, leadId);
   if (lead.status === "spam") throw conflict("Reopen this request before sending an estimate.");
   if (lead.status === "estimating") throw conflict("A new estimate is being prepared. Wait until it is ready, then send it.");
@@ -790,20 +842,31 @@ export async function sendLeadEstimate(businessId: string, leadId: string): Prom
   if (estimate.status === "sent") return { alreadySent: true, status: lead.status };
   if (estimate.totalHighCents <= 0) throw unprocessable("This estimate has no price yet. Add your prices with Edit, then send it.");
   await deliverEstimate(estimate.id);
+  const db = await getDb();
+  const [delivered] = await db.select({ status: schema.estimates.status }).from(schema.estimates).where(and(eq(schema.estimates.id, estimate.id), eq(schema.estimates.businessId, businessId)));
+  // deliverEstimate returns quietly when the version was replaced in the meantime; saying "sent" then would be untrue.
+  if (delivered?.status !== "sent") throw conflict("The estimate changed while it was being sent. Check the new version, then send it.");
   await stampFirstAction(lead);
   const after = await ownLead(businessId, leadId);
+  // Follow-ups were queued for the sent version; on a booked or closed request each would only wake the worker to skip itself.
+  if (after.followUpStoppedAt) await dropQueuedFollowUps(businessId, lead.id);
   return { alreadySent: false, status: after.status };
 }
 
 /** Puts the request back through the automatic estimate. The page polls until it is done. */
 export async function recalculateEstimate(businessId: string, leadId: string): Promise<LeadPollState> {
+  const { id } = await ownLead(businessId, leadId);
+  return oneAtATime(id, () => recalculate(businessId, id));
+}
+
+async function recalculate(businessId: string, leadId: string): Promise<LeadPollState> {
   const lead = await ownLead(businessId, leadId);
   if (lead.status === "booked") throw conflict("The customer has already booked a visit. Change the estimate with Edit instead.");
   if (CLOSED.includes(lead.status)) throw conflict("Reopen this request before recalculating its estimate.");
   if (lead.status !== "estimating") {
     const db = await getDb();
     await db.transaction(async (tx) => {
-      await tx.update(schema.leads).set({ status: "estimating", updatedAt: new Date() }).where(eq(schema.leads.id, lead.id));
+      await tx.update(schema.leads).set({ status: "estimating", updatedAt: new Date() }).where(and(eq(schema.leads.id, lead.id), eq(schema.leads.businessId, lead.businessId)));
       await enqueue("lead.estimate", { leadId: lead.id }, { priority: 10, dedupeKey: `estimate:${lead.id}`, businessId }, tx);
     });
     await dropQueuedFollowUps(businessId, lead.id);
@@ -820,7 +883,7 @@ export async function stopLeadFollowUps(businessId: string, leadId: string): Pro
   await dropQueuedFollowUps(businessId, lead.id);
   await stampFirstAction(lead);
   const after = await ownLead(businessId, leadId);
-  return { next: null, queued: 0, stoppedReason: STOP_REASONS[after.followUpStopReason ?? ""] ?? "They were stopped." };
+  return { next: null, queued: 0, stoppedReason: stopReason(after) };
 }
 
 /** A stored email about one of the business's requests, for the in-app preview. */

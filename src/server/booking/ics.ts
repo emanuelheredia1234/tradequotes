@@ -110,12 +110,23 @@ function organizerLine(name: string, email: string | null): string | null {
   return `ORGANIZER;CN=${quotedParam(name)}:mailto:${address}`;
 }
 
-function sequenceNumber(value: number | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+/**
+ * A cancellation must carry a higher SEQUENCE than the event it removes
+ * (RFC 5546 section 2.1.4), or Outlook and Apple Calendar keep their copy.
+ * The first confirmation is sequence 0 at the least, so a cancel is never
+ * written below 1, even when the caller had no revision count to give.
+ */
+function sequenceNumber(value: number | undefined, canceled: boolean): number {
+  const given = typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  return canceled ? Math.max(1, given) : given;
 }
 
 function eventLines(event: IcsEvent, producedAt: Date): string[] {
-  const optionalText = (name: string, value: string) => (value.trim() ? [`${name}:${escapeText(value.trim())}`] : []);
+  // Trimmed after unprintable characters are dropped, so a value made only of them counts as empty.
+  const optionalText = (name: string, value: string) => {
+    const kept = printable(value).trim();
+    return kept ? [`${name}:${escapeText(kept)}`] : [];
+  };
   const organizer = organizerLine(event.organizerName, event.organizerEmail);
   const url = event.url ? singleLine(event.url).replace(/\s/g, "") : "";
   return [
@@ -123,13 +134,15 @@ function eventLines(event: IcsEvent, producedAt: Date): string[] {
     `UID:${escapeText(singleLine(event.uid))}`,
     `DTSTAMP:${utcStamp(event.now ?? producedAt)}`,
     `DTSTART:${utcStamp(event.start)}`,
-    `DTEND:${utcStamp(event.end)}`,
-    `SUMMARY:${escapeText(event.summary.trim())}`,
+    // DTEND must come after DTSTART (RFC 5545 section 3.8.2.2), compared as written, to the second. Without it the
+    // event is the instant at DTSTART, which every calendar app accepts, where a reversed range makes some refuse the file.
+    ...(Math.floor(event.end.getTime() / 1000) > Math.floor(event.start.getTime() / 1000) ? [`DTEND:${utcStamp(event.end)}`] : []),
+    `SUMMARY:${escapeText(printable(event.summary).trim())}`,
     ...optionalText("DESCRIPTION", event.description),
     ...optionalText("LOCATION", event.location),
     ...(organizer ? [organizer] : []),
     ...(url ? [`URL:${url}`] : []),
-    `SEQUENCE:${sequenceNumber(event.sequence)}`,
+    `SEQUENCE:${sequenceNumber(event.sequence, event.canceled === true)}`,
     `STATUS:${event.canceled ? "CANCELLED" : "CONFIRMED"}`,
     // A canceled visit must not keep the time marked busy in apps that still list it.
     `TRANSP:${event.canceled ? "TRANSPARENT" : "OPAQUE"}`,

@@ -39,6 +39,8 @@ export interface SiteSnapshot {
 export interface ScanOptions {
   /** Pages to read including the home page. */
   maxPages?: number;
+  /** Wall-clock budget for the whole scan, every request and pause included. Can only shorten the default 40 s. */
+  budgetMs?: number;
   /** Test-only: reach fixture servers on 127.0.0.1. Ignored outside NODE_ENV=test (see safeFetch). */
   allowPrivate?: boolean;
 }
@@ -64,12 +66,12 @@ interface PageKind {
 
 /** In priority order: what a profile needs most comes first. */
 const PAGE_KINDS: PageKind[] = [
-  { kind: "services", path: /servic|what-we-do|solutions/i, text: /\b(services?|what we do|solutions)\b/i },
+  { kind: "services", path: /servic(?!e-?areas?)|what-we-do|solutions/i, text: /\b(services?|what we do|solutions)\b/i },
   { kind: "about", path: /about|our-story|who-we-are|our-team|meet-the/i, text: /\babout\b|our story|who we are|our team|meet the/i },
   { kind: "contact", path: /contact|get-in-touch|reach-us/i, text: /contact|get in touch|reach us/i },
   { kind: "reviews", path: /review|testimonial/i, text: /reviews?|testimonials?|what (our )?(customers|clients|homeowners) say/i },
   { kind: "gallery", path: /galler|project|portfolio|our-work|recent-work|before-(and-)?after/i, text: /galler|projects?|portfolio|our work|recent work|before (and|&) after/i },
-  { kind: "service-area", path: /service-area|areas-(we-)?serve|areas-served|locations?|where-we-work|cities/i, text: /service areas?|areas? (we )?serve|locations?|where we work|cities/i },
+  { kind: "service-area", path: /service-?areas?|areas?-(we-)?serve|areas-served|^locations?(-|$)|where-we-work|^cities(-|$)/i, text: /service areas?|areas? (we )?serve|where we work|^(our )?(locations?|cities)$/i },
 ];
 
 /** Pages that never describe the business: accounts, shop plumbing, legal boilerplate, archives. Legal pages come with suffixes ("privacy-policy"). */
@@ -92,17 +94,27 @@ function pageKey(url: string): string {
   return `${siteKey(url)}${path}${parsed.search}`;
 }
 
+/**
+ * Path patterns are tried on one segment at a time, the last segment first: "/about-us/reviews/"
+ * is the reviews page and "/locations/austin/" a service-area page. A path match on any segment
+ * beats a match on the anchor text, which is often a menu label borrowed from a sibling page.
+ */
 function classify(link: PageLink): { kind: string; rank: number; byPath: boolean } | null {
-  const raw = new URL(link.url).pathname;
-  let path = raw;
-  try {
-    path = decodeURIComponent(raw);
-  } catch {
-    // Malformed escapes: match against the path as written.
+  const segments = new URL(link.url).pathname.split("/").filter(Boolean).map((segment) => {
+    try {
+      return decodeURIComponent(segment);
+    } catch {
+      // Malformed escapes: match against the segment as written.
+      return segment;
+    }
+  });
+  for (const segment of segments.reverse()) {
+    for (const [rank, entry] of PAGE_KINDS.entries()) {
+      if (entry.path.test(segment)) return { kind: entry.kind, rank, byPath: true };
+    }
   }
   for (const [rank, entry] of PAGE_KINDS.entries()) {
-    const byPath = entry.path.test(path);
-    if (byPath || entry.text.test(link.text)) return { kind: entry.kind, rank, byPath };
+    if (entry.text.test(link.text)) return { kind: entry.kind, rank, byPath: false };
   }
   return null;
 }
@@ -150,8 +162,12 @@ export function planPages(links: PageLink[], homeUrl: string, limit: number): Pl
 // ───────────────────────────── Fetching ─────────────────────────────
 
 class Budget {
-  private readonly endsAt = Date.now() + TOTAL_BUDGET_MS;
+  private readonly endsAt: number;
   private lastRequestAt = 0;
+
+  constructor(totalMs: number) {
+    this.endsAt = Date.now() + totalMs;
+  }
 
   left(): number {
     return this.endsAt - Date.now();
@@ -190,9 +206,11 @@ function looksLikeHtml(response: SafeFetchResult): boolean {
   return /<(!doctype html|html|head|body)\b/i.test(response.body.subarray(0, 4096).toString("latin1"));
 }
 
+/** Words for the contractor. Anything that is not a ScrapeError is a bug, whose message is for the log only. */
 function describeFailure(err: unknown): string {
   if (err instanceof ScrapeError) return err.reason;
-  return errorMessage(err);
+  log.warn("unexpected scan failure", { error: errorMessage(err) });
+  return "The page could not be read";
 }
 
 function pathLabel(url: string): string {
@@ -406,7 +424,7 @@ function toSnapshot(url: string, pages: ReadPage[], colors: { primary: string; a
 export async function scanWebsite(inputUrl: string, opts: ScanOptions = {}): Promise<SiteSnapshot> {
   const maxPages = Math.min(MAX_PAGES_CEILING, Math.max(1, Math.floor(opts.maxPages ?? DEFAULT_MAX_PAGES)));
   const allowPrivate = opts.allowPrivate;
-  const budget = new Budget();
+  const budget = new Budget(Math.min(TOTAL_BUDGET_MS, Math.max(0, opts.budgetMs ?? TOTAL_BUDGET_MS)));
   const warnings: string[] = [];
 
   // Home page. Redirects (to https, to "www.", to a new domain) are followed by safeFetch.

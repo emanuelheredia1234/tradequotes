@@ -33,8 +33,11 @@ export function ManageBooking({ token, initial, label, ownerName, estimatePath }
   const [cancelError, setCancelError] = useState<string | null>(null);
   const slots = useAllSlots(`/api/public/bookings/${token}`);
 
+  // The current window is listed too (it is free for this booking); picking it changes nothing.
+  const pickedCurrent = picked?.start === booking.start;
+
   async function reschedule() {
-    if (!picked || pending) return;
+    if (!picked || pickedCurrent || pending) return;
     setPending(true);
     setNotice(null);
     try {
@@ -142,10 +145,10 @@ export function ManageBooking({ token, initial, label, ownerName, estimatePath }
             <Clock className="size-4 shrink-0" aria-hidden="true" />
             Now: {booking.whenLabel}
           </p>
-          <AllSlotsLoader state={slots} selected={picked?.start ?? null} onPick={setPicked} />
+          <AllSlotsLoader state={slots} selected={picked?.start ?? null} onPick={setPicked} currentStart={booking.start} />
           <div className="sticky bottom-0 -mx-5 mt-5 grid gap-2.5 border-t border-line bg-surface/95 px-5 pt-3 pb-1 backdrop-blur safe-bottom sm:static sm:mx-0 sm:grid-cols-2 sm:border-0 sm:bg-transparent sm:px-0">
-            <Button size="lg" full disabled={!picked} loading={pending} onClick={() => void reschedule()}>
-              {picked ? `Move to ${picked.dayLabel}` : "Choose a time"}
+            <Button size="lg" full disabled={!picked || pickedCurrent} loading={pending} onClick={() => void reschedule()}>
+              {!picked ? "Choose a time" : pickedCurrent ? "That is your current time" : `Move to ${picked.dayLabel}`}
             </Button>
             <Button
               size="lg"

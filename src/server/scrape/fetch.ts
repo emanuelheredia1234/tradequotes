@@ -131,6 +131,7 @@ function buildBlockList(): BlockList {
     ["64:ff9b::", 96], // NAT64 can be routed to internal IPv4
     ["64:ff9b:1::", 48], // local-use NAT64
     ["100::", 64],
+    ["2001::", 32], // Teredo embeds an IPv4 server and client address
     ["2001:db8::", 32],
     ["2002::", 16], // 6to4 embeds an arbitrary IPv4 address
     ["fc00::", 7], // unique local

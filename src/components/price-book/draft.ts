@@ -257,15 +257,16 @@ export function withKind(effect: EffectDraft, kind: EffectKind): EffectDraft {
   };
 }
 
+// Short enough to read in full in a phone-width select.
 const KIND_LABELS: Record<string, string> = {
   none: "No change to the price",
-  qty: "Sets the size of the job",
-  percent: "Changes the price by a percentage",
+  qty: "Sets the size",
+  percent: "Changes the price by %",
   add: "Adds an amount",
-  "qty+percent": "Sets the size and changes the price",
-  "qty+add": "Sets the size and adds an amount",
-  "percent+add": "Changes the price and adds an amount",
-  "qty+percent+add": "Sets the size, changes the price and adds an amount",
+  "qty+percent": "Sets size, changes by %",
+  "qty+add": "Sets size, adds an amount",
+  "percent+add": "Changes by % and adds",
+  "qty+percent+add": "Size, % and an amount",
 };
 
 /** The effects offered for an answer, plus the current one if a standard list combined them unusually. */

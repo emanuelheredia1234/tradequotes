@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
 import { Notice } from "@/components/ui/card";
 import { RESET_TOKEN_MINUTES, resetTokenUsable } from "@/server/auth/accounts";
-import { AuthCard, authLinkClass } from "../../auth-card";
+import { AuthCard, authLinkClass, standaloneLinkClass } from "../../auth-card";
 import { ResetForm } from "./reset-form";
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function ResetPasswordPage({ params }: PageProps<"/reset-pa
       title="Choose a new password"
       description={usable ? "You will be signed in with it straight away, and signed out on any other device." : undefined}
       footer={
-        <Link href="/login" className={authLinkClass}>
+        <Link href="/login" className={`${authLinkClass} ${standaloneLinkClass}`}>
           Back to sign in
         </Link>
       }

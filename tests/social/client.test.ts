@@ -190,6 +190,12 @@ describe("reads and actions", () => {
     expect(sent[0].url.pathname).toBe("/api/uploadposts/schedule/job%2F1");
   });
 
+  it("reads a 409 on cancel without a code as 'too late', the only meaning that status has there", async () => {
+    // The cancel page documents no code for this 409; the edit page does. Either way nothing was changed.
+    const { api } = client([{ status: 409, body: { success: false, error: "Job is being published" } }]);
+    expect(await api.cancelScheduled("j4")).toEqual({ kind: "too_late" });
+  });
+
   it("maps every documented answer of the retry endpoint", async () => {
     const { sent, api } = client([
       { status: 200, body: { success: true, request_id: "new-req", job_id: "j9", retried_platforms: ["Pinterest"], message: "Retry started" } },

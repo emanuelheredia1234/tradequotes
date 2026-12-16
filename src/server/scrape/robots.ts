@@ -14,20 +14,42 @@ interface Rule {
   allow: boolean;
   /** Pattern length, which decides precedence. */
   length: number;
-  pattern: RegExp;
+  /** The pattern split at `*`: each piece is matched literally, in order. */
+  pieces: string[];
+  /** A trailing `$`: the last piece must end the path. */
+  anchored: boolean;
 }
 
 const MAX_RULES = 500;
 
 export const allowEverything: RobotsRules = { isAllowed: () => true };
 
-function compile(path: string): RegExp {
+function compile(allow: boolean, path: string): Rule {
   const anchored = path.endsWith("$");
-  const body = (anchored ? path.slice(0, -1) : path)
-    .split("*")
-    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, "\\$&"))
-    .join(".*");
-  return new RegExp(`^${body}${anchored ? "$" : ""}`);
+  return { allow, length: path.length, pieces: (anchored ? path.slice(0, -1) : path).split("*"), anchored };
+}
+
+/**
+ * Glob matching without a regular expression: a pattern such as `/*a*a*a*a*a*b` compiled to
+ * `.*` groups backtracks exponentially on a long path, and robots.txt is written by the site.
+ * With `*` as the only wildcard, taking the leftmost occurrence of each piece is always
+ * correct, so this is a handful of `indexOf` calls.
+ */
+function matches(rule: Rule, path: string): boolean {
+  const { pieces, anchored } = rule;
+  const first = pieces[0]!;
+  if (!path.startsWith(first)) return false;
+  if (pieces.length === 1) return !anchored || path.length === first.length;
+  let at = first.length;
+  const last = pieces.length - 1;
+  for (let i = 1; i < last; i++) {
+    const found = path.indexOf(pieces[i]!, at);
+    if (found === -1) return false;
+    at = found + pieces[i]!.length;
+  }
+  const tail = pieces[last]!;
+  if (anchored) return path.length - tail.length >= at && path.endsWith(tail);
+  return path.indexOf(tail, at) !== -1;
 }
 
 export function parseRobots(text: string): RobotsRules {
@@ -53,7 +75,7 @@ export function parseRobots(text: string): RobotsRules {
     if ((key !== "allow" && key !== "disallow") || !agents.includes("*")) continue;
     // An empty Disallow means "nothing is disallowed"; it adds no rule.
     if (!value || !value.startsWith("/") || rules.length >= MAX_RULES) continue;
-    rules.push({ allow: key === "allow", length: value.length, pattern: compile(value) });
+    rules.push(compile(key === "allow", value));
   }
 
   if (rules.length === 0) return allowEverything;
@@ -61,7 +83,7 @@ export function parseRobots(text: string): RobotsRules {
     isAllowed(pathAndQuery: string): boolean {
       let best: Rule | null = null;
       for (const rule of rules) {
-        if (!rule.pattern.test(pathAndQuery)) continue;
+        if (!matches(rule, pathAndQuery)) continue;
         if (!best || rule.length > best.length || (rule.length === best.length && rule.allow)) best = rule;
       }
       return best?.allow ?? true;

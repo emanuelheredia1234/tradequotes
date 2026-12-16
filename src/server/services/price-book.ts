@@ -53,6 +53,7 @@ function toDto(row: Service, requestCount: number): PriceBookService {
     active: row.active,
     sort: row.sort,
     requestCount,
+    version: row.updatedAt.toISOString(),
   };
 }
 
@@ -81,6 +82,17 @@ async function ownRow(db: DbOrTx, businessId: string, id: string): Promise<Servi
     .select()
     .from(schema.services)
     .where(and(eq(schema.services.id, id), eq(schema.services.businessId, businessId)));
+  if (!row) throw notFound("That service is no longer in your price book.");
+  return row;
+}
+
+/** The service row, locked until the transaction ends so a concurrent save waits instead of merging into a stale copy. */
+async function lockOwnRow(tx: Tx, businessId: string, id: string): Promise<Service> {
+  const [row] = await tx
+    .select()
+    .from(schema.services)
+    .where(and(eq(schema.services.id, id), eq(schema.services.businessId, businessId)))
+    .for("update");
   if (!row) throw notFound("That service is no longer in your price book.");
   return row;
 }
@@ -176,8 +188,11 @@ export async function addFromTrade(businessId: string, tradeId: string, keys: st
 export async function updateService(businessId: string, id: string, patch: ServicePatch): Promise<PriceBookService> {
   const db = await getDb();
   const row = await db.transaction(async (tx) => {
-    const current = await ownRow(tx, businessId, id);
-    const { active, ...changes } = patch;
+    const current = await lockOwnRow(tx, businessId, id);
+    const { active, ifVersion, ...changes } = patch;
+    if (ifVersion !== undefined && ifVersion !== current.updatedAt.toISOString()) {
+      throw conflict("This service was changed in another window. Reload the page to see the latest version, then make your change again.");
+    }
     const fields = Object.keys(changes).length ? parseServiceFields({ ...fieldsOf(current), ...changes }) : null;
     const [updated] = await tx
       .update(schema.services)

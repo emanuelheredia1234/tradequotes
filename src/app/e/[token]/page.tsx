@@ -44,7 +44,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
   const wantedSlot = typeof search.slot === "string" ? search.slot.slice(0, 40) : null;
   let initialSlot: SlotDto | null = null;
   let slotGone = false;
-  if (wantedSlot && view.booking.enabled && !view.booking.existing && view.status !== "estimating") {
+  if (wantedSlot && !preview && view.booking.enabled && !view.booking.existing && view.status !== "estimating") {
     const wantedMs = new Date(wantedSlot).getTime();
     const match = (await openSlots(business)).find((s) => s.start.getTime() === wantedMs);
     if (match) initialSlot = slotDto(match);
@@ -59,7 +59,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
       {preview ? (
         <p className="flex items-center justify-center gap-2 bg-ink px-4 py-2.5 text-center text-sm font-semibold text-white">
           <Eye className="size-4 shrink-0" aria-hidden="true" />
-          Preview: this is what your customer sees. Your visit is not counted.
+          Preview: this is what your customer sees. Your visit is not counted and nothing here is changed.
         </p>
       ) : null}
       <PublicHeader business={pub} />
@@ -82,7 +82,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
                 {view.status === "estimating" ? (
                   <Estimating token={token} serviceName={view.serviceName} businessName={pub.name} />
                 ) : view.status === "ready" && view.estimate ? (
-                  <PriceCard token={token} estimate={view.estimate} ownerName={owner} serviceName={view.serviceName} />
+                  <PriceCard token={token} estimate={view.estimate} ownerName={owner} serviceName={view.serviceName} preview={preview} />
                 ) : (
                   <InReview ownerName={owner} serviceName={view.serviceName} bookingOpen={showBooking && !view.booking.existing} />
                 )}
@@ -98,7 +98,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
                   description={view.booking.existing ? undefined : `${owner} comes to see the job and confirm the price. It takes about ${view.booking.visitMinutes} minutes.`}
                 />
                 <CardBody>
-                  <BookingPanel token={token} booking={view.booking} business={pub} contactPhone={view.contact.phone} initialSlot={initialSlot} slotGone={slotGone} />
+                  <BookingPanel token={token} booking={view.booking} business={pub} contactPhone={view.contact.phone} initialSlot={initialSlot} slotGone={slotGone} preview={preview} />
                 </CardBody>
               </Card>
             </section>
@@ -116,7 +116,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
           <Card className="lg:col-start-1">
             <CardHeader title={`Add photos to help ${owner} prepare`} />
             <CardBody>
-              <AddPhotos token={token} ownerName={owner} existing={view.photoCount} />
+              <AddPhotos token={token} ownerName={owner} existing={view.photoCount} preview={preview} />
             </CardBody>
           </Card>
 

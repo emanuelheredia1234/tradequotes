@@ -45,9 +45,12 @@ export function ServiceEditor({ service }: Props) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState<"copy" | "delete" | null>(null);
+  // A short list starts unfolded; a long one folded, so the page is not thousands of pixels of choices on a phone.
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(() => new Set(draft.questions.length <= 2 ? draft.questions.map((q) => q.uid) : []));
 
   const apiFields = useMemo(() => toFields(draft), [draft]);
-  const dirty = !service || snapshot(draft, active) !== saved;
+  // A new service counts as changed once something is typed, so an untouched form neither nags nor blocks leaving.
+  const dirty = snapshot(draft, active) !== saved;
   const err = (path: string) => fields[path] ?? null;
   const set = (patch: Partial<ServiceDraft>) => {
     setDraft((d) => ({ ...d, ...patch }));
@@ -72,9 +75,14 @@ export function ServiceEditor({ service }: Props) {
         router.replace(`/app/settings/services/${result.service.id}`);
         return;
       }
-      const result = await api<{ service: PriceBookService }>(`/api/app/services/${service.id}`, { method: "PATCH", body: { ...apiFields, active } });
+      const result = await api<{ service: PriceBookService }>(`/api/app/services/${service.id}`, {
+        method: "PATCH",
+        body: { ...apiFields, active, ifVersion: (current ?? service).version },
+      });
       // Show what was stored: new questions and choices now carry their permanent keys.
-      const next = toDraft(result.service);
+      // Questions keep their editing ids, so open questions stay open and Try it keeps its answers.
+      const stored = toDraft(result.service);
+      const next = { ...stored, questions: stored.questions.map((q, i) => ({ ...q, uid: draft.questions[i]?.uid ?? q.uid })) };
       setDraft(next);
       setActive(result.service.active);
       setSaved(snapshot(next, result.service.active));
@@ -277,6 +285,16 @@ export function ServiceEditor({ service }: Props) {
                       sizeTaken={sizeOwner !== -1 && sizeOwner !== i}
                       quantityNoun={noun}
                       error={err}
+                      // A question with a problem is always shown open, so every error is visible.
+                      open={unfolded.has(q.uid) || Object.keys(fields).some((key) => key === `questions.${i}` || key.startsWith(`questions.${i}.`))}
+                      onToggle={() =>
+                        setUnfolded((all) => {
+                          const next = new Set(all);
+                          if (next.has(q.uid)) next.delete(q.uid);
+                          else next.add(q.uid);
+                          return next;
+                        })
+                      }
                       onChange={(next) => {
                         setQuestions(draft.questions.map((x, k) => (k === i ? next : x)));
                         setFields((all) => Object.fromEntries(Object.entries(all).filter(([key]) => !key.startsWith(`questions.${i}`))));
@@ -309,7 +327,11 @@ export function ServiceEditor({ service }: Props) {
                         <button
                           key={k.type}
                           type="button"
-                          onClick={() => setQuestions([...draft.questions, newQuestion(k.type)])}
+                          onClick={() => {
+                            const added = newQuestion(k.type);
+                            setQuestions([...draft.questions, added]);
+                            setUnfolded((all) => new Set([...all, added.uid]));
+                          }}
                           className="flex min-h-14 flex-col items-start justify-center rounded-(--radius-control) border border-line-strong bg-surface px-3 py-2 text-left hover:border-ink/40 hover:bg-sunken"
                         >
                           <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">

@@ -57,7 +57,7 @@ function calendarText(business: Business, lead: Lead, booking: Booking, label: s
   return { summary: `${label}: ${business.name}`, description: lines.filter(Boolean).join("\n") };
 }
 
-function icsAttachment(business: Business, lead: Lead, booking: Booking, label: string, opts: { canceled?: boolean; sequence?: number } = {}): EmailAttachment {
+function icsAttachment(business: Business, lead: Lead, booking: Booking, label: string, opts: { canceled?: boolean; sequence?: number; organizerEmail?: string | null } = {}): EmailAttachment {
   const text = calendarText(business, lead, booking, label);
   const ics = bookingIcs({
     uid: `${booking.id}@tradequotes`,
@@ -67,7 +67,8 @@ function icsAttachment(business: Business, lead: Lead, booking: Booking, label: 
     description: text.description,
     location: booking.address,
     organizerName: business.name,
-    organizerEmail: business.email,
+    // Calendar apps may ignore a cancellation without an organizer, so the owner stands in for a missing business address.
+    organizerEmail: business.email ?? opts.organizerEmail ?? null,
     url: appUrl() + bookingManagePath(booking),
     sequence: opts.sequence ?? 0,
     canceled: opts.canceled,
@@ -89,10 +90,11 @@ async function sendBookingEmails(business: Business, lead: Lead, booking: Bookin
   // The update counter lets calendar apps replace the earlier entry instead of adding a second one.
   const sequence = Math.floor((booking.updatedAt.getTime() - booking.createdAt.getTime()) / 1000);
   const stamp = booking.updatedAt.getTime();
+  const organizerEmail = business.email ? null : await ownerEmail(business);
 
   if (change === "canceled") {
     const rendered = renderEmail("booking_canceled", { business: emailBiz, customerFirstName: firstName(lead.name), serviceName: lead.serviceName, estimateUrl: estimateUrl(lead), whenLabel: when, canceledBy });
-    await queueEmail({ kind: "booking_canceled", to: lead.email, fromName: business.name, replyTo: business.email, rendered, attachments: [icsAttachment(business, lead, booking, label, { canceled: true, sequence })], businessId: business.id, leadId: lead.id, dedupeKey: `booking-canceled:${booking.id}` });
+    await queueEmail({ kind: "booking_canceled", to: lead.email, fromName: business.name, replyTo: business.email, rendered, attachments: [icsAttachment(business, lead, booking, label, { canceled: true, sequence, organizerEmail })], businessId: business.id, leadId: lead.id, dedupeKey: `booking-canceled:${booking.id}` });
   } else {
     const rendered = renderEmail("booking_confirmed", {
       business: emailBiz,
@@ -107,7 +109,7 @@ async function sendBookingEmails(business: Business, lead: Lead, booking: Bookin
       googleCalendarUrl: googleCalendarUrl({ start: booking.startsAt, end: booking.endsAt, title: text.summary, details: text.description, location: booking.address }),
       rescheduled: change === "rescheduled",
     });
-    await queueEmail({ kind: "booking_confirmed", to: lead.email, fromName: business.name, replyTo: business.email, rendered, attachments: [icsAttachment(business, lead, booking, label, { sequence })], businessId: business.id, leadId: lead.id, dedupeKey: `booking:${booking.id}:${stamp}` });
+    await queueEmail({ kind: "booking_confirmed", to: lead.email, fromName: business.name, replyTo: business.email, rendered, attachments: [icsAttachment(business, lead, booking, label, { sequence, organizerEmail })], businessId: business.id, leadId: lead.id, dedupeKey: `booking:${booking.id}:${stamp}` });
   }
 
   if (business.settings.notifications.newBooking) {
@@ -125,7 +127,7 @@ async function sendBookingEmails(business: Business, lead: Lead, booking: Bookin
       rangeText: rangeText(estimate),
       leadUrl: leadDashboardUrl(lead),
     });
-    const attachments = [icsAttachment(business, lead, booking, label, { canceled: change === "canceled", sequence })];
+    const attachments = [icsAttachment(business, lead, booking, label, { canceled: change === "canceled", sequence, organizerEmail })];
     for (const to of contractorRecipients(business, await ownerEmail(business))) {
       await queueEmail({ kind: "contractor_booking", to, fromName: "TradeQuotes", replyTo: lead.email, rendered, attachments, businessId: business.id, leadId: lead.id, dedupeKey: `contractor-booking:${booking.id}:${change}:${stamp}:${to}` });
     }

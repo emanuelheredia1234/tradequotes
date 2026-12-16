@@ -79,6 +79,9 @@ interface Interval {
 
 interface OpenWindow extends Interval {
   day: string;
+  /** Clock times shown at the start and end, in milliseconds after local midnight. */
+  startShows: number;
+  endShows: number;
 }
 
 /** Everything needed to answer availability questions, with the settings already made safe. */
@@ -247,13 +250,52 @@ function instantOf(zone: IANAZone, wallMs: number): { instantMs: number; exists:
   return { instantMs: wallMs - offset * MINUTE_MS, exists: true };
 }
 
+interface DayClock {
+  /** `instantOf` for a reading on this day. */
+  instantOf(wallMs: number): { instantMs: number; exists: boolean };
+  /** What local clocks show at an instant near this day, as a wall value. */
+  readingAt(instantMs: number): number;
+}
+
+/**
+ * Wall-clock conversions for one local day. Asking the zone for an offset
+ * goes through Intl and costs microseconds, and a day offers dozens of
+ * windows, so on the many days whose offset holds from the day before to the
+ * day after, readings are converted with that one offset.
+ */
+function clockForDay(zone: IANAZone, wallMidnight: number): DayClock {
+  const probes = [-DAY_MS, 0, DAY_MS, 2 * DAY_MS].map((shift) => zone.offset(wallMidnight + shift));
+  if (probes.some((offset) => offset !== probes[0])) {
+    return { instantOf: (wallMs) => instantOf(zone, wallMs), readingAt: (instantMs) => instantMs + zone.offset(instantMs) * MINUTE_MS };
+  }
+  const offsetMs = probes[0] * MINUTE_MS;
+  return { instantOf: (wallMs) => ({ instantMs: wallMs - offsetMs, exists: true }), readingAt: (instantMs) => instantMs + offsetMs };
+}
+
 // ───────────────────────────── Availability ─────────────────────────────
 
-function overlapping(busy: Interval[], startMs: number, endMs: number): number {
-  let count = 0;
-  // Half-open intervals: a booking that ends at 11:00 does not occupy the 11:00 window.
-  for (const booking of busy) if (booking.startMs < endMs && booking.endMs > startMs) count++;
-  return count;
+/**
+ * Most bookings in progress at one moment of [startMs, endMs). Capacity is a
+ * number of crews: two bookings that follow each other (one ends at 10:00,
+ * the next starts at 10:00) can go to the same crew, so they hold one crew
+ * between them, not two. Intervals are half-open, so a booking that ends as
+ * the window starts takes nothing from it. The count can only rise when a
+ * booking begins, so the peak is found at the window's start or at a start
+ * inside it.
+ */
+function peakInProgress(busy: Interval[], startMs: number, endMs: number, stopAt: number): number {
+  const overlapping = busy.filter((booking) => booking.startMs < endMs && booking.endMs > startMs);
+  // Fewer overlapping bookings than crews cannot fill the window, whatever their timing.
+  if (overlapping.length < stopAt) return overlapping.length;
+  let peak = 0;
+  for (const moment of overlapping) {
+    const at = Math.max(moment.startMs, startMs);
+    let inProgress = 0;
+    for (const booking of overlapping) if (booking.startMs <= at && booking.endMs > at) inProgress++;
+    peak = Math.max(peak, inProgress);
+    if (peak >= stopAt) break;
+  }
+  return peak;
 }
 
 /** Bookable windows that start on one local day, soonest first. */
@@ -264,15 +306,20 @@ function windowsOn(ctx: Context, dayNumber: number): OpenWindow[] {
   if (ctx.timeOff.some((range) => day >= range.from && day <= range.to)) return [];
   if ((ctx.bookedPerDay.get(dayNumber) ?? 0) >= ctx.maxPerDay) return [];
 
+  // Clock offsets stay within a day of UTC, so bookings outside these bounds cannot touch any window of the day.
+  const nearby = ctx.busy.filter((booking) => booking.endMs > wallMidnight - DAY_MS && booking.startMs < wallMidnight + 2 * DAY_MS);
   // Keyed by start so opening hours that overlap each other do not offer the same window twice.
   const open = new Map<number, OpenWindow>();
+  const clock = clockForDay(ctx.zone, wallMidnight);
   for (const range of ctx.hours[WEEKDAY_BY_UTC_INDEX[date.getUTCDay()]]) {
     for (let minute = range.start; minute + ctx.windowMinutes <= range.end; minute += ctx.stepMinutes) {
-      const start = instantOf(ctx.zone, wallMidnight + minute * MINUTE_MS);
+      const startWall = wallMidnight + minute * MINUTE_MS;
+      const start = clock.instantOf(startWall);
       if (!start.exists || start.instantMs < ctx.earliestStartMs) continue;
-      const endMs = instantOf(ctx.zone, wallMidnight + (minute + ctx.windowMinutes) * MINUTE_MS).instantMs;
-      if (overlapping(ctx.busy, start.instantMs, endMs) >= ctx.capacity) continue;
-      open.set(start.instantMs, { startMs: start.instantMs, endMs, day });
+      const endMs = clock.instantOf(wallMidnight + (minute + ctx.windowMinutes) * MINUTE_MS).instantMs;
+      if (peakInProgress(nearby, start.instantMs, endMs, ctx.capacity) >= ctx.capacity) continue;
+      // The end is read back from its instant: an end reading inside a spring gap is shown as the clocks show it.
+      open.set(start.instantMs, { startMs: start.instantMs, endMs, day, startShows: startWall % DAY_MS, endShows: clock.readingAt(endMs) % DAY_MS });
     }
   }
   return [...open.values()].sort((a, b) => a.startMs - b.startMs);
@@ -282,11 +329,31 @@ function* openWindows(ctx: Context): Generator<OpenWindow, void, undefined> {
   for (let day = ctx.today; day <= ctx.lastDay; day++) yield* windowsOn(ctx, day);
 }
 
-function toSlot(window: OpenWindow, timeZone: string): Slot {
-  const start = new Date(window.startMs);
-  const end = new Date(window.endMs);
-  const text = formatWindow(start, end, timeZone);
-  return { start, end, day: window.day, label: text.full, dayLabel: text.day, timeLabel: text.time };
+/**
+ * Turns windows into slots for one zone. Labels depend only on the local day
+ * and the two clock times, and every formatWindow call builds new Intl
+ * formatters (far slower than the availability check itself), so a label part
+ * is formatted once and reused for every window that shows the same text.
+ */
+function slotMaker(timeZone: string): (window: OpenWindow) => Slot {
+  const dayLabels = new Map<string, string>();
+  const timeLabels = new Map<string, string>();
+  return (window) => {
+    const start = new Date(window.startMs);
+    const end = new Date(window.endMs);
+    const timeKey = `${window.startShows}-${window.endShows}`;
+    let dayLabel = dayLabels.get(window.day);
+    let timeLabel = timeLabels.get(timeKey);
+    if (dayLabel === undefined || timeLabel === undefined) {
+      const text = formatWindow(start, end, timeZone);
+      dayLabel = text.day;
+      timeLabel = text.time;
+      dayLabels.set(window.day, dayLabel);
+      timeLabels.set(timeKey, timeLabel);
+    }
+    // The same composition as formatWindow's `full`.
+    return { start, end, day: window.day, label: `${dayLabel} · ${timeLabel}`, dayLabel, timeLabel };
+  };
 }
 
 /**
@@ -294,14 +361,15 @@ function toSlot(window: OpenWindow, timeZone: string): Slot {
  * through `settings.maxDaysAhead` days ahead (or `days` when given).
  *
  * Left out: windows starting sooner than the minimum notice, days inside a
- * time-off range, windows already holding `capacityPerWindow` overlapping
- * bookings, and days that already hold `maxPerDay` bookings. Never throws:
- * settings that cannot be read simply produce fewer or no windows.
+ * time-off range, windows during which `capacityPerWindow` bookings are in
+ * progress at the same moment, and days that already hold `maxPerDay`
+ * bookings. Never throws: settings that cannot be read simply produce fewer
+ * or no windows.
  */
 export function generateSlots(input: SlotInput): Slot[] {
   const ctx = prepare(input);
   if (!ctx) return [];
-  return Array.from(openWindows(ctx), (window) => toSlot(window, ctx.zone.name));
+  return Array.from(openWindows(ctx), slotMaker(ctx.zone.name));
 }
 
 /**
@@ -316,7 +384,7 @@ export function isSlotAvailable(input: SlotInput, start: Date): Slot | null {
   const day = dayNumberAt(ctx.zone, startMs);
   if (!(day >= ctx.today && day <= ctx.lastDay)) return null;
   const match = windowsOn(ctx, day).find((window) => window.startMs === startMs);
-  return match ? toSlot(match, ctx.zone.name) : null;
+  return match ? slotMaker(ctx.zone.name)(match) : null;
 }
 
 /**
@@ -332,7 +400,7 @@ export function nextOpenSlot(input: SlotInput, withinHours?: number): Slot | nul
   const first = openWindows(ctx).next();
   if (first.done) return null;
   const tooLate = withinHours !== undefined && first.value.startMs > ctx.nowMs + withinHours * HOUR_MS;
-  return tooLate ? null : toSlot(first.value, ctx.zone.name);
+  return tooLate ? null : slotMaker(ctx.zone.name)(first.value);
 }
 
 // ───────────────────────────── Presentation ─────────────────────────────

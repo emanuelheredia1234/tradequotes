@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { NextRequest } from "next/server";
 import { getDb, schema } from "@/server/db/client";
 import { resetEnvCache } from "@/server/env";
@@ -88,4 +89,9 @@ export function lastResetToken(): string {
   const match = email?.rendered.text.match(/\/reset-password\/([\w-]+)/);
   if (!match) throw new Error("No password reset email was queued.");
   return match[1];
+}
+
+/** The reset token from a request made through the forgot route, which answers before the email is queued. */
+export function nextResetToken(): Promise<string> {
+  return vi.waitFor(() => lastResetToken(), { timeout: 5000, interval: 20 });
 }

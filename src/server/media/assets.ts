@@ -1,7 +1,7 @@
 import "server-only";
 import path from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { and, asc, count, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { getDb, schema, type DbOrTx } from "../db/client";
 import { appUrl } from "../env";
 import { HttpError, badRequest, tooLarge, unprocessable } from "../http/errors";
@@ -83,9 +83,10 @@ function decodeError(err: unknown, data: Buffer): HttpError {
 
 function cleanName(name: string | null | undefined): string | null {
   if (!name) return null;
-  // Browsers on Windows may send a full path; keep the file name only, without control characters.
+  // Browsers on Windows may send a full path; keep the file name only, without control characters
+  // or bidirectional overrides (which make "photo\u202Egpj.exe" display as "photoexe.jpg").
   const base = name.replace(/\\/g, "/").split("/").pop() ?? "";
-  const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 200);
+  const cleaned = base.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, 200);
   return cleaned || null;
 }
 
@@ -162,7 +163,19 @@ async function removeObjects(keys: (string | null)[]): Promise<void> {
  * (logos 1200 px), all metadata removed, plus a 480 px WebP thumbnail.
  * Uploading the same picture again into the same place returns the existing asset.
  */
-export async function saveImageAsset(input: SaveImageInput): Promise<Asset> {
+export function saveImageAsset(input: SaveImageInput): Promise<Asset> {
+  return storeImage(input, null);
+}
+
+class DraftFullError extends Error {}
+
+/**
+ * `draftCap` limits how many photos one quote-form draft may hold. The check
+ * runs under a lock on the draft, in the same transaction as the insert:
+ * browsers upload in parallel, and a count taken outside it lets every racing
+ * request through.
+ */
+async function storeImage(input: SaveImageInput, draftCap: number | null): Promise<Asset> {
   const processed = await processImage(input.data, input.kind);
   const hash = sha256(processed.data);
   const leadId = input.leadId ?? null;
@@ -170,22 +183,17 @@ export async function saveImageAsset(input: SaveImageInput): Promise<Asset> {
   const db = await getDb();
 
   // Lead photos only match within their own request: handing one customer another customer's asset id would mix up requests.
-  const [existing] = await db
-    .select()
-    .from(schema.assets)
-    .where(
-      and(
-        eq(schema.assets.businessId, input.businessId),
-        eq(schema.assets.kind, input.kind),
-        eq(schema.assets.sha256, hash),
-        eq(schema.assets.visibility, input.visibility),
-        isNull(schema.assets.archivedAt),
-        leadId ? eq(schema.assets.leadId, leadId) : isNull(schema.assets.leadId),
-        draftKey ? eq(schema.assets.draftKey, draftKey) : isNull(schema.assets.draftKey),
-      ),
-    )
-    .orderBy(asc(schema.assets.createdAt))
-    .limit(1);
+  const sameImage = and(
+    eq(schema.assets.businessId, input.businessId),
+    eq(schema.assets.kind, input.kind),
+    eq(schema.assets.sha256, hash),
+    eq(schema.assets.visibility, input.visibility),
+    isNull(schema.assets.archivedAt),
+    leadId ? eq(schema.assets.leadId, leadId) : isNull(schema.assets.leadId),
+    draftKey ? eq(schema.assets.draftKey, draftKey) : isNull(schema.assets.draftKey),
+  );
+  const findSame = (q: DbOrTx) => q.select().from(schema.assets).where(sameImage).orderBy(asc(schema.assets.createdAt)).limit(1);
+  const [existing] = await findSame(db);
   if (existing) return existing;
 
   const id = newId("ast");
@@ -196,28 +204,41 @@ export async function saveImageAsset(input: SaveImageInput): Promise<Asset> {
   try {
     await store.put(storageKey, processed.data, contentTypeForKey(storageKey));
     await store.put(thumbKey, thumb, contentTypeForKey(thumbKey));
-    const [asset] = await db
-      .insert(schema.assets)
-      .values({
-        id,
-        businessId: input.businessId,
-        leadId,
-        draftKey,
-        kind: input.kind,
-        visibility: input.visibility,
-        storageKey,
-        thumbKey,
-        mime: contentTypeForKey(storageKey),
-        bytes: processed.data.length,
-        width: processed.width,
-        height: processed.height,
-        sha256: hash,
-        originalName: cleanName(input.originalName),
-      })
-      .returning();
-    return asset;
+    const saved = await db.transaction(async (tx) => {
+      if (draftCap !== null && draftKey) {
+        // Held until commit; a hash collision between two drafts only makes them wait for each other briefly.
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`draft:${input.businessId}:${draftKey}`}))`);
+        const [same] = await findSame(tx);
+        if (same) return { asset: same, created: false };
+        const [row] = await tx.select({ n: count() }).from(schema.assets).where(draftPhotos(input.businessId, draftKey));
+        if ((row?.n ?? 0) >= draftCap) throw new DraftFullError();
+      }
+      const [asset] = await tx
+        .insert(schema.assets)
+        .values({
+          id,
+          businessId: input.businessId,
+          leadId,
+          draftKey,
+          kind: input.kind,
+          visibility: input.visibility,
+          storageKey,
+          thumbKey,
+          mime: contentTypeForKey(storageKey),
+          bytes: processed.data.length,
+          width: processed.width,
+          height: processed.height,
+          sha256: hash,
+          originalName: cleanName(input.originalName),
+        })
+        .returning();
+      return { asset, created: true };
+    });
+    if (!saved.created) await removeObjects([storageKey, thumbKey]);
+    return saved.asset;
   } catch (err) {
     await removeObjects([storageKey, thumbKey]);
+    if (err instanceof DraftFullError) throw draftFull();
     throw err;
   }
 }
@@ -361,7 +382,7 @@ export async function listAssets(businessId: string, kinds: AssetKind | readonly
   return opts.limit ? query.limit(opts.limit) : query;
 }
 
-/** Removes the row, clears a logo reference to it, then deletes the stored files. */
+/** Removes the row, clears logo and before/after references to it, then deletes the stored files. */
 export async function deleteAsset(asset: Asset): Promise<void> {
   const db = await getDb();
   await db.transaction(async (tx) => {
@@ -369,6 +390,11 @@ export async function deleteAsset(asset: Asset): Promise<void> {
       .update(schema.businesses)
       .set({ logoAssetId: null, updatedAt: new Date() })
       .where(and(eq(schema.businesses.id, asset.businessId), eq(schema.businesses.logoAssetId, asset.id)));
+    // A before/after partner left pointing at a deleted photo would make ads look for a picture that is gone.
+    await tx
+      .update(schema.assets)
+      .set({ analysis: sql`jsonb_set(${schema.assets.analysis}, '{pairId}', 'null'::jsonb)` })
+      .where(and(eq(schema.assets.businessId, asset.businessId), sql`${schema.assets.analysis}->>'pairId' = ${asset.id}`));
     await tx.delete(schema.assets).where(eq(schema.assets.id, asset.id));
   });
   // Row first: a leftover file is invisible, a row pointing at a missing file is a broken image.
@@ -476,6 +502,8 @@ export async function updateAsset(asset: Asset, patch: AssetPatch): Promise<Asse
 const draftPhotos = (businessId: string, draftKey: string) =>
   and(eq(schema.assets.businessId, businessId), eq(schema.assets.kind, "lead_photo"), eq(schema.assets.draftKey, draftKey));
 
+const draftFull = () => unprocessable(`You can attach up to ${MAX_DRAFT_PHOTOS} photos.`);
+
 /** Photos uploaded under a quote-form draft key, whether or not the request has been submitted yet. */
 export async function countDraftPhotos(businessId: string, draftKey: string): Promise<number> {
   const db = await getDb();
@@ -488,47 +516,60 @@ export async function countDraftPhotos(businessId: string, draftKey: string): Pr
  * Always private: customer photos are never public and never used in ads.
  */
 export async function saveDraftPhoto(input: { businessId: string; draftKey: string; data: Buffer; originalName?: string | null }): Promise<Asset> {
-  const full = () => unprocessable(`You can attach up to ${MAX_DRAFT_PHOTOS} photos.`);
-  // Cheap refusal before any decoding work.
-  if ((await countDraftPhotos(input.businessId, input.draftKey)) >= MAX_DRAFT_PHOTOS) throw full();
-  const asset = await saveImageAsset({
-    businessId: input.businessId,
-    kind: "lead_photo",
-    visibility: "private",
-    data: input.data,
-    originalName: input.originalName,
-    draftKey: input.draftKey,
-  });
-  // Browsers upload in parallel, so several requests can pass the count above at once. Only the first N stored photos stay.
-  const db = await getDb();
-  const kept = await db
-    .select({ id: schema.assets.id })
-    .from(schema.assets)
-    .where(draftPhotos(input.businessId, input.draftKey))
-    .orderBy(asc(schema.assets.createdAt), asc(schema.assets.id))
-    .limit(MAX_DRAFT_PHOTOS);
-  if (!kept.some((row) => row.id === asset.id)) {
-    await deleteAsset(asset);
-    throw full();
-  }
-  return asset;
+  // Cheap refusal before any decoding work; the binding check happens under a lock when the row is written.
+  if ((await countDraftPhotos(input.businessId, input.draftKey)) >= MAX_DRAFT_PHOTOS) throw draftFull();
+  return storeImage(
+    { businessId: input.businessId, kind: "lead_photo", visibility: "private", data: input.data, originalName: input.originalName, draftKey: input.draftKey },
+    MAX_DRAFT_PHOTOS,
+  );
 }
 
 /**
  * Attaches photos uploaded before the quote request existed. Only this
- * business's unclaimed customer photos carrying the same draft key qualify;
- * any other id is ignored, so a forged list cannot pull in someone else's files.
+ * business's unclaimed customer photos carrying the same draft key qualify,
+ * and only the first MAX_DRAFT_PHOTOS ever stored under that key; any other id
+ * is ignored, so a forged list cannot pull in someone else's files or more
+ * photos than the form allows.
  */
 export async function claimDraftPhotos(businessId: string, leadId: string, draftKey: string, assetIds: readonly string[], tx?: DbOrTx): Promise<Asset[]> {
   const ids = [...new Set(assetIds)];
   if (ids.length === 0 || !draftKey) return [];
   const db = tx ?? (await getDb());
+  const firstPhotos = db
+    .select({ id: schema.assets.id })
+    .from(schema.assets)
+    .where(draftPhotos(businessId, draftKey))
+    .orderBy(asc(schema.assets.createdAt), asc(schema.assets.id))
+    .limit(MAX_DRAFT_PHOTOS);
   const claimed = await db
     .update(schema.assets)
     .set({ leadId })
-    .where(and(draftPhotos(businessId, draftKey), isNull(schema.assets.leadId), inArray(schema.assets.id, ids)))
+    .where(and(draftPhotos(businessId, draftKey), isNull(schema.assets.leadId), inArray(schema.assets.id, ids), inArray(schema.assets.id, firstPhotos)))
     .returning();
   return claimed.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id));
+}
+
+/**
+ * Deletes customer photos (rows and files) from quote-form drafts that were
+ * never submitted and were uploaded before `olderThan`, at most `limit` per
+ * call. Returns how many were removed. The conditions are checked by the
+ * delete itself, so a photo claimed by a request submitted at this moment stays.
+ */
+export async function purgeUnclaimedDraftPhotos(olderThan: Date, limit: number): Promise<number> {
+  const db = await getDb();
+  const abandoned = and(
+    eq(schema.assets.kind, "lead_photo"),
+    isNull(schema.assets.leadId),
+    isNotNull(schema.assets.draftKey),
+    lt(schema.assets.createdAt, olderThan),
+  );
+  const batch = db.select({ id: schema.assets.id }).from(schema.assets).where(abandoned).orderBy(asc(schema.assets.createdAt)).limit(limit);
+  const removed = await db
+    .delete(schema.assets)
+    .where(and(abandoned, inArray(schema.assets.id, batch)))
+    .returning({ storageKey: schema.assets.storageKey, thumbKey: schema.assets.thumbKey });
+  await removeObjects(removed.flatMap((row) => [row.storageKey, row.thumbKey]));
+  return removed.length;
 }
 
 // ───────────────────────────── multipart intake ─────────────────────────────

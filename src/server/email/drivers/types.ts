@@ -31,12 +31,25 @@ export interface Delivery {
  */
 export type EmailDriver = (message: EmailMessage) => Promise<Delivery>;
 
+/** Set on a delivery error when the receiving server said the mailbox or domain does not exist. */
+export interface RecipientRejection {
+  recipientRejected: true;
+}
+
+export function isRecipientRejection(err: unknown): err is Error & RecipientRejection {
+  return err instanceof Error && (err as Partial<RecipientRejection>).recipientRejected === true;
+}
+
 /**
  * Builds the error a driver throws. Provider replies often quote the
  * recipient; the text ends up in logs and in the outbox, where customer
- * addresses do not belong, so they are masked here.
+ * addresses do not belong, so they are masked here. `recipientRejected` marks
+ * a hard bounce: the address itself is dead, so it is blocked for every
+ * business before it costs the shared sending domain more reputation.
  */
-export function deliveryError(message: string, permanent: boolean): Error {
+export function deliveryError(message: string, permanent: boolean, opts: { recipientRejected?: boolean } = {}): Error {
   const safe = message.replace(/[^\s<>()"']+@[^\s<>()"']+/g, "[address]");
-  return permanent ? new PermanentJobError(safe) : new Error(safe);
+  const err = permanent ? new PermanentJobError(safe) : new Error(safe);
+  if (permanent && opts.recipientRejected) Object.assign(err, { recipientRejected: true });
+  return err;
 }

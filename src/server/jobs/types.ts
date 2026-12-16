@@ -5,7 +5,7 @@ export interface JobPayloads {
   /** Tag uploaded work photos (service, before/after, quality, focal point). */
   "assets.analyze_photos": { businessId: string; assetIds: string[] };
   /** Plan a set of ads for a campaign, then queue their renders. */
-  "campaign.generate": { campaignId: string; images: number; videos: number };
+  "campaign.generate": { campaignId: string; images: number; videos: number; serviceId?: string | null };
   /** Render one image or video ad. */
   "creative.render": { creativeId: string };
   /** Send a post to the publishing provider (immediately or scheduled there). */

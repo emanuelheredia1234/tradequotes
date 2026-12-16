@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gt, isNull } from "drizzle-orm";
+import { z } from "zod";
 import { getDb, schema } from "../db/client";
 import { adminEmails, appUrl, env } from "../env";
 import { badRequest, forbidden } from "../http/errors";
@@ -18,6 +19,7 @@ const log = logger("auth");
 
 export const RESET_TOKEN_MINUTES = 60;
 const NAME_MAX = 80;
+const emailFormat = z.email();
 const EMAIL_MAX = 254;
 
 /** One wording for every way a reset link can be unusable, so the response says nothing about why. */
@@ -61,12 +63,13 @@ export interface Registration {
  * anyone listed in ADMIN_EMAILS, is a platform admin.
  */
 export async function registerUser(input: Registration): Promise<User> {
-  const name = input.name.trim().replace(/\s+/g, " ").slice(0, NAME_MAX);
+  const name = input.name.trim().replace(/\s+/g, " ");
   const email = normalizeEmail(input.email);
 
   const fields: Record<string, string> = {};
   if (!name) fields.name = "Enter your name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > EMAIL_MAX) fields.email = "Enter a valid email address.";
+  else if (name.length > NAME_MAX) fields.name = `Use ${NAME_MAX} characters or fewer.`;
+  if (!emailFormat.safeParse(email).success || email.length > EMAIL_MAX) fields.email = "Enter a valid email address.";
   const problem = passwordProblem(input.password);
   if (problem) fields.password = problem;
   if (Object.keys(fields).length) throw badRequest("Please check the highlighted fields.", fields);
@@ -112,6 +115,16 @@ export async function authenticate(email: string, password: string): Promise<Use
   decoyHash ??= hashPassword(newToken(24));
   const matches = await verifyPassword(password, user?.passwordHash ?? (await decoyHash));
   return user && matches ? user : null;
+}
+
+/**
+ * Starts `requestPasswordReset` without waiting for it. Looking up the
+ * account, storing the link and queueing the email take measurably longer
+ * than finding no account, so a response that waited for them would show
+ * by its timing which addresses are registered. Failures are logged.
+ */
+export function startPasswordReset(email: string): void {
+  requestPasswordReset(email).catch((err: unknown) => log.error(`password reset request failed: ${errorMessage(err)}`));
 }
 
 /**
@@ -225,10 +238,14 @@ export async function homePathFor(user: User): Promise<"/app" | "/app/setup"> {
  * characters under /app, plus an optional query. Absolute URLs, `//host`,
  * backslashes and control characters cannot match, and neither can the
  * sign-in pages, so a crafted link can never bounce a user off the site.
+ * Dot segments are refused too, plain or percent-encoded: browsers resolve
+ * `/app/../login` and `/app/%2e%2e/login` to a path outside the dashboard.
  */
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next || next.length > 500) return null;
-  return /^\/app(?:\/[\w.~%-]+)*\/?(?:\?[\w.~%=&+-]*)?$/.test(next) ? next : null;
+  if (!/^\/app(?:\/[\w.~%-]+)*\/?(?:\?[\w.~%=&+-]*)?$/.test(next)) return null;
+  const segments = next.split("?")[0].split("/");
+  return segments.some((segment) => /^(?:\.|%2e){1,2}$/i.test(segment)) ? null : next;
 }
 
 /**

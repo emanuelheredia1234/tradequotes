@@ -165,6 +165,7 @@ function ReviewDialog({
         >
           <Input
             id="review-author"
+            dir="auto"
             value={draft.author}
             maxLength={LIMITS.reviewAuthor}
             onChange={(e) => setDraft({ ...draft, author: e.target.value })}
@@ -179,6 +180,7 @@ function ReviewDialog({
         >
           <Textarea
             id="review-text"
+            dir="auto"
             rows={5}
             value={draft.text}
             maxLength={LIMITS.reviewText}
@@ -300,12 +302,13 @@ export function ReviewsForm({
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                           <Stars rating={review.rating} />
-                          <span className="text-sm font-semibold text-ink">
+                          {/* Reviews are quoted in whatever language they were written; dir="auto" keeps Arabic or Hebrew punctuation in place. */}
+                          <span dir="auto" className="text-sm font-semibold text-ink">
                             {review.author}
                           </span>
                           <Badge>{reviewSourceLabel(review.source)}</Badge>
                         </div>
-                        <p className="line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-ink-2">
+                        <p dir="auto" className="line-clamp-3 whitespace-pre-line text-sm leading-relaxed text-ink-2">
                           {review.text}
                         </p>
                         {problems.map((p) => (

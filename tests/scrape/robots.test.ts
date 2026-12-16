@@ -41,4 +41,26 @@ describe("parseRobots", () => {
     expect(robots.isAllowed("/a.b(c)/x")).toBe(false);
     expect(robots.isAllowed("/aXb(c)")).toBe(true);
   });
+
+  it("matches wildcard pieces in order and anchors the last one after the others", () => {
+    const robots = parseRobots("User-agent: *\nDisallow: /ab*b$\nDisallow: /x*y*z\nDisallow: /exact$\nDisallow: /*/print/\n");
+    expect(robots.isAllowed("/ab")).toBe(true);
+    expect(robots.isAllowed("/abb")).toBe(false);
+    expect(robots.isAllowed("/ab-anything-b")).toBe(false);
+    expect(robots.isAllowed("/ab-anything-b/")).toBe(true);
+    expect(robots.isAllowed("/x-y-z/more")).toBe(false);
+    expect(robots.isAllowed("/x-z-y")).toBe(true);
+    expect(robots.isAllowed("/exact")).toBe(false);
+    expect(robots.isAllowed("/exact/")).toBe(true);
+    expect(robots.isAllowed("/blog/print/1")).toBe(false);
+    expect(robots.isAllowed("/print/")).toBe(true);
+  });
+
+  it("answers in time for patterns that would backtrack catastrophically as regular expressions", () => {
+    const robots = parseRobots(`User-agent: *\nDisallow: /${"*a".repeat(40)}b\n`);
+    const started = performance.now();
+    expect(robots.isAllowed(`/${"a".repeat(2000)}`)).toBe(true);
+    expect(robots.isAllowed(`/${"a".repeat(2000)}b`)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(250);
+  });
 });

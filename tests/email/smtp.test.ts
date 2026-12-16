@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { closeDb, getDb, schema } from "@/server/db/client";
 import { PermanentJobError } from "@/server/jobs/queue";
 import { deliverEmail, queueEmail } from "@/server/email/send";
+import { suppressionFor } from "@/server/email/unsubscribe";
 import { outgoing, resetEmailTables, setEnv } from "./fixtures";
 
 interface TestServer {
@@ -122,11 +123,32 @@ describe("delivery through SMTP", () => {
     expect((error as Error).message).not.toContain("dana@example.com");
   });
 
+  it("blocks a mailbox that does not exist for every business, so it is not mailed again", async () => {
+    await start("550 5.1.1 <dana@example.com>: Recipient address rejected: User unknown");
+    await deliverEmail(await queued()).catch(() => undefined);
+    expect(await suppressionFor("biz_other", "dana@example.com")).toBe("bounce");
+
+    // A later email to the dead address is skipped without contacting the server again.
+    const next = await queued();
+    expect(await deliverEmail(next)).toEqual({ status: "skipped" });
+  });
+
+  it.each(["550 5.7.1 Relaying denied", "554 5.7.0 Sender not allowed", "550 Mailbox unavailable"])(
+    "does not blame the customer's address for %j",
+    async (reply) => {
+      await start(reply);
+      const error = await deliverEmail(await queued()).catch((err: unknown) => err);
+      expect(error).toBeInstanceOf(PermanentJobError);
+      expect(await suppressionFor(null, "dana@example.com")).toBeNull();
+    },
+  );
+
   it("lets the queue retry a temporary rejection", async () => {
     await start("451 4.7.1 Greylisted, try again later");
     const error = await deliverEmail(await queued()).catch((err: unknown) => err);
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(PermanentJobError);
+    expect(await suppressionFor(null, "dana@example.com")).toBeNull();
   });
 
   it("lets the queue retry when the server is down", async () => {

@@ -65,6 +65,21 @@ async function prepare(file: File): Promise<File> {
   }
 }
 
+/** A failed upload. `status` is 0 when the request never got an answer. */
+export class UploadError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Only a lost connection, a busy server or a rate limit can go better on a second try; a refused file cannot. */
+function worthRetrying(err: unknown): boolean {
+  return !(err instanceof UploadError) || err.status === 0 || err.status === 429 || err.status >= 500;
+}
+
 /**
  * Multipart POST with upload progress (fetch cannot report it). Rejects with
  * a message that is safe to show.
@@ -77,7 +92,7 @@ export function uploadWithProgress(url: string, form: FormData, onProgress: (per
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
     };
-    xhr.onerror = () => reject(new Error("The upload did not go through. Check your connection and try again."));
+    xhr.onerror = () => reject(new UploadError("The upload did not go through. Check your connection and try again.", 0));
     xhr.ontimeout = xhr.onerror;
     xhr.onload = () => {
       let data: unknown = null;
@@ -92,7 +107,7 @@ export function uploadWithProgress(url: string, form: FormData, onProgress: (per
         return;
       }
       const message = (data as { error?: { message?: string } } | null)?.error?.message;
-      reject(new Error(xhr.status === 429 ? "Too many uploads at once. Wait a minute and try again." : (message ?? "That photo could not be uploaded. Try another one.")));
+      reject(new UploadError(xhr.status === 429 ? "Too many uploads at once. Wait a minute and try again." : (message ?? "That photo could not be uploaded. Try another one."), xhr.status));
     };
     xhr.timeout = 120_000;
     xhr.send(form);
@@ -116,6 +131,10 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
       id: p.id,
     })),
   );
+  // Removing a photo only takes it off this request; the server already holds every photo it received and
+  // counts them against the limit, so those still use up room.
+  const [removedSent, setRemovedSent] = useState(0);
+  const capacity = Math.max(0, opts.max - removedSent);
   const files = useRef(new Map<string, File>());
   const objectUrls = useRef(new Set<string>());
   const latest = useRef(opts);
@@ -137,6 +156,7 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
       patch(key, { status: "uploading", progress: 0, error: undefined });
       const file = await prepare(original);
       if (file.size > MAX_BYTES) {
+        files.current.delete(key);
         patch(key, {
           status: "error",
           error: "This photo is larger than 12 MB. Choose a smaller one.",
@@ -154,6 +174,7 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
         });
         latest.current.onUploaded?.();
       } catch (err) {
+        if (!worthRetrying(err)) files.current.delete(key);
         patch(key, {
           status: "error",
           error: err instanceof Error ? err.message : "That photo could not be uploaded.",
@@ -165,7 +186,7 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
 
   const add = useCallback(
     (picked: FileList | File[]) => {
-      const room = latest.current.max - items.length;
+      const room = capacity - items.length;
       const chosen = Array.from(picked).slice(0, Math.max(0, room));
       const fresh: PhotoItem[] = chosen.map((file) => {
         sequence += 1;
@@ -190,13 +211,18 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
       }
       return Array.from(picked).length - chosen.length;
     },
-    [items.length, start],
+    [capacity, items.length, start],
   );
 
-  const remove = useCallback((key: string) => {
-    files.current.delete(key);
-    setItems((list) => list.filter((item) => item.key !== key));
-  }, []);
+  const remove = useCallback(
+    (key: string) => {
+      const item = items.find((i) => i.key === key);
+      if (item && item.status !== "error") setRemovedSent((n) => n + 1);
+      files.current.delete(key);
+      setItems((list) => list.filter((i) => i.key !== key));
+    },
+    [items],
+  );
 
   const retry = useCallback(
     (key: string) => {
@@ -208,6 +234,9 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
 
   return {
     items,
+    /** How many photos this picker can still hold in total, after removed photos that reached the server. */
+    capacity,
+    removedSent,
     add,
     remove,
     retry,
@@ -220,13 +249,26 @@ export function usePhotoUploads(opts: { max: number; initial?: UploadedPhoto[]; 
 export type PhotoUploads = ReturnType<typeof usePhotoUploads>;
 
 /** Photo grid with an add button, per-photo progress, retry and remove. */
-export function PhotoPicker({ uploads, max, inputId, addLabel = "Add photos" }: { uploads: PhotoUploads; max: number; inputId: string; addLabel?: string }) {
+export function PhotoPicker({
+  uploads,
+  max,
+  inputId,
+  addLabel = "Add photos",
+  afterRemovedHint,
+}: {
+  uploads: PhotoUploads;
+  max: number;
+  inputId: string;
+  addLabel?: string;
+  /** Where else photos can go once removed ones have used up the room. */
+  afterRemovedHint?: string;
+}) {
   const [overflow, setOverflow] = useState(0);
   const { items } = uploads;
   const done = items.filter((i) => i.status === "done").length;
   const busy = items.filter((i) => i.status === "uploading").length;
   const failed = items.filter((i) => i.status === "error").length;
-  const full = items.length >= max;
+  const full = items.length >= uploads.capacity;
 
   return (
     <div>
@@ -235,7 +277,8 @@ export function PhotoPicker({ uploads, max, inputId, addLabel = "Add photos" }: 
           {items.map((item, index) => (
             <li key={item.key} className="relative">
               <div className={cn("relative aspect-square overflow-hidden rounded-xl border bg-sunken", item.status === "error" ? "border-danger" : "border-line")}>
-                {item.preview ? (
+                {/* A refused file may not even decode, so failed items show the warning sign instead of a broken picture. */}
+                {item.preview && item.status !== "error" ? (
                   // eslint-disable-next-line @next/next/no-img-element -- local blob or inline data preview; nothing to optimise.
                   <img src={item.preview} alt={`Photo ${index + 1}`} className={cn("size-full object-cover", item.status === "uploading" && "opacity-60")} />
                 ) : (
@@ -285,7 +328,11 @@ export function PhotoPicker({ uploads, max, inputId, addLabel = "Add photos" }: 
         ))}
 
       {full ? (
-        <p className="text-sm text-muted">That is the most photos one request can have ({max}).</p>
+        <p className="text-sm text-muted">
+          {uploads.removedSent
+            ? `This request can take ${max} photos, and removed photos still count.${afterRemovedHint ? ` ${afterRemovedHint}` : ""}`
+            : `That is the most photos one request can have (${max}).`}
+        </p>
       ) : (
         <>
           <input
@@ -310,7 +357,11 @@ export function PhotoPicker({ uploads, max, inputId, addLabel = "Add photos" }: 
           </label>
         </>
       )}
-      {overflow > 0 ? <p className="mt-2 text-sm text-muted">Only the first {max} photos were added.</p> : null}
+      {overflow > 0 ? (
+        <p className="mt-2 text-sm text-muted">
+          {overflow === 1 ? "One photo was" : `${overflow} photos were`} left out: one request can take {max}.
+        </p>
+      ) : null}
 
       <p className="sr-only" aria-live="polite">
         {items.length ? `${done} of ${items.length} photos uploaded${busy ? `, ${busy} uploading` : ""}${failed ? `, ${failed} not uploaded` : ""}.` : ""}

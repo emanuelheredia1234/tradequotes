@@ -10,6 +10,7 @@ import {
   MIN_OPTIONS,
   QUESTION_KEY,
   SLUG_KEY,
+  isSizedUnit,
   questionKeyFrom,
   slugKeyFrom,
   type ServiceFields,
@@ -70,14 +71,22 @@ function checkEffect(effect: EffectInput, ctx: z.RefinementCtx, allowQty: boolea
   }
 }
 
-const label = z.string({ error: "Enter the question." }).trim().min(1, { error: "Enter the question." }).max(80, { error: "Keep the question under 80 characters." });
-const help = z.string().trim().max(160, { error: "Keep the hint under 160 characters." }).optional();
+/**
+ * One line of plain text. Names and labels end up in email subjects, on the
+ * public quote form and in estimate emails; a line break or other control
+ * character there is never intended and can break a header or a layout.
+ */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+const oneLine = (schema: z.ZodString) => schema.refine((value) => !CONTROL.test(value), { error: "Use a single line of plain text." });
+
+const label = oneLine(z.string({ error: "Enter the question." }).trim().min(1, { error: "Enter the question." }).max(80, { error: "Keep the question under 80 characters." }));
+const help = oneLine(z.string().trim().max(160, { error: "Keep the hint under 160 characters." })).optional();
 const questionKey = z.string().regex(QUESTION_KEY, { error: "Question keys use lowercase letters, digits and underscores." }).max(40).optional();
 
 const optionSchema = z
   .strictObject({
     value: z.string().regex(SLUG_KEY, { error: "Choice keys use lowercase letters, digits and hyphens." }).max(40).optional(),
-    label: z.string({ error: "Name this choice." }).trim().min(1, { error: "Name this choice." }).max(60, { error: "Keep the choice under 60 characters." }),
+    label: oneLine(z.string({ error: "Name this choice." }).trim().min(1, { error: "Name this choice." }).max(60, { error: "Keep the choice under 60 characters." })),
     ...effectShape,
   })
   .superRefine((option, ctx) => checkEffect(option, ctx, true));
@@ -90,7 +99,7 @@ const questionInput = z.discriminatedUnion("type", [
       label,
       help,
       required: z.boolean().optional(),
-      unit: z.string().trim().max(20, { error: "Keep the unit under 20 characters." }).optional(),
+      unit: oneLine(z.string().trim().max(20, { error: "Keep the unit under 20 characters." })).optional(),
       min: z.number({ error: "Enter a number." }).min(0, { error: "The smallest answer cannot be negative." }).max(MAX_QUANTITY).optional(),
       max: z.number({ error: "Enter a number." }).positive({ error: "The largest answer must be above zero." }).max(MAX_QUANTITY, { error: "That number is too large." }).optional(),
       role: z.literal("quantity").optional(),
@@ -126,22 +135,26 @@ const questionInput = z.discriminatedUnion("type", [
 type QuestionInput = z.infer<typeof questionInput>;
 
 const text = (max: number, what: string) => z.string().trim().max(max, { error: `Keep the ${what} under ${max} characters.` });
+/** The description is shown as a paragraph, so line breaks are fine; other control characters are not. */
+const paragraph = (max: number, what: string) => text(max, what).refine((value) => !/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(value), { error: "Use plain text." });
 
 /** Field rules shared by create (all required) and update (any subset). */
 export const serviceShape = {
-  name: z.string({ error: "Enter a name." }).trim().min(1, { error: "Enter a name." }).max(60, { error: "Keep the name under 60 characters." }),
-  description: text(280, "description"),
+  name: oneLine(z.string({ error: "Enter a name." }).trim().min(1, { error: "Enter a name." }).max(60, { error: "Keep the name under 60 characters." })),
+  description: paragraph(280, "description"),
   unit: z.enum(["job", "sqft", "linear_ft", "hour", "each", "room", "square", "cubic_yard", "visit"], { error: "Choose how this service is priced." }),
-  unitLabel: z.string({ error: "Enter how the price is shown." }).trim().min(1, { error: "Enter how the price is shown, for example per sq ft." }).max(24, { error: "Keep this under 24 characters." }),
+  unitLabel: oneLine(z.string({ error: "Enter how the price is shown." }).trim().min(1, { error: "Enter how the price is shown, for example per sq ft." }).max(24, { error: "Keep this under 24 characters." })),
   priceLowCents: cents("low price"),
   priceHighCents: cents("high price"),
   minChargeCents: cents("minimum charge"),
   defaultQty: z.number({ error: "Enter a typical size." }).positive({ error: "The typical size must be above zero." }).max(MAX_QUANTITY, { error: "That size is too large." }),
-  durationHint: text(40, "job length"),
+  durationHint: oneLine(text(40, "job length")),
   urgent: z.boolean(),
   bookingMode: z.enum(["visit", "job"], { error: "Choose what customers book." }),
   questions: z.array(questionInput).max(MAX_QUESTIONS, { error: `Use ${MAX_QUESTIONS} questions or fewer.` }),
 };
+
+const sameText = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
 
 function setsQuantity(question: QuestionInput): boolean {
   if (question.type === "number") return question.role === "quantity";
@@ -199,14 +212,23 @@ export const serviceFieldsSchema = z
   .superRefine((s, ctx) => {
     if (s.priceHighCents < s.priceLowCents) ctx.addIssue({ code: "custom", message: "The high price must be at least the low price.", path: ["priceHighCents"] });
     const keys = new Set<string>();
+    const labels = new Set<string>();
     s.questions.forEach((q, i) => {
+      // The customer could not tell two identical questions or choices apart, and the answer would be ambiguous.
+      const questionLabel = sameText(q.label);
+      if (labels.has(questionLabel)) ctx.addIssue({ code: "custom", message: "Another question asks the same thing. Reword one of them.", path: ["questions", i, "label"] });
+      labels.add(questionLabel);
       if (q.key) {
         if (keys.has(q.key)) ctx.addIssue({ code: "custom", message: "Two questions have the same key.", path: ["questions", i, "key"] });
         keys.add(q.key);
       }
       if (q.type === "select") {
         const values = new Set<string>();
+        const optionLabels = new Set<string>();
         q.options.forEach((o, j) => {
+          const optionLabel = sameText(o.label);
+          if (optionLabels.has(optionLabel)) ctx.addIssue({ code: "custom", message: "Another choice has the same name.", path: ["questions", i, "options", j, "label"] });
+          optionLabels.add(optionLabel);
           if (!o.value) return;
           if (values.has(o.value)) ctx.addIssue({ code: "custom", message: "Two choices have the same key.", path: ["questions", i, "options", j, "value"] });
           values.add(o.value);
@@ -218,7 +240,8 @@ export const serviceFieldsSchema = z
       ctx.addIssue({ code: "custom", message: "Only one question can set the quantity. Change this one or the earlier one.", path: ["questions", i] });
     }
   })
-  .transform((s): ServiceFields => ({ ...s, questions: finishQuestions(s.questions) }));
+  // A job or visit is priced once, so its typical quantity is always one; the editor does not show the field for them.
+  .transform((s): ServiceFields => ({ ...s, defaultQty: isSizedUnit(s.unit) ? s.defaultQty : 1, questions: finishQuestions(s.questions) }));
 
 /** Partial update of a service, checked again as a whole once merged with what is stored. */
 export const servicePatchSchema = z.strictObject({
@@ -236,6 +259,8 @@ export const servicePatchSchema = z.strictObject({
   // Shape only here; the full rules run on the merged service.
   questions: z.array(z.unknown()).max(MAX_QUESTIONS, { error: `Use ${MAX_QUESTIONS} questions or fewer.` }).optional(),
   active: z.boolean().optional(),
+  /** The `version` the edit was based on; omitted by quick edits that change one field. */
+  ifVersion: z.iso.datetime({ error: "Reload the page and try again." }).optional(),
 });
 
 export type ServicePatch = z.infer<typeof servicePatchSchema>;

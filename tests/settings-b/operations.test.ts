@@ -171,12 +171,20 @@ describe("POST /api/app/settings/operations/preview-slots", () => {
     expect(preview.days.length).toBeLessThanOrEqual(5);
   });
 
-  it("shows nothing for a week with no hours, without saving anything", async () => {
+  it("shows nothing for a week with no hours while booking is off, without saving anything", async () => {
     const t = await createTenant("Closed Co");
-    const closed = booking({ hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] } });
+    const closed = booking({ enabled: false, hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] } });
     const res = await call<{ preview: SlotPreview }>(previewSlotsRoute, { method: "POST", path: "/api/app/settings/operations/preview-slots", cookie: t.cookie, body: closed });
     expect(res.data.preview).toMatchObject({ total: 0, soonest: null, days: [] });
     expect((await settingsOf(t)).booking).toEqual(defaultSettings().booking);
+  });
+
+  it("says why when booking is on but every day is closed", async () => {
+    const t = await createTenant("Closed On Co");
+    const closed = booking({ enabled: true, hours: { mon: [], tue: [], wed: [], thu: [], fri: [], sat: [], sun: [] } });
+    const res = await call<{ preview: SlotPreview }>(previewSlotsRoute, { method: "POST", path: "/api/app/settings/operations/preview-slots", cookie: t.cookie, body: closed });
+    expect(res.status).toBe(400);
+    expect(res.error?.fields?.hours).toBe("Open at least one day, or switch online booking off.");
   });
 
   it("checks the settings with the same rules as saving", async () => {

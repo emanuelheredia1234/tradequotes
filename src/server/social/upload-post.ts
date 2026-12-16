@@ -256,14 +256,11 @@ export function createUploadPostClient(options: UploadPostClientOptions): Social
     },
 
     async cancelScheduled(jobId): Promise<CancelOutcome> {
-      const call: Call = { operation: "cancel scheduled post", method: "DELETE", path: `/uploadposts/schedule/${encodeURIComponent(jobId)}`, accept: [404, 409] };
-      const reply = await send(call);
+      const reply = await send({ operation: "cancel scheduled post", method: "DELETE", path: `/uploadposts/schedule/${encodeURIComponent(jobId)}`, accept: [404, 409] });
       if (reply.status === 404) return { kind: "not_found" };
-      if (reply.status === 409) {
-        // Being published, already run, or due within a minute: the provider changed nothing.
-        if (requestErrorCode(reply.body) === "scheduled_post_in_progress") return { kind: "too_late" };
-        throw fail(call, { httpStatus: 409, failure: "conflict", body: reply.body });
-      }
+      // The only documented 409 here is "being published, already run, or due within a minute", and the cancel page
+      // shows it without a code: whatever the code, the provider changed nothing and the post goes out.
+      if (reply.status === 409) return { kind: "too_late" };
       return { kind: "cancelled" };
     },
 

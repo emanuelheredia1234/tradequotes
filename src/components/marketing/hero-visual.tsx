@@ -43,7 +43,7 @@ export function HeroVisual() {
     <div
       role="img"
       aria-label="Illustration: an ad built from a job photo in a phone, an example instant estimate with a price range, and a notice that a visit was booked."
-      className="relative mx-auto h-[540px] w-full max-w-[430px] select-none"
+      className="relative mx-auto h-[590px] w-full max-w-[430px] select-none min-[420px]:h-[540px]"
     >
       <div className="absolute left-[18%] top-10 size-72 rounded-full bg-brand/20 blur-3xl" aria-hidden="true" />
 

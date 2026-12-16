@@ -28,7 +28,7 @@ export const jobHandlers: JobHandlers = {
     maxAttempts: 2,
     async run(payload, ctx) {
       const { generateCampaignJob } = await import("../campaigns/generate");
-      return generateCampaignJob(payload.campaignId, { images: payload.images, videos: payload.videos }, ctx);
+      return generateCampaignJob(payload.campaignId, { images: payload.images, videos: payload.videos, serviceId: payload.serviceId ?? null }, ctx);
     },
     async onGiveUp(payload, error) {
       const { markCampaignFailed } = await import("../campaigns/generate");

@@ -13,4 +13,8 @@ export function AuthCard({ title, description, children, footer }: { title: stri
   );
 }
 
-export const authLinkClass = "font-semibold text-brand-strong underline-offset-4 hover:underline";
+// Ink text with a brand underline: the brand orange itself is too light for small text on white.
+export const authLinkClass = "font-semibold text-ink underline decoration-brand decoration-2 underline-offset-4 hover:decoration-ink";
+
+/** For a link that stands alone rather than inside a sentence: tall enough to tap. */
+export const standaloneLinkClass = "inline-flex min-h-11 items-center px-1";

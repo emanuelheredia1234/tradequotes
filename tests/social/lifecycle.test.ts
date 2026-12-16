@@ -328,9 +328,10 @@ describe("status reads", () => {
 
   it("an older read finishing after a newer one cannot undo the newer outcome", async () => {
     const due = new Date(Date.now() + 3 * HOUR);
+    // Created a day ahead, so the hand-off below happens at its own time and the post waits at the provider.
+    at(due.getTime() - 24 * HOUR);
     const creative = await createCreative(business);
     const view = await createPost(business, { creativeId: creative.id, platforms: ["facebook"], scheduledAt: due });
-    at(due.getTime() - 24 * HOUR);
     fake.onUpload = async () => ({ kind: "scheduled", httpStatus: 202, jobId: "job-race", requestId: null, scheduledFor: due, raw: {} });
     await publishPostJob(view.id);
 
@@ -491,5 +492,126 @@ describe("hand-off checks", () => {
     expect(outcome.deferredUntil).toBeTruthy();
     expect((await targetsOf(view.id)).facebook).toMatchObject({ status: "pending", requestId: null });
     expect((await postRow(view.id)).simulated).toBe(false);
+  });
+});
+
+describe("replays the provider refused", () => {
+  it("a rate limit or a closed circuit on the resend of a lost upload keeps its key for the next run", async () => {
+    const view = await postNow(["facebook"]);
+    fake.onUpload = async () => {
+      throw refusal("network", { httpStatus: 0 });
+    };
+    await expect(publishPostJob(view.id)).rejects.toBeInstanceOf(UploadPostError);
+    const [open] = await attemptsOf(view.id);
+
+    // The resend is refused before it reaches the provider; whether the first send arrived is still unknown.
+    fake.onStatus = async () => status("not_found", []);
+    fake.onUpload = async () => {
+      throw refusal("rate_limited", { httpStatus: 0, retryAt: new Date(Date.now() + MINUTE) });
+    };
+    await publishPostJob(view.id);
+    fake.onUpload = async () => {
+      throw refusal("circuit_open", { httpStatus: 0, retryAt: new Date(Date.now() + MINUTE) });
+    };
+    await publishPostJob(view.id);
+    expect((await attemptsOf(view.id)).map((a) => [a.idempotencyKey, a.httpStatus])).toEqual([[open.idempotencyKey, null]]);
+
+    fake.onUpload = accepted;
+    await publishPostJob(view.id);
+    expect(new Set(fake.uploads.map((u) => u.requestId))).toEqual(new Set([open.idempotencyKey]));
+    expect((await targetsOf(view.id)).facebook.status).toBe("publishing");
+  });
+
+  it("a 2xx answer we cannot read keeps the attempt open and is resolved under the same key", async () => {
+    const view = await postNow(["facebook"]);
+    fake.onUpload = async () => {
+      throw new UploadPostError({ operation: "upload photos", httpStatus: 200, errorCode: null, failure: "bad_response" });
+    };
+    const first = await publishPostJob(view.id);
+    expect(first.deferredUntil).not.toBeNull();
+    const [open] = await attemptsOf(view.id);
+    expect(open.httpStatus).toBeNull();
+    const target = (await targetsOf(view.id)).facebook;
+    expect([target.status, target.errorCode]).toEqual(["pending", null]);
+
+    // The provider did take it: the next run finds it by our own request id and uploads nothing.
+    fake.onStatus = async () => status("running", []);
+    fake.onUpload = accepted;
+    await publishPostJob(view.id);
+    expect(fake.uploads).toHaveLength(1);
+    expect((await targetsOf(view.id)).facebook).toMatchObject({ status: "publishing", requestId: open.idempotencyKey });
+  });
+});
+
+describe("webhooks and reads racing the hand-off", () => {
+  it("an outcome read before the upload's answer is stored is not moved back to 'publishing'", async () => {
+    const view = await postNow(["facebook"]);
+    const answer = gate<SubmitOutcome>();
+    fake.onUpload = () => answer.promise;
+    const job = publishPostJob(view.id);
+    await until(() => fake.uploads.length === 1);
+    const [attempt] = await attemptsOf(view.id);
+
+    await webhook({ request_id: attempt.idempotencyKey, external_id: attempt.externalId, platform: "facebook", result: { success: true } });
+    fake.onStatus = async () => status("done", [result("facebook", "published")]);
+    await syncPostJob(view.id);
+    expect((await targetsOf(view.id)).facebook.status).toBe("published");
+
+    answer.open({ kind: "accepted", httpStatus: 200, requestId: attempt.idempotencyKey, raw: {} });
+    await job;
+    expect((await targetsOf(view.id)).facebook).toMatchObject({ status: "published", requestId: attempt.idempotencyKey });
+    expect((await postRow(view.id)).status).toBe("published");
+  });
+
+  it("two status reads racing a webhook settle on the newest outcome and keep one chain of reads", async () => {
+    const view = await postNow(["facebook", "instagram"]);
+    await publishPostJob(view.id);
+    await clearJobs();
+    const [attempt] = await attemptsOf(view.id);
+
+    const firstRead = gate<NormalisedStatus>();
+    let reads = 0;
+    fake.onStatus = async () => {
+      reads += 1;
+      if (reads === 1) return firstRead.promise;
+      return status("done", [result("facebook", "published"), result("instagram", "failed", { errorCode: "content_duplicate", retryClass: "fix_content" })]);
+    };
+    const older = syncPostJob(view.id);
+    await until(() => reads === 1);
+    await webhook({ request_id: attempt.requestId, external_id: attempt.externalId, platform: "facebook", result: { success: true } });
+    await webhook({ request_id: attempt.requestId, external_id: attempt.externalId, platform: "instagram", result: { success: false } });
+    await syncPostJob(view.id);
+    // The older read was served the provider's cached in-progress answer and finishes last.
+    firstRead.open(status("running", [result("facebook", "pending"), result("instagram", "pending")]));
+    await older;
+
+    const targets = await targetsOf(view.id);
+    expect([targets.facebook.status, targets.instagram.status]).toEqual(["published", "failed"]);
+    expect((await postRow(view.id)).status).toBe("partial");
+    // Two webhooks collapsed into one queued read; a finished post queues nothing more.
+    expect((await queuedJobs("post.sync", { postId: view.id })).length).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("giving up on a hand-off", () => {
+  it("does not tell the contractor 'not sent' where an upload may have arrived", async () => {
+    const view = await postNow(["facebook"]);
+    fake.onUpload = async () => {
+      throw refusal("network", { httpStatus: 0 });
+    };
+    await expect(publishPostJob(view.id)).rejects.toBeInstanceOf(UploadPostError);
+    await markPostFailed(view.id, "gave up");
+    const lost = (await targetsOf(view.id)).facebook;
+    expect(lost.status).toBe("failed");
+    expect(lost.errorMessage).toContain("cannot tell yet whether it went out");
+
+    // Never sent at all (the provider refused before it): the plain "not sent" wording is right there.
+    const other = await postNow(["instagram"]);
+    fake.onUpload = async () => {
+      throw refusal("rate_limited", { retryAt: new Date(Date.now() + MINUTE) });
+    };
+    await publishPostJob(other.id);
+    await markPostFailed(other.id, "gave up");
+    expect((await targetsOf(other.id)).instagram.errorMessage).toContain("was not sent");
   });
 });

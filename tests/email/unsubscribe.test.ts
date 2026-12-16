@@ -56,6 +56,21 @@ describe("unsubscribe links", () => {
     expect(await verifyUnsubscribeToken(`${leadId}.${await sign("ip", leadId)}`)).toBeNull();
   });
 
+  it("cannot be stretched to another lead by adding to a valid token", async () => {
+    const token = (await unsubscribeLinks(leadId)).url.split("/u/")[1];
+    expect(await verifyUnsubscribeToken(`${token}.x`)).toBeNull();
+    expect(await verifyUnsubscribeToken(`led_other.${token}`)).toBeNull();
+    expect(await verifyUnsubscribeToken(token.replace(leadId, `${leadId}x`))).toBeNull();
+  });
+
+  it("give every lead its own token, even two leads with the same address", async () => {
+    const business = await seedBusiness();
+    const [first, second] = [await seedLead(business.id, "dana@example.com"), await seedLead(business.id, "dana@example.com")];
+    const [a, b] = [(await unsubscribeLinks(first.id)).url, (await unsubscribeLinks(second.id)).url];
+    expect(a).not.toBe(b);
+    expect(await verifyUnsubscribeToken(b.split("/u/")[1])).toBe(second.id);
+  });
+
   it.each(["", ".", leadId, `${leadId}.`, ".signature", "not a token"])("reject the malformed token %j", async (token) => {
     expect(await verifyUnsubscribeToken(token)).toBeNull();
   });
@@ -182,6 +197,11 @@ describe("emailBusiness", () => {
       logoUrl: "https://app.example.com/m/ast_1/logo.png",
       colors: { primary: "#1f4e79", accent: "#f97316", ink: "#001122" },
     });
+  });
+
+  it("writes an address typed with stray spaces as one clean line", async () => {
+    const business = await seedBusiness({ addressLine: " 1420 Larimer St  ", city: " Denver", region: "CO ", postalCode: " 80202 " });
+    expect(emailBusiness(business, null).postalAddress).toBe("1420 Larimer St, Denver, CO 80202");
   });
 
   it("has no reply address, phone or licence line when the business has not entered them", async () => {

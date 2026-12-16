@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Check } from "lucide-react";
+import { AlertCircle, Check, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 import { LeaveGuard } from "./leave-guard";
@@ -41,8 +41,8 @@ export function SaveBar({ dirty, pending, error, onReset, className }: Props) {
         </p>
         <div className="flex shrink-0 items-center gap-1.5">
           {dirty && onReset ? (
-            <Button variant="ghost" onClick={onReset} disabled={pending} className="hidden sm:inline-flex">
-              Undo changes
+            <Button variant="ghost" onClick={onReset} disabled={pending} className="w-11 px-0 sm:w-auto sm:px-4" aria-label="Undo changes" icon={<RotateCcw className="size-[18px] sm:hidden" aria-hidden="true" />}>
+              <span className="hidden sm:inline">Undo changes</span>
             </Button>
           ) : null}
           <Button type="submit" disabled={!dirty} loading={pending} className="min-w-24">

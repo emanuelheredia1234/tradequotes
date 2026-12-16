@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ChevronRight, ExternalLink, Pencil, Phone } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, ChevronRight, Pencil, Phone } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FocusEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { LeadSubmission, LeadSubmissionResult, PublicService, QuoteFormConfig } from "@/lib/api";
 import { ApiError, api, errorText } from "@/lib/client/api";
 import { cn } from "@/lib/cn";
@@ -80,7 +80,8 @@ export function QuoteForm(props: Props) {
   }, [props.embedded]);
 
   return (
-    <div ref={root}>
+    // In a frame the padding keeps the card's border and shadow inside the height reported to the parent page.
+    <div ref={root} className={props.embedded ? "p-2" : undefined}>
       <QuoteSteps key={restored ? "restored" : "fresh"} {...props} initial={restored ?? BLANK} />
     </div>
   );
@@ -329,6 +330,23 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
     } else void submit();
   }
 
+  // On the last field the on-screen keyboard tends to hide the submit button. Once it has opened, bring the button
+  // up into view as well, as far as the field being typed in stays on screen.
+  function onFocus(event: FocusEvent<HTMLFormElement>) {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || target.enterKeyHint !== "done") return;
+    window.setTimeout(() => {
+      const button = formRef.current?.querySelector<HTMLElement>("button[type=submit]");
+      if (!button || document.activeElement !== target) return;
+      const visible = window.visualViewport?.height ?? window.innerHeight;
+      const bottom = button.getBoundingClientRect().bottom + 8;
+      const top = (target.labels?.[0] ?? target).getBoundingClientRect().top;
+      // Never scroll the field itself out of view: on a short screen the top of the button is enough to tap.
+      const by = Math.min(bottom - visible, top - 8);
+      if (by > 0) window.scrollBy({ top: by, behavior: "smooth" });
+    }, 350);
+  }
+
   // Enter on a field marked "next" moves to the following field instead of submitting the step early.
   function onKeyDown(event: KeyboardEvent<HTMLFormElement>) {
     const target = event.target as HTMLElement;
@@ -352,14 +370,14 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
     return (
       <div className="rounded-(--radius-card) border border-line bg-surface p-6 text-center shadow-card" role="status">
         <h2 className="text-xl font-extrabold tracking-tight text-ink">Your request is in</h2>
-        <p className="mt-1.5 text-[15px] text-muted">Your estimate opens in a new page. We also emailed you a copy.</p>
+        <p className="mt-1.5 text-[15px] text-muted">See your price range and pick a time on the next page. We also emailed you a copy.</p>
         <a
           href={embedLink}
           target="_top"
           className="mt-5 inline-flex h-12 items-center justify-center gap-2 rounded-(--radius-control) bg-(--brand) px-6 font-semibold text-(--on-brand) hover:bg-(--brand-strong)"
         >
           Open my estimate
-          <ExternalLink className="size-4" aria-hidden="true" />
+          <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       </div>
     );
@@ -374,6 +392,7 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
       noValidate
       onSubmit={onSubmit}
       onKeyDown={onKeyDown}
+      onFocus={onFocus}
       aria-labelledby="quote-step-title"
       className="relative scroll-mt-4 rounded-(--radius-card) border border-line bg-surface shadow-card"
     >
@@ -445,7 +464,7 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
                 <span className="text-xs font-medium text-faint">Optional</span>
               </div>
               <p className="-mt-1 mb-3 text-sm text-muted">Photos help {owner} price the job more closely. You can also add them later from your estimate.</p>
-              <PhotoPicker uploads={uploads} max={MAX_PHOTOS} inputId="photos" />
+              <PhotoPicker uploads={uploads} max={MAX_PHOTOS} inputId="photos" afterRemovedHint="You can add more from your estimate once you send this request." />
               {errors.photoIds ? <p className="mt-2 text-sm font-medium text-danger">{errors.photoIds}</p> : null}
             </div>
             <Field
@@ -544,9 +563,9 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
       {step === 1 && (choosing || (!service && !draft.other)) ? (
         <div className="h-4" />
       ) : (
-        // Sticky on the first two steps so Continue is always in reach; on the last step the consent text must sit
-        // in the page flow right above the button, and a five-line sticky block would cover the fields being typed in.
-        <div className={cn("rounded-b-(--radius-card) bg-surface/95 px-4 pb-4 pt-3 backdrop-blur sm:px-6 sm:pb-5", !embedded && step < 3 && "sticky bottom-0 z-10 safe-bottom")}>
+        // In the page flow, right under the last field: a bar pinned to the bottom of the screen sits on top of the
+        // on-screen keyboard on Android and covers the very field being typed in.
+        <div className="px-4 pb-4 pt-1 sm:px-6 sm:pb-5">
           {step === 3 ? <p className="mb-3 text-[13px] leading-relaxed text-muted">{config.consentText}</p> : null}
           <Button type="submit" size="lg" full loading={busy} aria-describedby={busy ? "quote-progress" : undefined}>
             {step === 3 ? "Get my estimate" : "Continue"}
@@ -582,6 +601,18 @@ interface StepNeedProps {
   update: (patch: Partial<QuoteDraft>, fields?: string[]) => void;
 }
 
+/**
+ * Moves focus into the view that replaced the one holding it. The tapped
+ * button is gone, and without this keyboard and screen reader users would be
+ * left at the top of the page.
+ */
+function focusAfterSwitch(selector: string): void {
+  window.requestAnimationFrame(() => {
+    const target = document.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>("#quote-step-title");
+    target?.focus({ preventScroll: true });
+  });
+}
+
 function StepNeed({ config, draft, service, choosing, setChoosing, errors, update }: StepNeedProps) {
   const pick = (key: string | null) => {
     update(
@@ -595,6 +626,12 @@ function StepNeed({ config, draft, service, choosing, setChoosing, errors, updat
       ["serviceKey", "customService"],
     );
     setChoosing(false);
+    // The summary, not the first field: focusing a text box would pop up the keyboard on a phone.
+    focusAfterSwitch("#quote-project");
+  };
+  const change = () => {
+    setChoosing(true);
+    focusAfterSwitch('form [data-field="serviceKey"] button[aria-pressed="true"], form [data-field="serviceKey"] button');
   };
 
   if (choosing || (!service && !draft.other)) {
@@ -621,12 +658,12 @@ function StepNeed({ config, draft, service, choosing, setChoosing, errors, updat
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-sunken px-4 py-3">
+      <div id="quote-project" tabIndex={-1} className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-sunken px-4 py-3 outline-none">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Your project</p>
           <p className="text-[15px] leading-snug font-bold text-ink">{draft.other ? "Something else" : service?.name}</p>
         </div>
-        <button type="button" onClick={() => setChoosing(true)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-(--brand-ink) hover:bg-surface">
+        <button type="button" onClick={change} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-(--brand-ink) hover:bg-surface">
           <Pencil className="size-4" aria-hidden="true" />
           Change
         </button>
@@ -723,7 +760,8 @@ function Question({ question, value, error, onChange }: { question: ServiceQuest
     const range = question.min !== undefined && question.max !== undefined ? `${question.min.toLocaleString("en-US")} to ${question.max.toLocaleString("en-US")}` : null;
     control = (
       <Field label={question.label} htmlFor={id} optional={optional} error={error} hint={question.help ?? (range ? `Enter ${range}.` : undefined)}>
-        <div className="relative max-w-64">
+        {/* The unit sits beside the box, not inside it, so a long unit ("outlets or switches") never covers the number. */}
+        <div className="flex items-center gap-3">
           <Input
             id={id}
             name={id}
@@ -734,11 +772,12 @@ function Question({ question, value, error, onChange }: { question: ServiceQuest
             enterKeyHint="next"
             maxLength={9}
             value={value}
-            onChange={(e) => onChange(e.target.value.replace(/[^\d,.]/g, ""))}
+            // Whole numbers only: the phone's number pad has no decimal point, and counts and rough sizes need none.
+            onChange={(e) => onChange(e.target.value.replace(/[^\d,]/g, ""))}
             invalid={Boolean(error)}
-            className={cn("tabular text-lg", question.unit && "pr-20")}
+            className="tabular max-w-40 text-lg"
           />
-          {question.unit ? <span className="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-[15px] text-muted">{question.unit}</span> : null}
+          {question.unit ? <span className="min-w-0 text-[15px] text-muted">{question.unit}</span> : null}
         </div>
       </Field>
     );

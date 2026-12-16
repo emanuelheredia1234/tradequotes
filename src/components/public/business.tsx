@@ -151,9 +151,12 @@ export function ReviewList({ reviews, className }: { reviews: PublicBusiness["re
         return (
           <li key={review.author + review.text.slice(0, 24)} className="rounded-(--radius-card) border border-line bg-surface p-4">
             <Stars value={review.rating} />
-            <blockquote className="mt-2 text-[15px] leading-relaxed text-ink">&ldquo;{review.text}&rdquo;</blockquote>
-            <p className="mt-2 text-sm font-semibold text-ink-2">
-              {review.author}
+            {/* Reviews are quoted as written, in any language: dir="auto" lays right-to-left text out the right way. */}
+            <blockquote dir="auto" className="mt-2 text-[15px] leading-relaxed break-words text-ink">
+              &ldquo;{review.text}&rdquo;
+            </blockquote>
+            <p className="mt-2 text-sm font-semibold break-words text-ink-2">
+              <bdi>{review.author}</bdi>
               {source ? <span className="font-normal text-muted"> · on {source}</span> : null}
             </p>
           </li>

@@ -6,7 +6,7 @@ import { PermanentJobError, drainJobs } from "@/server/jobs/queue";
 import { deliverEmail, fromHeader, markEmailFailed, queueEmail } from "@/server/email/send";
 import { suppress } from "@/server/email/unsubscribe";
 import type { OutgoingEmail } from "@/server/email/types";
-import { outgoing, resetEmailTables, seedBusiness, seedLead, setEnv } from "./fixtures";
+import { ONE_CLICK_HEADERS, outgoing, resetEmailTables, seedBusiness, seedLead, setEnv } from "./fixtures";
 
 const ENV_KEYS = { RESEND_API_KEY: undefined, SMTP_URL: undefined, EMAIL_FROM: undefined };
 
@@ -60,6 +60,15 @@ describe("fromHeader", () => {
 
   it("quotes names that contain address punctuation", () => {
     expect(fromHeader("Smith, Jones & Co.", "TradeQuotes <quotes@mail.example.com>")).toBe('"Smith, Jones & Co." <quotes@mail.example.com>');
+  });
+
+  it("drops direction overrides that would make the name display as someone else's", () => {
+    expect(fromHeader("Acme\u202eGnifooR\u202c Roofing", "quotes@mail.example.com")).toBe("AcmeGnifooR Roofing <quotes@mail.example.com>");
+  });
+
+  it("keeps accented and non-Latin names as they are, for the provider to encode", () => {
+    expect(fromHeader("José's Café Plomería", "quotes@mail.example.com")).toBe("José's Café Plomería <quotes@mail.example.com>");
+    expect(fromHeader("Müller, GmbH", "quotes@mail.example.com")).toBe('"Müller, GmbH" <quotes@mail.example.com>');
   });
 
   it("cannot be used to add a second address or another header", () => {
@@ -135,9 +144,47 @@ describe("queueEmail", () => {
   });
 
   it("flattens a header value so it cannot carry a second header", async () => {
-    const id = await queued({ headers: { "List-Unsubscribe": "<https://example.com/u/x>\r\nBcc: victim@example.com" } });
-    expect((await emailRow(id)).headers["List-Unsubscribe"]).toBe("<https://example.com/u/x> Bcc: victim@example.com");
-    await expect(queueEmail(outgoing({ headers: { "X-Bad\r\nBcc": "victim@example.com" } }))).rejects.toThrow(/Invalid email header name/);
+    const id = await queued({ headers: { ...ONE_CLICK_HEADERS, "X-Entity-Ref-ID": "est_1\r\nBcc: victim@example.com" } });
+    expect((await emailRow(id)).headers["X-Entity-Ref-ID"]).toBe("est_1 Bcc: victim@example.com");
+    await expect(queueEmail(outgoing({ headers: { ...ONE_CLICK_HEADERS, "X-Bad\r\nBcc": "victim@example.com" } }))).rejects.toThrow(/Invalid email header name/);
+  });
+
+  it("refuses an opt-out email whose one-click header was broken by a line break", async () => {
+    await expect(queueEmail(outgoing({ headers: { ...ONE_CLICK_HEADERS, "List-Unsubscribe": "<https://example.com/u/x>\r\nBcc: victim@example.com" } }))).rejects.toThrow(
+      /List-Unsubscribe/,
+    );
+  });
+
+  it.each(["Bcc", "cc", "To", "From", "Reply-To", "Subject", "Content-Type"])("refuses to set the %s header through extra headers", async (name) => {
+    await expect(queueEmail(outgoing({ headers: { ...ONE_CLICK_HEADERS, [name]: "victim@example.com" } }))).rejects.toThrow(/cannot be set through extra headers/);
+    const db = await getDb();
+    expect(await db.select().from(schema.emails)).toHaveLength(0);
+  });
+
+  it.each(["dana@example.com, victim@example.com", "Dana <dana@example.com>", "dana@example.com\r\nBcc: victim@example.com", "not an address", ""])(
+    "refuses a recipient that is not one plain address: %j",
+    async (to) => {
+      await expect(queueEmail(outgoing({ to }))).rejects.toThrow(/single address/);
+    },
+  );
+
+  it("refuses a reply address that would route replies somewhere else, and accepts none at all", async () => {
+    await expect(queueEmail(outgoing({ replyTo: "maria@summitridge.example, attacker@example.com" }))).rejects.toThrow(/single address/);
+    const id = await queued({ replyTo: "   " });
+    expect((await emailRow(id)).replyTo).toBeNull();
+  });
+
+  it("stores a recipient typed with stray spaces as the bare address", async () => {
+    const id = await queued({ to: "  dana@example.com ", replyTo: " maria@summitridge.example " });
+    expect(await emailRow(id)).toMatchObject({ toEmail: "dana@example.com", replyTo: "maria@summitridge.example" });
+  });
+
+  it("queues one email when two requests race with the same dedupe key", async () => {
+    const results = await Promise.all([queueEmail(outgoing({ dedupeKey: "estimate:race" })), queueEmail(outgoing({ dedupeKey: "estimate:race" }))]);
+    expect(results.filter((id) => id !== null)).toHaveLength(1);
+    const db = await getDb();
+    expect(await db.select().from(schema.emails)).toHaveLength(1);
+    expect(await db.select().from(schema.jobs)).toHaveLength(1);
   });
 });
 
@@ -205,7 +252,8 @@ describe("delivery through Resend", () => {
 
   it("leaves optional fields out of the request when the email has none", async () => {
     const calls = stubResend(200, { id: "abc" });
-    await deliverEmail(await queued({ replyTo: null }));
+    // An account email: no reply address and, unlike the opt-out kinds, no unsubscribe headers.
+    await deliverEmail(await queued({ kind: "welcome", replyTo: null, headers: {}, businessId: null }));
     expect(Object.keys(calls[0].body).sort()).toEqual(["from", "html", "subject", "text", "to"]);
   });
 

@@ -29,6 +29,18 @@ export const smtpDriver: EmailDriver = async (message) => {
     return { provider: "smtp", providerId: info.messageId || null };
   } catch (err) {
     // Nodemailer marks 5xx replies (mailbox does not exist, sender not allowed) as permanent; 4xx replies and connection failures are not.
-    throw deliveryError(`SMTP delivery failed: ${errorMessage(err)}`, (err as NodemailerError).permanent === true);
+    const smtpError = err as NodemailerError;
+    throw deliveryError(`SMTP delivery failed: ${errorMessage(err)}`, smtpError.permanent === true, { recipientRejected: isDeadMailbox(smtpError) });
   }
 };
+
+/**
+ * A hard bounce: the recipient was refused at RCPT TO with an enhanced status
+ * code that names the address itself (5.1.1 no such mailbox, 5.1.2 no such
+ * domain, 5.1.10 domain accepts no mail). Other permanent refusals, such as
+ * "relaying denied" (5.7.1), are about our account or configuration and must
+ * never block a customer's address.
+ */
+function isDeadMailbox(err: NodemailerError): boolean {
+  return err.permanent === true && err.code === "EENVELOPE" && /^5\d\d[ -]5\.1\.(1|2|10)\b/.test(err.response ?? "");
+}

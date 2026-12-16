@@ -1,5 +1,6 @@
 import "server-only";
 import { and, eq, gte, lte } from "drizzle-orm";
+import { DateTime } from "luxon";
 import { z } from "zod";
 import { TIMEZONES, WEEKDAYS } from "@/lib/defaults";
 import {
@@ -79,13 +80,20 @@ export const followUpSettingsSchema = z
 // ───────────────────────────── Booking ─────────────────────────────
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MINUTES_PER_DAY = 1440;
 const ISO_DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 const minutesOf = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+/**
+ * A time input can only say midnight as "00:00". As the end of a range it can
+ * never follow the start, so it means the midnight that closes the day, the
+ * same reading the slot generator uses. "24:00" (from the API) means the same.
+ */
+const endMinutesOf = (clock: string) => (clock === "24:00" ? MINUTES_PER_DAY : minutesOf(clock) || MINUTES_PER_DAY);
 
 const timeWindow = z.strictObject({
   start: z.string({ error: "Enter a start time." }).regex(CLOCK, { error: "Enter a start time." }),
-  end: z.string({ error: "Enter an end time." }).regex(CLOCK, { error: "Enter an end time." }),
+  end: z.string({ error: "Enter an end time." }).refine((value) => value === "24:00" || CLOCK.test(value), { error: "Enter an end time." }),
 });
 
 const dayHours = z.array(timeWindow).max(MAX_RANGES_PER_DAY, { error: `Use ${MAX_RANGES_PER_DAY} time ranges a day or fewer.` });
@@ -118,11 +126,17 @@ export const bookingSettingsSchema = z
       .max(MAX_TIME_OFF, { error: `Keep ${MAX_TIME_OFF} time-off entries or fewer. Remove ones that have passed.` }),
   })
   .superRefine((s, ctx) => {
+    if (s.minNoticeHours >= s.maxDaysAhead * 24) {
+      ctx.addIssue({ code: "custom", message: "The notice you need is longer than how far ahead customers can book, so no time could ever be offered.", path: ["minNoticeHours"] });
+    }
+    if (s.enabled && WEEKDAYS.every((day) => s.hours[day].length === 0)) {
+      ctx.addIssue({ code: "custom", message: "Open at least one day, or switch online booking off.", path: ["hours"] });
+    }
     if (s.slotStepMinutes > s.windowMinutes) {
       ctx.addIssue({ code: "custom", message: "Start windows at least as often as one window lasts, or there are gaps nobody can book.", path: ["slotStepMinutes"] });
     }
     for (const day of WEEKDAYS) {
-      const ranges = s.hours[day].map((r, i) => ({ i, start: minutesOf(r.start), end: minutesOf(r.end) }));
+      const ranges = s.hours[day].map((r, i) => ({ i, start: minutesOf(r.start), end: endMinutesOf(r.end) }));
       for (const r of ranges) {
         if (r.end <= r.start) ctx.addIssue({ code: "custom", message: "The end time must be after the start time.", path: ["hours", day, r.i, "end"] });
         else if (r.end - r.start < s.windowMinutes) {
@@ -142,7 +156,10 @@ export const bookingSettingsSchema = z
     (s): BookingSettings => ({
       ...s,
       // Ranges are stored in time order so every reader sees the day the same way.
-      hours: Object.fromEntries(WEEKDAYS.map((d) => [d, [...s.hours[d]].sort((a, b) => a.start.localeCompare(b.start))])) as Record<Weekday, { start: string; end: string }[]>,
+      // "24:00" is stored as "00:00", the one spelling of midnight a time input can show back.
+      hours: Object.fromEntries(
+        WEEKDAYS.map((d) => [d, [...s.hours[d]].sort((a, b) => a.start.localeCompare(b.start)).map((r) => (r.end === "24:00" ? { start: r.start, end: "00:00" } : r))]),
+      ) as Record<Weekday, { start: string; end: string }[]>,
       timeOff: s.timeOff.map((t) => (t.label ? { from: t.from, to: t.to, label: t.label } : { from: t.from, to: t.to })).sort((a, b) => a.from.localeCompare(b.from)),
     }),
   );
@@ -163,15 +180,26 @@ export const operationsUpdateSchema = z.discriminatedUnion(
  * section (or of another settings page) is applied on top of this one rather
  * than overwritten by a stale copy.
  */
-export async function updateOperations(businessId: string, update: OperationsUpdate): Promise<BusinessSettings> {
+export async function updateOperations(businessId: string, update: OperationsUpdate, now: Date = new Date()): Promise<BusinessSettings> {
   const db = await getDb();
   return db.transaction(async (tx) => {
-    const [row] = await tx.select({ settings: schema.businesses.settings }).from(schema.businesses).where(eq(schema.businesses.id, businessId)).for("update");
+    const [row] = await tx.select({ settings: schema.businesses.settings, timezone: schema.businesses.timezone }).from(schema.businesses).where(eq(schema.businesses.id, businessId)).for("update");
     if (!row) throw notFound();
-    const settings: BusinessSettings = { ...row.settings, [update.section]: update.data };
+    const data = update.section === "booking" ? { ...update.data, timeOff: withoutPastTimeOff(update.data.timeOff, row.timezone, now) } : update.data;
+    const settings: BusinessSettings = { ...row.settings, [update.section]: data };
     await tx.update(schema.businesses).set({ settings, updatedAt: new Date() }).where(eq(schema.businesses.id, businessId));
     return settings;
   });
+}
+
+/**
+ * Time off that ended before today (business-local) no longer affects anyone
+ * and only uses up the list; it is dropped when the section is saved.
+ */
+function withoutPastTimeOff(entries: BookingSettings["timeOff"], timezone: string, now: Date): BookingSettings["timeOff"] {
+  const zone = DateTime.fromJSDate(now).setZone(timezone);
+  const today = (zone.isValid ? zone : DateTime.fromJSDate(now).setZone("America/New_York")).toISODate();
+  return today ? entries.filter((entry) => entry.to >= today) : entries;
 }
 
 /** "Times are Eastern time", for hints next to clock settings. */

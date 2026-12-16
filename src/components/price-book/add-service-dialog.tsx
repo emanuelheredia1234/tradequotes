@@ -80,7 +80,7 @@ export function AddServiceDialog({ open, onClose, catalog, have }: Props) {
               setPicked(new Set());
             }}
           >
-            {catalog.map((t, i) => (
+            {catalog.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
               </option>

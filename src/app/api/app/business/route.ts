@@ -8,12 +8,11 @@ import { enqueue } from "@/server/jobs/queue";
 import { isKnownTrade } from "@/server/trades";
 import type { Business, User } from "@/server/db/schema";
 
+const NAME_MAX = 120;
+
+// Only a size limit for the name: it is judged with the other fields below, so every problem is reported at once.
 const body = z.strictObject({
-  name: z
-    .string({ error: "Enter your business name." })
-    .trim()
-    .min(2, { error: "Enter your business name." })
-    .max(120, { error: "Use 120 characters or fewer." }),
+  name: z.string({ error: "Enter your business name." }).trim().max(1000, { error: `Use ${NAME_MAX} characters or fewer.` }),
   websiteUrl: z.string().trim().max(300, { error: "That address is too long." }).nullish(),
   tradeId: z.string().trim().max(60).nullish(),
   timezone: z.string().trim().max(60).nullish(),
@@ -33,7 +32,8 @@ function normalizeWebsite(input: string): string | null {
   } catch {
     return null;
   }
-  if (url.username || url.password || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(url.hostname)) return null;
+  // A website has a domain name; a bare IP address is never a contractor's site.
+  if (url.username || url.password || !/^([a-z0-9-]+\.)+[a-z][a-z0-9-]*$/i.test(url.hostname)) return null;
   url.hash = "";
   return url.toString();
 }
@@ -47,6 +47,8 @@ async function findOrCreate(user: User, input: Input): Promise<Business> {
   if (existing) return existing;
 
   const fields: Record<string, string> = {};
+  if (input.name.length < 2) fields.name = "Enter your business name.";
+  else if (input.name.length > NAME_MAX) fields.name = `Use ${NAME_MAX} characters or fewer.`;
   const websiteUrl = input.websiteUrl ? normalizeWebsite(input.websiteUrl) : null;
   if (input.websiteUrl && !websiteUrl) fields.websiteUrl = "Enter a website address like yourbusiness.com, or leave this empty.";
   if (input.tradeId && !isKnownTrade(input.tradeId)) fields.tradeId = "Choose a trade from the list.";

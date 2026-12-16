@@ -17,7 +17,13 @@ export function emailBusiness(business: Business, logoUrl: string | null): Email
     ownerName: business.profile.ownerName.trim(),
     phone: business.phone?.trim() || null,
     replyTo: business.email?.trim() || null,
-    postalAddress: formatAddress(business),
+    // Trimmed part by part: a stray space typed into one field must not leave " , Denver" in the footer.
+    postalAddress: formatAddress({
+      addressLine: business.addressLine?.trim(),
+      city: business.city?.trim(),
+      region: business.region?.trim(),
+      postalCode: business.postalCode?.trim(),
+    }),
     // Already in the form the contractor may advertise it ("Lic. #12345", "CA Lic. #987654").
     licenseNumber: licenseLine(business),
     logoUrl,

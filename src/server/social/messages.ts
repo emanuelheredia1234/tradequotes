@@ -119,5 +119,14 @@ export function explainRequestFailure(platform: SocialPlatform, failure: Request
   }
 }
 
+/**
+ * An upload whose answer never came back: the provider may have it. Trying again is safe because the resend
+ * carries the same idempotency key, and once that key has expired the post is marked for checking instead.
+ */
+export function explainUnconfirmedHandoff(platform: SocialPlatform): Explanation {
+  const name = PLATFORM_LABELS[platform];
+  return { message: `We lost contact with the publishing service while sending this to ${name}, so we cannot tell yet whether it went out. You can try again: it will not be posted twice.`, action: "wait" };
+}
+
 /** Shown by API routes when a provider call fails while the contractor is waiting. */
 export const PROVIDER_UNAVAILABLE = "We could not reach the publishing service. Nothing was changed; please try again in a few minutes.";

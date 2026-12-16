@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { LeadAppointmentCard } from "@/components/bookings/lead-appointment-card";
 import { ActivityCard } from "@/components/leads/activity-card";
-import { BookingSummary } from "@/components/leads/booking-summary";
 import { EstimateCard, EstimateWorkspace, ReviewBanner } from "@/components/leads/estimate-workspace";
 import { FollowUpCard } from "@/components/leads/follow-up-card";
 import { LeadHeader } from "@/components/leads/lead-header";
@@ -9,6 +9,7 @@ import { NotesCard } from "@/components/leads/notes-card";
 import { OutcomeCard } from "@/components/leads/outcome-card";
 import { RequestCard } from "@/components/leads/request-card";
 import { requireBusiness } from "@/server/auth/current";
+import { leadAppointment } from "@/server/booking/dashboard";
 import { openLead } from "@/server/leads/dashboard";
 
 export const metadata: Metadata = { title: "Request" };
@@ -19,6 +20,7 @@ export default async function LeadPage(props: PageProps<"/app/leads/[id]">) {
   const { business } = await requireBusiness(`/app/leads/${encodeURIComponent(id)}`);
   const lead = await openLead(business, id);
   if (!lead) notFound();
+  const appointment = await leadAppointment(business, lead.id);
 
   const estimate = lead.estimate;
   const waitingForReview = !lead.estimating && (estimate ? estimate.status !== "sent" : lead.status === "needs_review") && !["won", "lost", "spam"].includes(lead.status);
@@ -49,7 +51,7 @@ export default async function LeadPage(props: PageProps<"/app/leads/[id]">) {
             <EstimateCard />
           </div>
           <aside aria-label="Appointment, outcome and notes" className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-            {lead.booking ? <BookingSummary booking={lead.booking} /> : null}
+            {appointment ? <LeadAppointmentCard data={appointment} /> : null}
             <OutcomeCard id={lead.id} name={lead.name} status={lead.status} wonValueCents={lead.wonValueCents} lostReason={lead.lostReason} range={range} />
             <NotesCard leadId={lead.id} notes={lead.notes} />
             <FollowUpCard leadId={lead.id} name={lead.name} initial={lead.followUps} />

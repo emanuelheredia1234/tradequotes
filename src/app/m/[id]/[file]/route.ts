@@ -13,6 +13,17 @@ export const dynamic = "force-dynamic";
 type MediaParams = { id: string; file: string };
 
 /**
+ * Types a browser can only display, never run. Anything else in storage (an
+ * SVG or HTML file written by an older bug or another code path) is handed
+ * out as an opaque download: from our origin it would run with access to the
+ * contractor's session.
+ */
+const INERT_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "video/mp4", "audio/wav", "audio/mp4", "audio/mpeg"]);
+
+// Even if a browser did render a file as a document, it gets no scripts, no plugins and no same-origin access.
+const LOCKDOWN = { "Content-Security-Policy": "default-src 'none'; sandbox", "X-Content-Type-Options": "nosniff" } as const;
+
+/**
  * Private files exist only for the business owner and platform admins.
  * Everyone else gets the same answer as for an id that was never issued.
  */
@@ -73,13 +84,16 @@ const serve = publicRoute<undefined, undefined, MediaParams>({}, async ({ req, p
   const isPublic = asset.visibility === "public";
   // The content behind an id never changes, so the hash (or the id) identifies it for good.
   const etag = `"${asset.sha256 ?? asset.id}${variant === "thumb" ? "-t" : ""}"`;
+  const inert = INERT_TYPES.has(stored.contentType.split(";")[0].trim().toLowerCase());
   const headers = new Headers({
-    "Content-Type": stored.contentType,
-    "Content-Disposition": `inline; filename="${params.file}"`,
+    ...LOCKDOWN,
+    "Content-Type": inert ? stored.contentType : "application/octet-stream",
+    // `params.file` is exactly the stored file name (checked above), so it is safe inside the quotes.
+    "Content-Disposition": `${inert ? "inline" : "attachment"}; filename="${params.file}"`,
     "Accept-Ranges": "bytes",
-    "Cache-Control": isPublic ? "public, max-age=31536000, immutable" : "private, max-age=3600",
+    // Private files are checked against the session on every use: a cached copy would outlive a sign-out or a deletion.
+    "Cache-Control": isPublic ? "public, max-age=31536000, immutable" : "private, no-cache",
     ETag: etag,
-    "X-Content-Type-Options": "nosniff",
   });
   // Keeps a shared cache from handing one visitor's private file to another.
   if (!isPublic) headers.set("Vary", "Cookie");
@@ -113,5 +127,15 @@ const serve = publicRoute<undefined, undefined, MediaParams>({}, async ({ req, p
   return new Response(new Uint8Array(object.data), { status: 200, headers });
 });
 
-export const GET = serve;
-export const HEAD = serve;
+/** Error answers (above all the 404 that hides a private file) must not be kept by a cache and replayed to the owner. */
+async function handle(req: NextRequest, ctx: RouteContext<"/m/[id]/[file]">): Promise<Response> {
+  const res = await serve(req, ctx);
+  if (res.status >= 400 && res.status !== 416) {
+    res.headers.set("Cache-Control", "no-store");
+    for (const [name, value] of Object.entries(LOCKDOWN)) res.headers.set(name, value);
+  }
+  return res;
+}
+
+export const GET = handle;
+export const HEAD = handle;

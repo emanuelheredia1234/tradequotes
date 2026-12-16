@@ -23,6 +23,7 @@ interface Props {
 export function UserMenu({ name, email, variant }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const { signingOut, signOut } = useSignOut();
 
@@ -32,13 +33,22 @@ export function UserMenu({ name, email, variant }: Props) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      // Keyboard users continue from the button that opened the menu, not from the top of the page.
+      trigger.current?.focus();
+    }
+    // Tabbing past the last item closes the menu instead of leaving it open over the page.
+    function onFocusIn(event: FocusEvent) {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
     }
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
     };
   }, [open]);
 
@@ -52,6 +62,7 @@ export function UserMenu({ name, email, variant }: Props) {
   return (
     <div ref={root} className="relative">
       <button
+        ref={trigger}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
@@ -59,7 +70,7 @@ export function UserMenu({ name, email, variant }: Props) {
         aria-label={variant === "avatar" ? "Account menu" : undefined}
         className={cn(
           "flex items-center rounded-(--radius-control) transition-colors",
-          variant === "row" ? "w-full gap-3 p-2 text-left hover:bg-sunken" : "rounded-full p-0.5 hover:ring-4 hover:ring-ink/10",
+          variant === "row" ? "w-full gap-3 p-2 text-left hover:bg-sunken" : "size-11 justify-center rounded-full hover:bg-ink/10",
         )}
       >
         {avatar}

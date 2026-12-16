@@ -103,7 +103,7 @@ describe("GET /m/[id]/[file]", () => {
     for (const cookie of [acme.cookie, admin.cookie]) {
       const res = await serve(privatePhoto, { headers: { cookie } });
       expect(res.status).toBe(200);
-      expect(res.headers.get("cache-control")).toBe("private, max-age=3600");
+      expect(res.headers.get("cache-control")).toBe("private, no-cache");
       expect(res.headers.get("vary")).toBe("Cookie");
       expect((await bytes(res)).equals((await readAsset(privatePhoto)) as Buffer)).toBe(true);
     }

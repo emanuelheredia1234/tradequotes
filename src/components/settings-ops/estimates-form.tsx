@@ -92,6 +92,7 @@ export function EstimatesForm({ estimate, followUps, timezoneLabel }: Props) {
 
   const recommended = RECOMMENDED_FOLLOW_UPS.join() === f.stepsHours.join();
   const sendingHours = f.quietEnd - f.quietStart;
+  const lateSteps = f.enabled ? f.stepsHours.filter((h) => h >= e.validDays * 24) : [];
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -304,6 +305,14 @@ export function EstimatesForm({ estimate, followUps, timezoneLabel }: Props) {
                 disabled={!f.enabled}
                 invalid={Boolean(form.fieldError("followUps.stepsHours"))}
               />
+              {lateSteps.length ? (
+                // The scheduler never sends a follow-up after the estimate's end date; say so rather than let it silently vanish.
+                <p className="text-sm font-medium text-warn">
+                  Estimates end after {e.validDays} days, so the follow-up after{" "}
+                  {lateSteps.map(formatDelay).join(" and ")} is never sent.
+                  Remove it or keep estimates valid for longer.
+                </p>
+              ) : null}
               {form.errorsUnder("followUps.stepsHours").length ? (
                 <p role="alert" className="text-sm font-medium text-danger">
                   {form.errorsUnder("followUps.stepsHours")[0]}

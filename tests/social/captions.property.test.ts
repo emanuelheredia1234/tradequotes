@@ -125,11 +125,13 @@ describe("captions over random copy", () => {
   it("the Google Business text never carries a phone number, email, handle, URL or hashtag", () => {
     const random = rng(7);
     for (let run = 0; run < RUNS; run++) {
-      const business = { profile: { ...defaultProfile(), licenseNumber: random() < 0.5 ? `RC${Math.floor(random() * 99999)}` : null }, region: "TX" };
+      // The licence field is free text: some contractors type their phone, email or site into it.
+      const licence = random() < 0.4 ? `RC${Math.floor(random() * 99999)}` : random() < 0.5 ? pick(random, CONTACT) : null;
+      const business = { profile: { ...defaultProfile(), licenseNumber: licence }, region: "TX" };
       const copy = randomCopy(random);
       const { fields } = composeTexts({ business, copy, kind: "image", links: { google_business: "https://tq.example/l/g1" }, bioLinks: {}, platforms: ["google_business"] });
-      // The licence line ("Lic. #RC123") is a required fixed line, not a hashtag.
-      const post = fields.title.replace(/(?:CA )?Lic\. #\S+/, "");
+      // A bare licence line ("Lic. #RC123", or a run of digits) is a required fixed line, not contact details.
+      const post = fields.title.replace(/(?:CA )?Lic\. #[A-Za-z0-9]+$/, "");
       for (const [name, pattern] of [
         ["phone", PHONE_LIKE],
         ["email", EMAIL_LIKE],

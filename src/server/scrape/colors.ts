@@ -2,7 +2,7 @@ import "server-only";
 import type { CheerioAPI } from "cheerio";
 import sharp from "sharp";
 import { contrast, darken, hue, isNeutral, lighten, luminance, normalizeHex, parseHex, saturation, toHex } from "@/lib/color";
-import { resolveUrl, siteKey } from "./extract";
+import { baseUrl, resolveUrl, siteKey } from "./extract";
 
 /**
  * Brand colour detection. Colours are gathered from what the site declares (theme-color, CSS)
@@ -107,10 +107,33 @@ function addDeclarations(totals: Map<string, number>, selector: string, body: st
  * fragment identifiers such as `sprite.svg#abcdef` would otherwise be read as colours.
  */
 function stripCssNoise(css: string): string {
-  return css
-    .slice(0, MAX_CSS_CHARS)
-    .replace(/\/\*[^]*?(\*\/|$)/g, " ")
-    .replace(/url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\)/gi, "url()");
+  return stripUrls(css.slice(0, MAX_CSS_CHARS).replace(/\/\*[^]*?(\*\/|$)/g, " "));
+}
+
+/**
+ * Replaces every `url(...)` with `url()` in one pass. A regular expression for this backtracks
+ * quadratically on "url(url(url(..." without a closing parenthesis (minutes on 1 MB). An
+ * unterminated `url(` swallows the rest, as it does in a browser.
+ */
+function stripUrls(css: string): string {
+  const opener = /url\(/gi;
+  const out: string[] = [];
+  let from = 0;
+  for (let found = opener.exec(css); found; found = opener.exec(css)) {
+    out.push(css.slice(from, found.index), "url()");
+    let i = opener.lastIndex;
+    while (/\s/.test(css[i] ?? "")) i++;
+    const quote = css[i];
+    if (quote === '"' || quote === "'") {
+      const closing = css.indexOf(quote, i + 1);
+      i = closing === -1 ? css.length : closing + 1;
+    }
+    const end = css.indexOf(")", i);
+    from = end === -1 ? css.length : end + 1;
+    opener.lastIndex = from;
+  }
+  out.push(css.slice(from));
+  return out.join("");
 }
 
 function toCandidates(totals: Map<string, number>, source: ColorSource, limit = 40): ColorCandidate[] {
@@ -176,9 +199,11 @@ const THEME_STYLESHEET = /\/themes\/|\/uploads\/elementor\/css|style|theme|main|
  */
 export function brandStylesheetUrls($: CheerioAPI, pageUrl: string, limit = 3): string[] {
   const site = siteKey(pageUrl);
+  const base = baseUrl($, pageUrl);
   const urls: string[] = [];
   $('link[rel~="stylesheet" i][href]').each((_, el) => {
-    const url = resolveUrl(el.attribs.href, pageUrl);
+    // Relative hrefs resolve against <base href> like every other link; the same-site check below still applies.
+    const url = resolveUrl(el.attribs.href, base);
     if (url && siteKey(url) === site && !urls.includes(url)) urls.push(url);
   });
   const rank = (url: string) => (VENDOR_STYLESHEET.test(url) ? 2 : THEME_STYLESHEET.test(new URL(url).pathname) ? 0 : 1);

@@ -63,8 +63,11 @@ export function TryIt({ fields, questions }: Props) {
   });
   // A name is not needed to price anything, so a service still being set up is previewed as soon as it has prices.
   const key = JSON.stringify({ service: { ...fields, name: fields.name || "New service" }, answers: payload });
+  // Without both prices there is nothing to price; asking the server would only return an error.
+  const hasPrices = Number.isFinite(fields.priceLowCents) && Number.isFinite(fields.priceHighCents);
 
   useEffect(() => {
+    if (!hasPrices) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
@@ -80,9 +83,9 @@ export function TryIt({ fields, questions }: Props) {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [key]);
+  }, [key, hasPrices]);
 
-  const loading = outcome?.key !== key;
+  const loading = hasPrices && outcome?.key !== key;
   const state = loading ? null : outcome;
   const preview = state?.status === "ready" ? state.preview : loading ? lastGood : null;
   const noun = unitInfo(fields.unit).quantityNoun;
@@ -108,6 +111,8 @@ export function TryIt({ fields, questions }: Props) {
               const value = answerOf(q);
               const label = q.label.trim() || `Question ${i + 1}`;
               const set = (v: AnswerInput | undefined) => setAnswers((all) => ({ ...all, [q.uid]: v }));
+              const questionKey = fields.questions[i]?.key;
+              const answerError = preview && questionKey ? (preview.answerErrors[questionKey] ?? null) : null;
               if (q.type === "boolean") return <Checkbox key={q.uid} id={id} label={label} checked={value === true} onChange={(e) => set(e.target.checked)} />;
               return (
                 <div key={q.uid} className="space-y-1.5">
@@ -123,15 +128,23 @@ export function TryIt({ fields, questions }: Props) {
                       ))}
                     </Select>
                   ) : (
+                    // Sent as typed: the engine reads "1,200" and "2.5" exactly as the quote form does, and a half-typed "2." stays on screen.
                     <Input
                       id={id}
                       inputMode="decimal"
                       className="h-11 tabular"
                       value={value === undefined ? "" : String(value)}
                       placeholder={q.quantity ? `Blank uses ${fields.defaultQty || "your typical size"}` : "Leave blank"}
-                      onChange={(e) => set(e.target.value === "" ? undefined : Number.isFinite(Number(e.target.value)) ? Number(e.target.value) : e.target.value)}
+                      invalid={Boolean(answerError)}
+                      aria-describedby={answerError ? `${id}-error` : undefined}
+                      onChange={(e) => set(e.target.value.trim() === "" ? undefined : e.target.value)}
                     />
                   )}
+                  {answerError ? (
+                    <p id={`${id}-error`} className="text-sm font-medium text-warn">
+                      {answerError} The quote form asks customers to fix this before it shows a price.
+                    </p>
+                  ) : null}
                 </div>
               );
             })}
@@ -141,7 +154,9 @@ export function TryIt({ fields, questions }: Props) {
         )}
 
         <div className="rounded-(--radius-control) bg-paper p-4" aria-live="polite" aria-busy={loading}>
-          {state?.status === "invalid" ? (
+          {!hasPrices ? (
+            <p className="text-sm text-muted">Enter your low and high price to see the range a customer would get.</p>
+          ) : state?.status === "invalid" ? (
             <Notice tone="warn" title="Not ready to price yet">
               {state.message}
             </Notice>
@@ -154,7 +169,7 @@ export function TryIt({ fields, questions }: Props) {
               <ul className="mt-2 space-y-1 text-sm text-muted">
                 {isSizedUnit(fields.unit) ? (
                   <li>
-                    Size: <span className="font-semibold text-ink-2 tabular">{preview.quantity.toLocaleString("en-US")} {noun}</span>, {SIZE_SOURCE[preview.quantitySource]}
+                    Size: <span className="font-semibold text-ink-2 tabular">{preview.quantity.toLocaleString("en-US")} {preview.quantity === 1 ? noun.replace(/s$/, "") : noun}</span>, {SIZE_SOURCE[preview.quantitySource]}
                   </li>
                 ) : null}
                 {preview.atMinimum ? <li className="font-medium text-warn">Your minimum charge set the low end.</li> : null}
@@ -162,9 +177,6 @@ export function TryIt({ fields, questions }: Props) {
                   Before rounding: <span className="tabular">{formatRange(preview.exactLowCents, preview.exactHighCents)}</span>
                 </li>
               </ul>
-              {Object.keys(preview.answerErrors).length ? (
-                <p className="mt-2 text-sm text-muted">The quote form makes customers answer every required question first.</p>
-              ) : null}
               {preview.tiers.length ? (
                 <div className="mt-4 border-t border-line pt-3">
                   <p className="text-sm font-semibold text-ink">Good, better and best options they also see</p>

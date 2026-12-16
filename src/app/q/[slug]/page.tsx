@@ -74,7 +74,7 @@ export default async function QuotePage(props: PageProps<"/q/[slug]">) {
 
   if (embedded) {
     return (
-      <div style={style} className="bg-transparent p-1">
+      <div style={style} className="bg-transparent">
         <QuoteForm config={config} embedded src={src} utm={utm} />
       </div>
     );

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { newId } from "@/lib/ids";
 import { getDb, schema } from "../db/client";
 import { enqueue } from "../jobs/queue";
@@ -19,6 +19,8 @@ export interface CampaignRequest {
   images?: number;
   videos?: number;
   name?: string;
+  /** Focus every ad on one service from the price book. */
+  serviceId?: string | null;
 }
 
 /** Starts a new campaign: the plan and renders happen in the background. */
@@ -31,12 +33,12 @@ export async function createCampaign(business: Business, request: CampaignReques
     .insert(schema.campaigns)
     .values({ id: newId("cmp"), businessId: business.id, name: request.name?.trim().slice(0, 80) || `${month} campaign`, status: "planning", brief: null })
     .returning();
-  await enqueue("campaign.generate", { campaignId: campaign.id, images, videos }, { priority: 30, dedupeKey: `campaign:${campaign.id}`, businessId: business.id });
+  await enqueue("campaign.generate", { campaignId: campaign.id, images, videos, serviceId: request.serviceId ?? null }, { priority: 30, dedupeKey: `campaign:${campaign.id}`, businessId: business.id });
   return campaign;
 }
 
 /** Job: plan the campaign's ads and queue a render for each. */
-export async function generateCampaignJob(campaignId: string, size: { images: number; videos: number }, ctx?: JobContext): Promise<Record<string, unknown>> {
+export async function generateCampaignJob(campaignId: string, size: { images: number; videos: number; serviceId?: string | null }, ctx?: JobContext): Promise<Record<string, unknown>> {
   const db = await getDb();
   const [campaign] = await db.select().from(schema.campaigns).where(eq(schema.campaigns.id, campaignId));
   if (!campaign) return { skipped: "campaign not found" };
@@ -45,8 +47,13 @@ export async function generateCampaignJob(campaignId: string, size: { images: nu
   if (!business) return { skipped: "business not found" };
 
   await ctx?.progress(10, "Looking at your photos and profile");
-  const photos = await listAssets(business.id, ["work_photo"], { limit: 60 });
-  const services = await activeServices(business.id);
+  const allPhotos = await listAssets(business.id, ["work_photo"], { limit: 60 });
+  const allServices = await activeServices(business.id);
+  // A focused set shows that service's work first; with too few matching photos the rest fill in.
+  const focus = size.serviceId ? allServices.find((s) => s.id === size.serviceId) : undefined;
+  const services = focus ? [focus] : allServices;
+  const matching = focus ? allPhotos.filter((p) => p.analysis?.serviceKey === focus.key) : [];
+  const photos = matching.length >= 2 ? [...matching, ...allPhotos.filter((p) => !matching.includes(p))] : allPhotos;
   const month = Number(new Date().toLocaleString("en-US", { month: "numeric", timeZone: business.timezone }));
   // Without ffmpeg only stills can be produced; say so instead of failing every video render.
   const videos = hasFfmpeg() ? size.videos : 0;
@@ -91,7 +98,8 @@ export async function refreshCampaignStatus(campaignId: string | null): Promise<
   const pending = await db
     .select({ id: schema.creatives.id })
     .from(schema.creatives)
-    .where(and(eq(schema.creatives.campaignId, campaignId), inArray(schema.creatives.status, ["queued", "rendering"])))
+    // Archived ads are never rendered, so they must not hold the campaign open.
+    .where(and(eq(schema.creatives.campaignId, campaignId), inArray(schema.creatives.status, ["queued", "rendering"]), isNull(schema.creatives.archivedAt)))
     .limit(1);
   if (pending.length === 0) {
     await db.update(schema.campaigns).set({ status: "ready" }).where(and(eq(schema.campaigns.id, campaignId), eq(schema.campaigns.status, "rendering")));
