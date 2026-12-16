@@ -131,6 +131,8 @@ export interface WebsiteFindings {
   colorsFromSite: boolean;
   /** Reviews published on the contractor's own site, word for word. */
   reviews: Review[];
+  /** Strengths the reading took from the site; only those the contractor keeps are used in ads. */
+  strengths: string[];
   /** Claims waiting for confirmation; empty when there are none. */
   claims: ClaimChoice[];
 }
@@ -139,6 +141,10 @@ export interface WebsiteSaveBody {
   facts: WebsiteFacts;
   /** Keys of the claims the contractor confirmed; null when there were none to review. */
   acceptClaims: ClaimKey[] | null;
+  /** Texts of the website reviews to keep; the others are removed. Null when none were shown. */
+  keepReviews: string[] | null;
+  /** The strengths to keep, as shown; the others are removed. Null when none were shown. */
+  keepStrengths: string[] | null;
 }
 
 // ───────────────────────────── photos ─────────────────────────────

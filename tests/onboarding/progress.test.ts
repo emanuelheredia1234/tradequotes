@@ -154,7 +154,7 @@ describe("onboarding routes", () => {
     const reply = await request<OnboardingStatus>(websiteRoute, {
       path: "/api/app/onboarding/website",
       cookie: t.cookie,
-      body: { facts: facts(t, { phone: "6145550111", city: "Columbus", region: "OH", serviceAreas: ["Dublin", "Hilliard"], about: "Roofs." }), acceptClaims: ["insured", "freeEstimates"] },
+      body: { facts: facts(t, { phone: "6145550111", city: "Columbus", region: "OH", serviceAreas: ["Dublin", "Hilliard"], about: "Roofs." }), acceptClaims: ["insured", "freeEstimates"], keepReviews: null, keepStrengths: null },
     });
     expect(reply.status).toBe(200);
     expect(reply.data.progress.steps[0].done).toBe(true);
@@ -169,7 +169,7 @@ describe("onboarding routes", () => {
   it("declining every claim drops them without touching the profile", async () => {
     const t = await createTenant("Careful Carpentry");
     await updateBusiness(t.business.id, { onboarding: { ...t.business.onboarding, suggestions: suggestions() } });
-    const reply = await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: t.cookie, body: { facts: facts(t), acceptClaims: [] } });
+    const reply = await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: t.cookie, body: { facts: facts(t), acceptClaims: [], keepReviews: null, keepStrengths: null } });
     expect(reply.status).toBe(200);
     const saved = (await getBusiness(t.business.id))!;
     expect(saved.onboarding.suggestions).toBeNull();
@@ -178,7 +178,7 @@ describe("onboarding routes", () => {
 
   it("reports field errors in the form's own field names", async () => {
     const t = await createTenant("Typo Tiling");
-    const reply = await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: t.cookie, body: { facts: facts(t, { postalCode: "12", region: "ZZ" }), acceptClaims: null } });
+    const reply = await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: t.cookie, body: { facts: facts(t, { postalCode: "12", region: "ZZ" }), acceptClaims: null, keepReviews: null, keepStrengths: null } });
     expect(reply.status).toBe(400);
     expect(Object.keys(reply.error?.fields ?? {})).toEqual(expect.arrayContaining(["postalCode", "region"]));
   });
@@ -224,7 +224,7 @@ describe("onboarding routes", () => {
 
     await request(stepRoute, { path: "/api/app/onboarding/step", cookie: a.cookie, body: { step: "brand" } });
     await request(dismissRoute, { path: "/api/app/onboarding/dismiss", cookie: a.cookie, body: { dismissed: true } });
-    await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: a.cookie, body: { facts: facts(a), acceptClaims: ["licensed"] } });
+    await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: a.cookie, body: { facts: facts(a), acceptClaims: ["licensed"], keepReviews: null, keepStrengths: null } });
 
     const bAfter = (await getBusiness(b.business.id))!;
     expect(bAfter.onboarding.completed).toEqual([]);
@@ -235,6 +235,48 @@ describe("onboarding routes", () => {
 
     const status = await request<OnboardingStatus>(statusRoute, { path: "/api/app/onboarding/status", cookie: b.cookie });
     expect(status.data.progress.steps.find((s) => s.id === "photos")?.done).toBe(true);
+  });
+
+  it("keeps only the website reviews and strengths the contractor ticked, and never a review they typed", async () => {
+    const t = await createTenant("Choosy Concrete");
+    const site = (text: string) => ({ author: "Dana", text, rating: 5, source: "website" as const });
+    const typed = { author: "Lee", text: "Typed in by the contractor from a real Google review, word for word.", rating: 4, source: "google" as const };
+    const keep = site("They poured our driveway in a day and cleaned up every bit of mess afterwards.");
+    const drop = site("Fantastic crew, would hire again for the patio next summer without a second thought.");
+    // The reading stores strengths up to 90 characters, longer than the profile allows; saving must not fail on them.
+    const long = "Family owned and operated concrete specialists serving the whole metro area since nineteen ninety";
+    await updateBusiness(t.business.id, { profile: { ...t.business.profile, reviews: [typed, keep, drop], usps: ["Same crew start to finish", long, "Lifetime warranty on all work"] } });
+
+    const reply = await request(websiteRoute, {
+      path: "/api/app/onboarding/website",
+      cookie: t.cookie,
+      body: { facts: facts(t), acceptClaims: null, keepReviews: [keep.text], keepStrengths: ["Same crew start to finish", long] },
+    });
+    expect(reply.status).toBe(200);
+    const saved = (await getBusiness(t.business.id))!;
+    expect(saved.profile.reviews).toEqual([typed, keep]);
+    expect(saved.profile.usps).toHaveLength(2);
+    expect(saved.profile.usps[0]).toBe("Same crew start to finish");
+    expect(saved.profile.usps[1].length).toBeLessThanOrEqual(80);
+    expect(saved.profile.usps.join(" ")).not.toContain("warranty");
+  });
+
+  it("does not let one business remove another's website reviews", async () => {
+    const a = await createTenant("Alpha Asphalt");
+    const b = await createTenant("Bravo Asphalt");
+    const review = { author: "Kim", text: "Bravo resurfaced our lot quickly and the price matched the estimate exactly.", rating: 5, source: "website" as const };
+    await updateBusiness(b.business.id, { profile: { ...b.business.profile, reviews: [review] } });
+    await request(websiteRoute, { path: "/api/app/onboarding/website", cookie: a.cookie, body: { facts: facts(a), acceptClaims: null, keepReviews: [], keepStrengths: [] } });
+    expect((await getBusiness(b.business.id))!.profile.reviews).toEqual([review]);
+  });
+
+  it("counts the website step as done when the reading found no claims to confirm", async () => {
+    const t = await createTenant("Plain Painting");
+    const empty = suggestions({ licensed: false, insured: false, freeEstimates: false, licenseNumber: null, yearsInBusiness: null, rating: null, offers: [], badges: [] });
+    await updateBusiness(t.business.id, { onboarding: { ...t.business.onboarding, suggestions: empty } });
+    await markStepDone(t.business.id, "website");
+    const progress = await setupProgress((await getBusiness(t.business.id))!);
+    expect(progress.steps[0]).toMatchObject({ id: "website", done: true, summary: "Profile checked" });
   });
 
   it("lists the contractor's photos with the stage the check found", async () => {

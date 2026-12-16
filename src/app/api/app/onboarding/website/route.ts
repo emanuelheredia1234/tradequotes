@@ -3,7 +3,7 @@ import type { ClaimKey } from "@/components/onboarding/types";
 import { firstName } from "@/lib/format";
 import { getBusiness } from "@/server/businesses/service";
 import { appRoute } from "@/server/http/route";
-import { confirmedClaims, markStepDone, onboardingStatus } from "@/server/onboarding/progress";
+import { confirmedClaims, keepWebsiteReviews, keptStrengths, markStepDone, onboardingStatus } from "@/server/onboarding/progress";
 import { confirmSuggestions, dismissSuggestions } from "@/server/onboarding/suggestions";
 import { saveProfileSection, sectionData } from "@/server/settings/profile";
 
@@ -30,18 +30,21 @@ const body = z.strictObject({
     about: text(1200),
   }),
   acceptClaims: z.array(claimKey).max(20).nullable(),
+  keepReviews: z.array(text(2000)).max(40).nullable(),
+  keepStrengths: z.array(text(200)).max(20).nullable(),
 });
 
 /**
  * Saves the website step: the profile facts as the contractor corrected them,
  * and their verdict on each claim the website made. Claims they did not tick
- * never reach the profile.
+ * never reach the profile; strengths and website reviews they untick are removed.
  */
 export const POST = appRoute({ body, limit: { name: "onboarding-website", limit: 30, windowMs: 10 * 60_000 } }, async ({ business, user, body }) => {
   const current = sectionData(business).business;
   // Every business gets the owner's first name at sign-up; it can only be empty if it was cleared since.
   const ownerName = current.ownerName || firstName(user.name);
-  await saveProfileSection(business.id, "business", { ...current, ...body.facts, ownerName });
+  await saveProfileSection(business.id, "business", { ...current, ...body.facts, ownerName, usps: keptStrengths(current.usps, body.keepStrengths) });
+  if (body.keepReviews) await keepWebsiteReviews(business.id, body.keepReviews);
 
   const saved = (await getBusiness(business.id)) ?? business;
   const suggestions = saved.onboarding.suggestions;

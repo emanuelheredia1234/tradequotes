@@ -100,7 +100,9 @@ describe("admin routes", () => {
     expect(job.attempts).toBeLessThanOrEqual(1);
 
     const again = await request(retryRoute, { method: "POST", path: `/api/admin/jobs/${jobId}/retry`, cookie: admin.cookie, params: { id: jobId } });
-    expect([409, 200]).toContain(again.status);
+    expect(again.status).toBe(409);
+    const [still] = await db.select().from(schema.jobs).where(eq(schema.jobs.id, jobId));
+    expect(still.attempts).toBeLessThanOrEqual(1);
     const missing = await request(retryRoute, { method: "POST", path: "/api/admin/jobs/job_nope/retry", cookie: admin.cookie, params: { id: "job_nope" } });
     expect(missing.status).toBe(404);
   });

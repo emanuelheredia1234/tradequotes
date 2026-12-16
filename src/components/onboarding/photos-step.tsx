@@ -3,6 +3,7 @@
 import { AlertCircle, Camera, ImagePlus, Loader2, RotateCcw, Sun, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type DragEvent } from "react";
+import { LeaveGuard } from "@/components/settings/leave-guard";
 import { Button, LinkButton } from "@/components/ui/button";
 import { Badge, Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ProgressBar } from "@/components/ui/progress";
@@ -28,12 +29,17 @@ interface Upload {
   pct: number;
   state: "waiting" | "uploading" | "failed";
   error: string | null;
+  /** The file cannot work however often it is sent (too big, not a photo, HEIC): no "Retry". */
+  final: boolean;
 }
 
 // Mirrors the upload route's limit, so an oversized file is refused before it is sent.
 const MAX_BYTES = 20 * 1024 * 1024;
 const PARALLEL = 3;
-const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif";
+// HEIC is left out on purpose: given a list without it, iPhones convert the photos they send to JPEG, which the
+// server can read. A HEIC file that arrives anyway (dragged in on a Mac) is refused before it is sent.
+const ACCEPT = "image/jpeg,image/png,image/webp";
+const HEIC = /\.(heic|heif)$/i;
 
 const STAGES: Record<NonNullable<SetupPhoto["stage"]>, { label: string; tone: Tone }> = {
   after: { label: "Finished job", tone: "ok" },
@@ -47,10 +53,12 @@ interface UploadReply {
   asset: { id: string; url: string; thumbUrl: string };
 }
 
+/** Rejection of an upload the contractor removed before it finished. */
+class Cancelled extends Error {}
+
 /** One multipart POST with upload progress, which fetch cannot report. */
-function send(file: File, onProgress: (pct: number) => void): Promise<UploadReply> {
+function send(file: File, onProgress: (pct: number) => void, xhr: XMLHttpRequest): Promise<UploadReply> {
   return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
     const body = new FormData();
     body.set("kind", "work_photo");
     body.set("file", file);
@@ -65,6 +73,7 @@ function send(file: File, onProgress: (pct: number) => void): Promise<UploadRepl
       else reject(new Error(data?.error?.message ?? (xhr.status === 429 ? "Too many uploads at once. Wait a minute and try again." : "The upload did not work. Try again.")));
     };
     xhr.onerror = () => reject(new Error("Could not reach the server. Check your connection and try again."));
+    xhr.onabort = () => reject(new Cancelled());
     xhr.send(body);
   });
 }
@@ -100,30 +109,42 @@ export function PhotosStep({ initial, back, next }: Props) {
 
   // Starts waiting uploads while fewer than PARALLEL are running. Network calls live here, not in a state
   // updater, because React may call an updater twice.
-  const started = useRef(new Set<string>());
+  const started = useRef(new Map<string, XMLHttpRequest>());
+  // Uploads removed after their last byte was sent: the server may already be saving them, so they are deleted
+  // as soon as they arrive instead of turning up again on the next refresh.
+  const discarded = useRef(new Set<string>());
   const [slotFreed, setSlotFreed] = useState(0);
   useEffect(() => {
     const free = PARALLEL - active.current;
     const waiting = uploads.filter((u) => u.state === "waiting" && !started.current.has(u.key)).slice(0, Math.max(0, free));
     for (const item of waiting) {
-      started.current.add(item.key);
+      const xhr = new XMLHttpRequest();
+      started.current.set(item.key, xhr);
       active.current += 1;
       update(item.key, { state: "uploading", pct: 2 });
-      send(item.file, (pct) => update(item.key, { pct }))
+      send(item.file, (pct) => update(item.key, { pct }), xhr)
         .then((reply) => {
           URL.revokeObjectURL(item.preview);
           setUploads((list) => list.filter((u) => u.key !== item.key));
+          if (discarded.current.delete(item.key)) {
+            void api(`/api/app/assets/${reply.asset.id}`, { method: "DELETE" }).catch(() => toast.error("A photo you removed was added after all. Remove it from the list."));
+            return;
+          }
           setPhotos((list) => (list.some((p) => p.id === reply.asset.id) ? list : [{ id: reply.asset.id, url: reply.asset.url, thumbUrl: reply.asset.thumbUrl, stage: null, caption: "", hasPeople: false }, ...list]));
           setAnalyzing(true);
         })
-        .catch((err: unknown) => update(item.key, { state: "failed", error: err instanceof Error ? err.message : "The upload did not work. Try again." }))
+        .catch((err: unknown) => {
+          discarded.current.delete(item.key);
+          if (err instanceof Cancelled) return;
+          update(item.key, { state: "failed", error: err instanceof Error ? err.message : "The upload did not work. Try again." });
+        })
         .finally(() => {
           active.current -= 1;
           started.current.delete(item.key);
           setSlotFreed((n) => n + 1);
         });
     }
-  }, [uploads, slotFreed]);
+  }, [uploads, slotFreed, toast]);
 
   // Announce when a batch is finished, so screen reader users know without watching the grid.
   const wasUploading = useRef(false);
@@ -141,16 +162,26 @@ export function PhotosStep({ initial, back, next }: Props) {
     if (!list.length) return;
     const items: Upload[] = list.map((file) => {
       uploadCounter += 1;
+      const heic = HEIC.test(file.name) || /^image\/hei[cf]/.test(file.type);
+      const notImage = !heic && !file.type.startsWith("image/");
       const tooBig = file.size > MAX_BYTES;
-      const notImage = !(file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
+      const error = heic
+        ? "HEIC photos cannot be used. Save it as a JPG and add it again."
+        : notImage
+          ? "This is not a photo. Choose a JPG, PNG or WebP file."
+          : tooBig
+            ? "This photo is over 20 MB. Choose a smaller copy."
+            : null;
       return {
         key: `u${uploadCounter}`,
         name: file.name,
-        preview: notImage ? "" : URL.createObjectURL(file),
+        // Browsers cannot draw HEIC, so it gets the plain placeholder rather than a broken image.
+        preview: heic || notImage ? "" : URL.createObjectURL(file),
         file,
         pct: 0,
-        state: tooBig || notImage ? "failed" : "waiting",
-        error: notImage ? "This is not a photo. Choose a JPEG, PNG, WebP or HEIC file." : tooBig ? "This photo is over 20 MB. Choose a smaller copy." : null,
+        state: error ? "failed" : "waiting",
+        error,
+        final: error !== null,
       };
     });
     setUploads((all) => [...items, ...all]);
@@ -161,12 +192,17 @@ export function PhotosStep({ initial, back, next }: Props) {
     update(key, { state: "waiting", error: null, pct: 0 });
   }
 
-  function dismiss(key: string) {
-    setUploads((all) => {
-      const item = all.find((u) => u.key === key);
-      if (item?.preview) URL.revokeObjectURL(item.preview);
-      return all.filter((u) => u.key !== key);
-    });
+  /** Takes a file off the list, stopping its upload if one is under way. */
+  function dismiss(upload: Upload) {
+    const xhr = started.current.get(upload.key);
+    if (xhr) {
+      // Every byte sent: the server may be saving it already, and aborting now would not stop that.
+      if (upload.pct >= 100) discarded.current.add(upload.key);
+      else xhr.abort();
+    }
+    if (upload.preview) URL.revokeObjectURL(upload.preview);
+    setUploads((all) => all.filter((u) => u.key !== upload.key));
+    setAnnounce(`${upload.name} removed.`);
   }
 
   async function remove(photo: SetupPhoto) {
@@ -195,9 +231,12 @@ export function PhotosStep({ initial, back, next }: Props) {
 
   const count = photos.length;
   const pct = Math.min(100, (count / RECOMMENDED_PHOTOS) * 100);
+  const sending = uploads.filter((u) => u.state !== "failed").length;
 
   return (
     <div className="space-y-6">
+      {/* Leaving the page stops the uploads still under way; the contractor is asked first. */}
+      <LeaveGuard dirty={uploading} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
         <div className="space-y-4">
           <label
@@ -236,8 +275,8 @@ export function PhotosStep({ initial, back, next }: Props) {
           <div className="rounded-(--radius-card) border border-line bg-surface p-4 shadow-card">
             <div className="flex items-center justify-between gap-3 text-sm">
               <p className="font-semibold text-ink">
-                {count === 0 ? "No photos yet" : `${count} ${count === 1 ? "photo" : "photos"}`}
-                <span className="font-normal text-muted"> · {RECOMMENDED_PHOTOS} or more works best</span>
+                {count === 0 ? (sending ? "No photos added yet" : "No photos yet") : `${count} ${count === 1 ? "photo" : "photos"} added`}
+                <span className="font-normal text-muted"> · {sending ? `${sending} still uploading` : `${RECOMMENDED_PHOTOS} or more works best`}</span>
               </p>
               {analyzing || unsorted ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted">
@@ -255,46 +294,63 @@ export function PhotosStep({ initial, back, next }: Props) {
 
           {uploads.length || photos.length ? (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {uploads.map((u) => (
-                <li key={u.key} className="relative overflow-hidden rounded-xl border border-line bg-sunken">
-                  <div className="aspect-[4/3]">
+              {/* Problems first, so they are seen without scrolling past the uploads still under way. */}
+              {[...uploads.filter((u) => u.state === "failed"), ...uploads.filter((u) => u.state !== "failed")].map((u) =>
+                u.state === "failed" ? (
+                  // Laid out in the flow rather than over a fixed-size picture, so a long message makes the tile taller instead of being cut off.
+                  <li key={u.key} className="relative flex min-h-32 flex-col justify-end overflow-hidden rounded-xl border border-line bg-ink p-2.5 text-white">
                     {u.preview ? (
-                      // A local preview of the file being sent; next/image cannot read blob URLs.
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={u.preview} alt="" className={cn("size-full object-cover", u.state !== "failed" && "opacity-60")} />
-                    ) : (
-                      <div className="flex size-full items-center justify-center text-muted">
-                        <Camera className="size-6" aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
-                  {u.state === "failed" ? (
-                    <div className="absolute inset-0 flex flex-col justify-end bg-ink/70 p-2.5 text-white">
-                      <p className="flex items-start gap-1.5 text-xs font-medium leading-snug">
-                        <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                        <span>
-                          <span className="sr-only">{u.name}: </span>
-                          {u.error}
-                        </span>
-                      </p>
-                      <div className="mt-2 flex gap-1.5">
-                        {u.preview && !/20 MB/.test(u.error ?? "") ? (
-                          <Button size="sm" variant="secondary" className="h-9 flex-1 px-2" onClick={() => retry(u.key)} icon={<RotateCcw className="size-3.5" aria-hidden="true" />}>
-                            Retry
-                          </Button>
-                        ) : null}
-                        <Button size="sm" variant="secondary" className="h-9 flex-1 px-2" onClick={() => dismiss(u.key)}>
-                          Dismiss
+                      <img src={u.preview} alt="" className="absolute inset-0 size-full object-cover opacity-30" />
+                    ) : null}
+                    <p className="relative flex items-start gap-1.5 text-xs font-medium leading-snug">
+                      <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="min-w-0 break-words">
+                        <span className="block font-semibold">{u.name}</span>
+                        {u.error}
+                      </span>
+                    </p>
+                    <div className="relative mt-2 flex flex-wrap gap-1.5">
+                      {u.final ? null : (
+                        <Button size="sm" variant="secondary" className="h-11 flex-1 px-2" onClick={() => retry(u.key)} icon={<RotateCcw className="size-3.5" aria-hidden="true" />}>
+                          Retry
                         </Button>
-                      </div>
+                      )}
+                      <Button size="sm" variant="secondary" className="h-11 flex-1 px-2" onClick={() => dismiss(u)} aria-label={`Dismiss ${u.name}`}>
+                        Dismiss
+                      </Button>
                     </div>
-                  ) : (
+                  </li>
+                ) : (
+                  <li key={u.key} className="relative overflow-hidden rounded-xl border border-line bg-sunken">
+                    <div className="aspect-[4/3]">
+                      {u.preview ? (
+                        // A local preview of the file being sent; next/image cannot read blob URLs.
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={u.preview} alt="" className="size-full object-cover opacity-60" />
+                      ) : (
+                        <div className="flex size-full items-center justify-center text-muted">
+                          <Camera className="size-6" aria-hidden="true" />
+                        </div>
+                      )}
+                    </div>
                     <div className="absolute inset-x-2.5 bottom-2.5">
+                      <p className="mb-1 inline-block rounded-md bg-ink/75 px-1.5 py-0.5 text-xs font-semibold text-white">{u.state === "waiting" ? "Waiting" : `Uploading ${Math.round(u.pct)}%`}</p>
                       <ProgressBar value={u.state === "waiting" ? 0 : u.pct} label={`Uploading ${u.name}`} className="bg-white/70" />
                     </div>
-                  )}
-                </li>
-              ))}
+                    <button
+                      type="button"
+                      onClick={() => dismiss(u)}
+                      aria-label={`Stop uploading ${u.name}`}
+                      className="absolute right-1 top-1 flex size-11 items-center justify-center rounded-full text-white"
+                    >
+                      <span className="flex size-8 items-center justify-center rounded-full bg-ink/70 shadow-sm transition-colors hover:bg-ink">
+                        <X className="size-4" aria-hidden="true" />
+                      </span>
+                    </button>
+                  </li>
+                ),
+              )}
               {photos.map((photo) => {
                 const stage = photo.stage ? STAGES[photo.stage] : null;
                 return (

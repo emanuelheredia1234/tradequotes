@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ChipInput } from "@/components/settings/chip-input";
+import { LeaveGuard } from "@/components/settings/leave-guard";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, Notice } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/field";
@@ -22,7 +23,7 @@ interface Props {
   next: string;
 }
 
-const FIELDS = ["name", "websiteUrl", "phone", "email", "addressLine", "city", "region", "postalCode", "serviceAreas", "about"] as const;
+const FIELDS = ["name", "websiteUrl", "phone", "email", "addressLine", "city", "region", "postalCode", "serviceAreas", "about", "usps"] as const;
 
 const busy = (state: WebsiteScanStatus["state"]) => state === "queued" || state === "running" || state === "retrying";
 
@@ -42,6 +43,9 @@ export function WebsiteStep({ scan: initialScan, findings, next }: Props) {
   }
   // Shown the way contractors type it; the server adds the scheme back.
   const [url, setUrl] = useState(findings.facts.websiteUrl.replace(/^https?:\/\//, "").replace(/\/$/, ""));
+  // What the contractor typed into the form. Kept here, above the form, so starting a reading (which hides the
+  // form) or its result arriving (which redraws it) never throws their typing away; it wins over what was found.
+  const [edits, setEdits] = useState<Partial<WebsiteFacts>>({});
   const [starting, setStarting] = useState(false);
   const [urlError, setUrlError] = useState<string | null>(null);
   const scanning = busy(scan.state);
@@ -80,6 +84,7 @@ export function WebsiteStep({ scan: initialScan, findings, next }: Props) {
 
   return (
     <div className="space-y-6">
+      <LeaveGuard dirty={Object.keys(edits).length > 0} />
       <Card>
         <CardHeader title="Your website" description="We read your site and fill in your profile, logo, colours and reviews. You check everything before it is used." />
         <CardBody className="space-y-4">
@@ -136,7 +141,7 @@ export function WebsiteStep({ scan: initialScan, findings, next }: Props) {
               </div>
             ) : scan.state === "failed" ? (
               <Notice tone="warn" title="We could not read your website">
-                {scan.error ?? "Fill in your details below by hand."} Everything below can be filled in by hand.
+                {scan.error ?? "Check the address and try again, or fill in your details below by hand."}
               </Notice>
             ) : done ? (
               <p className="flex items-center gap-2 text-sm font-medium text-ok">
@@ -150,7 +155,18 @@ export function WebsiteStep({ scan: initialScan, findings, next }: Props) {
         </CardBody>
       </Card>
 
-      {scanning ? null : <FactsForm key={`${scan.state}:${findings.claims.length}`} findings={findings} url={url} found={done} next={next} />}
+      {scanning ? null : (
+        <FactsForm
+          key={`${scan.state}:${findings.claims.length}`}
+          findings={findings}
+          edits={edits}
+          onEdit={(patch) => setEdits((current) => ({ ...current, ...patch }))}
+          onSaved={() => setEdits({})}
+          url={url}
+          found={done}
+          next={next}
+        />
+      )}
     </div>
   );
 }
@@ -165,12 +181,37 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function FactsForm({ findings, url, found, next }: { findings: WebsiteFindings; url: string; found: boolean; next: string }) {
+interface FactsFormProps {
+  findings: WebsiteFindings;
+  /** Fields the contractor changed and has not saved yet. */
+  edits: Partial<WebsiteFacts>;
+  onEdit: (patch: Partial<WebsiteFacts>) => void;
+  onSaved: () => void;
+  url: string;
+  found: boolean;
+  next: string;
+}
+
+function FactsForm({ findings, edits, onEdit, onSaved, url, found, next }: FactsFormProps) {
   const router = useRouter();
   const form = useApiForm<OnboardingStatus>(FIELDS);
-  const [facts, setFacts] = useState<WebsiteFacts>(findings.facts);
+  const [facts, setFacts] = useState<WebsiteFacts>(() => ({ ...findings.facts, ...edits }));
+
   const [accepted, setAccepted] = useState<Set<ClaimKey>>(() => new Set(findings.claims.filter((c) => c.preselected).map((c) => c.key)));
-  const set = (patch: Partial<WebsiteFacts>) => setFacts((current) => ({ ...current, ...patch }));
+  // Strengths are only offered right after a reading: before one, they are whatever the contractor set in Settings.
+  const strengths = found ? findings.strengths : [];
+  const [keptStrengths, setKeptStrengths] = useState<Set<string>>(() => new Set(strengths));
+  const [keptReviews, setKeptReviews] = useState<Set<string>>(() => new Set(findings.reviews.map((r) => r.text)));
+  const flip = (set: Set<string>, value: string, on: boolean) => {
+    const next = new Set(set);
+    if (on) next.add(value);
+    else next.delete(value);
+    return next;
+  };
+  const set = (patch: Partial<WebsiteFacts>) => {
+    setFacts((current) => ({ ...current, ...patch }));
+    onEdit(patch);
+  };
   const anythingFound =
     found && (Boolean(findings.logoUrl) || findings.colorsFromSite || findings.reviews.length > 0 || findings.claims.length > 0 || Boolean(findings.facts.phone || findings.facts.about));
 
@@ -189,9 +230,17 @@ function FactsForm({ findings, url, found, next }: { findings: WebsiteFindings; 
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const body: WebsiteSaveBody = { facts: { ...facts, websiteUrl: url }, acceptClaims: findings.claims.length ? [...accepted] : null };
+    const body: WebsiteSaveBody = {
+      facts: { ...facts, websiteUrl: url },
+      acceptClaims: findings.claims.length ? [...accepted] : null,
+      keepReviews: findings.reviews.length ? [...keptReviews] : null,
+      keepStrengths: strengths.length ? [...keptStrengths] : null,
+    };
     const result = await form.submit("/api/app/onboarding/website", body, { holdPending: true });
-    if (result) router.push(next);
+    if (result) {
+      onSaved();
+      router.push(next);
+    }
   }
 
   const err = (name: (typeof FIELDS)[number]) => form.fieldError(name);
@@ -247,6 +296,18 @@ function FactsForm({ findings, url, found, next }: { findings: WebsiteFindings; 
                 />
               );
             })}
+          </CardBody>
+        </Card>
+      ) : null}
+
+      {strengths.length ? (
+        <Card>
+          <CardHeader title="What your website says you do well" description="Your ads can mention these. Untick anything that is not true today." />
+          <CardBody className="space-y-4">
+            {err("usps") ? <p className="text-sm font-medium text-danger">{err("usps")}</p> : null}
+            {strengths.map((usp, i) => (
+              <Checkbox key={usp} id={`usp-${i}`} label={usp} checked={keptStrengths.has(usp)} onChange={(e) => setKeptStrengths((set) => flip(set, usp, e.target.checked))} className="min-h-11" />
+            ))}
           </CardBody>
         </Card>
       ) : null}
@@ -309,11 +370,18 @@ function FactsForm({ findings, url, found, next }: { findings: WebsiteFindings; 
 
       {findings.reviews.length ? (
         <Card>
-          <CardHeader title="Reviews from your website" description="Copied word for word. They can appear on your quote page and in review ads. You can remove any in Settings, Reviews." />
+          <CardHeader title="Reviews from your website" description="Copied word for word. The ones you keep can appear on your quote page and in review ads." />
           <CardBody>
             <ul className="space-y-4">
               {findings.reviews.map((review, i) => (
                 <li key={i} className="rounded-(--radius-control) bg-sunken p-4">
+                  <Checkbox
+                    id={`review-${i}`}
+                    label={`Use this review from ${review.author}`}
+                    checked={keptReviews.has(review.text)}
+                    onChange={(e) => setKeptReviews((set) => flip(set, review.text, e.target.checked))}
+                    className="mb-2 min-h-11"
+                  />
                   <Quote className="size-4 text-faint" aria-hidden="true" />
                   <blockquote className="mt-1 text-[15px] leading-relaxed text-ink">{review.text}</blockquote>
                   <p className="mt-2 flex items-center gap-2 text-sm text-muted">

@@ -16,8 +16,8 @@ import {
   type WebsiteScanStatus,
 } from "@/components/onboarding/types";
 import { defaultBrand } from "@/lib/defaults";
-import { US_STATES } from "@/lib/dto/settings";
-import { plural } from "@/lib/format";
+import { LIMITS, US_STATES } from "@/lib/dto/settings";
+import { plural, truncate } from "@/lib/format";
 import type { OnboardingStep, ProfileSuggestions } from "@/lib/types";
 import { customerEmailBlocker } from "../businesses/service";
 import { logoPath } from "../businesses/public";
@@ -106,7 +106,8 @@ export async function setupProgress(business: Business, scan?: WebsiteScanStatus
   const website = scan ?? (await websiteScanStatus(business));
   const { photos, campaigns } = await counts(business.id);
   const completed = new Set(business.onboarding.completed);
-  const pendingClaims = Boolean(business.onboarding.suggestions);
+  // A reading that found no claims leaves an empty set of suggestions; there is nothing to confirm in it.
+  const pendingClaims = claimChoices(business.onboarding.suggestions).length > 0;
   const accounts = business.social.accounts.length;
 
   const scanning = website.state === "queued" || website.state === "running" || website.state === "retrying";
@@ -217,6 +218,7 @@ export async function websiteFindings(business: Business): Promise<WebsiteFindin
     colors,
     colorsFromSite: colors.primary !== defaults.primary || colors.accent !== defaults.accent,
     reviews: business.profile.reviews.filter((review) => review.source === "website"),
+    strengths: business.profile.usps,
     claims: claimChoices(business.onboarding.suggestions),
   };
 }
@@ -269,6 +271,38 @@ export function confirmedClaims(suggestions: ProfileSuggestions, accepted: reado
     claims.badges = [...kept, ...earned.filter((b) => !have.has(b.toLowerCase()))].slice(0, MAX_BADGES);
   }
   return Object.keys(claims).length ? claims : null;
+}
+
+/**
+ * The strengths to save: the ones the contractor kept (all of them when none
+ * were shown), made to fit the profile's rules. The website reading allows
+ * longer phrases than the profile, and a phrase it stored must never make the
+ * contractor's own save fail on a field they cannot see.
+ */
+export function keptStrengths(current: readonly string[], keep: readonly string[] | null): string[] {
+  const kept = keep === null ? current : current.filter((usp) => keep.includes(usp));
+  const fitted = kept.map((usp) => truncate(usp.replace(/[<>]/g, "").replace(/\s+/g, " ").trim(), LIMITS.usp)).filter(Boolean);
+  return [...new Set(fitted)].slice(0, LIMITS.usps);
+}
+
+/**
+ * Removes the website reviews the contractor did not keep. Reviews they typed
+ * or imported elsewhere are never touched. Written under a row lock, like the
+ * claims, so a settings save at the same moment is not overwritten.
+ */
+export async function keepWebsiteReviews(businessId: string, keep: readonly string[]): Promise<void> {
+  const db = await getDb();
+  const wanted = new Set(keep);
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select({ profile: schema.businesses.profile }).from(schema.businesses).where(eq(schema.businesses.id, businessId)).for("update");
+    if (!row) return;
+    const reviews = row.profile.reviews.filter((review) => review.source !== "website" || wanted.has(review.text));
+    if (reviews.length === row.profile.reviews.length) return;
+    await tx
+      .update(schema.businesses)
+      .set({ profile: { ...row.profile, reviews }, updatedAt: new Date() })
+      .where(eq(schema.businesses.id, businessId));
+  });
 }
 
 // ───────────────────────────── photos ─────────────────────────────

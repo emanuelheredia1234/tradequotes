@@ -43,7 +43,7 @@ export default async function OverviewPage(props: PageProps<"/app">) {
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
         <PageHeader title={greeting(business.timezone, business.profile.ownerName)} description={summary || "Here is what is happening with your business."} />
-        <QuickActions quoteUrl={quoteUrl(business)} />
+        <QuickActions quoteUrl={quoteUrl(business)} primary={!showChecklist} />
       </div>
 
       {showChecklist ? (
