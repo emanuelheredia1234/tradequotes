@@ -35,7 +35,7 @@ async function createState(): Promise<DbState> {
     const needsSsl = /sslmode=(require|verify)/.test(url) || /neon\.tech|supabase\.co|amazonaws\.com/.test(url);
     const pool = new Pool({
       connectionString: url,
-      max: Number(process.env.DB_POOL_MAX ?? 8),
+      max: Math.max(2, Number(env().DB_POOL_MAX) || 8),
       // Hosted Postgres suspends after a few idle minutes and drops held connections; let them go first.
       idleTimeoutMillis: 20_000,
       connectionTimeoutMillis: 15_000,
@@ -46,7 +46,7 @@ async function createState(): Promise<DbState> {
     return { db: drizzlePg(pool, { schema }), driver: "postgres", pool, close: () => pool.end(), ready: null };
   }
 
-  if (isProduction() && process.env.ALLOW_EMBEDDED_DB !== "true") {
+  if (isProduction() && env().ALLOW_EMBEDDED_DB !== "true") {
     throw new Error(
       "DATABASE_URL is not set. Add a PostgreSQL database (on Replit: Tools → Database) so your data survives restarts.",
     );

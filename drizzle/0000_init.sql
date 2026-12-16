@@ -8,6 +8,7 @@ CREATE TABLE "assets" (
 	"id" text PRIMARY KEY NOT NULL,
 	"business_id" text NOT NULL,
 	"lead_id" text,
+	"draft_key" text,
 	"kind" text NOT NULL,
 	"visibility" text DEFAULT 'private' NOT NULL,
 	"storage_key" text NOT NULL,
@@ -256,6 +257,43 @@ CREATE TABLE "password_resets" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "post_attempts" (
+	"id" text PRIMARY KEY NOT NULL,
+	"post_id" text NOT NULL,
+	"business_id" text NOT NULL,
+	"kind" text DEFAULT 'initial' NOT NULL,
+	"media_group" text NOT NULL,
+	"external_id" text NOT NULL,
+	"idempotency_key" text NOT NULL,
+	"request_id" text,
+	"job_id" text,
+	"platforms" jsonb NOT NULL,
+	"http_status" integer,
+	"response" jsonb,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "post_targets" (
+	"post_id" text NOT NULL,
+	"platform" text NOT NULL,
+	"business_id" text NOT NULL,
+	"status" text DEFAULT 'pending' NOT NULL,
+	"media_group" text NOT NULL,
+	"link_code" text,
+	"request_id" text,
+	"job_id" text,
+	"platform_post_id" text,
+	"post_url" text,
+	"published_at" timestamp with time zone,
+	"error_code" text,
+	"error_message" text,
+	"retry_count" integer DEFAULT 0 NOT NULL,
+	"next_retry_at" timestamp with time zone,
+	"warnings" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"raw" jsonb,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "posts" (
 	"id" text PRIMARY KEY NOT NULL,
 	"business_id" text NOT NULL,
@@ -265,10 +303,15 @@ CREATE TABLE "posts" (
 	"caption" text DEFAULT '' NOT NULL,
 	"scheduled_at" timestamp with time zone,
 	"published_at" timestamp with time zone,
-	"provider_request_id" text,
-	"provider_job_id" text,
 	"results" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"failure_reason" text,
 	"error" text,
+	"revision" integer DEFAULT 1 NOT NULL,
+	"handoff_at" timestamp with time zone,
+	"handoff_state" text DEFAULT 'none' NOT NULL,
+	"finished_at" timestamp with time zone,
+	"canceled_at" timestamp with time zone,
+	"reconcile_count" integer DEFAULT 0 NOT NULL,
 	"simulated" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -338,12 +381,15 @@ ALTER TABLE "estimates" ADD CONSTRAINT "estimates_lead_id_leads_id_fk" FOREIGN K
 ALTER TABLE "leads" ADD CONSTRAINT "leads_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "links" ADD CONSTRAINT "links_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "password_resets" ADD CONSTRAINT "password_resets_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_attempts" ADD CONSTRAINT "post_attempts_post_id_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "post_targets" ADD CONSTRAINT "post_targets_post_id_posts_id_fk" FOREIGN KEY ("post_id") REFERENCES "public"."posts"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "posts" ADD CONSTRAINT "posts_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "posts" ADD CONSTRAINT "posts_creative_id_creatives_id_fk" FOREIGN KEY ("creative_id") REFERENCES "public"."creatives"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "services" ADD CONSTRAINT "services_business_id_businesses_id_fk" FOREIGN KEY ("business_id") REFERENCES "public"."businesses"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "assets_business_kind_idx" ON "assets" USING btree ("business_id","kind");--> statement-breakpoint
 CREATE INDEX "assets_lead_idx" ON "assets" USING btree ("lead_id");--> statement-breakpoint
+CREATE INDEX "assets_draft_idx" ON "assets" USING btree ("draft_key");--> statement-breakpoint
 CREATE INDEX "bookings_business_start_idx" ON "bookings" USING btree ("business_id","starts_at");--> statement-breakpoint
 CREATE INDEX "bookings_lead_idx" ON "bookings" USING btree ("lead_id");--> statement-breakpoint
 CREATE INDEX "businesses_owner_idx" ON "businesses" USING btree ("owner_user_id");--> statement-breakpoint
@@ -364,9 +410,16 @@ CREATE INDEX "leads_business_status_idx" ON "leads" USING btree ("business_id","
 CREATE INDEX "leads_email_idx" ON "leads" USING btree ("business_id","email");--> statement-breakpoint
 CREATE INDEX "links_business_idx" ON "links" USING btree ("business_id");--> statement-breakpoint
 CREATE INDEX "links_post_idx" ON "links" USING btree ("post_id");--> statement-breakpoint
+CREATE INDEX "post_attempts_post_idx" ON "post_attempts" USING btree ("post_id");--> statement-breakpoint
+CREATE INDEX "post_attempts_external_idx" ON "post_attempts" USING btree ("external_id");--> statement-breakpoint
+CREATE INDEX "post_attempts_request_idx" ON "post_attempts" USING btree ("request_id");--> statement-breakpoint
+CREATE INDEX "post_attempts_job_idx" ON "post_attempts" USING btree ("job_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "post_targets_pk" ON "post_targets" USING btree ("post_id","platform");--> statement-breakpoint
+CREATE INDEX "post_targets_request_idx" ON "post_targets" USING btree ("request_id");--> statement-breakpoint
+CREATE INDEX "post_targets_job_idx" ON "post_targets" USING btree ("job_id");--> statement-breakpoint
+CREATE INDEX "post_targets_business_idx" ON "post_targets" USING btree ("business_id","platform","published_at");--> statement-breakpoint
 CREATE INDEX "posts_business_idx" ON "posts" USING btree ("business_id","created_at");--> statement-breakpoint
 CREATE INDEX "posts_status_idx" ON "posts" USING btree ("status","scheduled_at");--> statement-breakpoint
-CREATE INDEX "posts_request_idx" ON "posts" USING btree ("provider_request_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "services_business_key_idx" ON "services" USING btree ("business_id","key");--> statement-breakpoint
 CREATE INDEX "sessions_user_idx" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "webhook_events_external_idx" ON "webhook_events" USING btree ("provider","external_id");

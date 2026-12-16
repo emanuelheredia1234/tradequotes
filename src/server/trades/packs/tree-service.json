@@ -1,0 +1,680 @@
+{
+  "id": "tree-service",
+  "name": "Tree Service",
+  "customerNoun": "tree service company",
+  "aliases": [
+    "tree service",
+    "tree removal",
+    "tree trimming",
+    "tree pruning",
+    "tree cutting",
+    "stump grinding",
+    "stump removal",
+    "arborist",
+    "certified arborist",
+    "tree care",
+    "emergency tree service",
+    "storm damage cleanup",
+    "tree surgeon",
+    "land clearing",
+    "lot clearing",
+    "brush removal",
+    "hedge trimming",
+    "crown reduction"
+  ],
+  "services": [
+    {
+      "key": "tree-removal",
+      "name": "Tree Removal",
+      "description": "Safely take down a tree and haul away the wood and debris.",
+      "unit": "each",
+      "unitLabel": "per tree",
+      "priceLow": 500,
+      "priceHigh": 1100,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "2-8 hours per tree",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tree_count",
+          "label": "How many trees need to come down?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 20
+        },
+        {
+          "key": "tree_height",
+          "label": "How tall is the tree? (the tallest, if more than one)",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small - under 30 ft (up to a 2-story house)",
+              "multiply": 0.5
+            },
+            {
+              "value": "medium",
+              "label": "Medium - 30-60 ft (taller than a 2-story house)"
+            },
+            {
+              "value": "large",
+              "label": "Large - 60-80 ft",
+              "multiply": 1.7
+            },
+            {
+              "value": "very-large",
+              "label": "Very large - over 80 ft",
+              "multiply": 2.5
+            }
+          ],
+          "required": true,
+          "help": "A 2-story house is about 25 ft tall. A best guess is fine."
+        },
+        {
+          "key": "location",
+          "label": "What is around the tree?",
+          "type": "select",
+          "options": [
+            {
+              "value": "open-yard",
+              "label": "Open yard with easy access"
+            },
+            {
+              "value": "near-structures",
+              "label": "Close to a house, fence or shed",
+              "multiply": 1.3
+            },
+            {
+              "value": "over-roof-or-lines",
+              "label": "Hanging over a roof or near power lines",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stump",
+          "label": "What about the stump?",
+          "type": "select",
+          "options": [
+            {
+              "value": "leave-stump",
+              "label": "Leave the stump"
+            },
+            {
+              "value": "grind-stump",
+              "label": "Grind the stump too",
+              "addLow": 120,
+              "addHigh": 350
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "tree-trimming",
+      "name": "Tree Trimming & Pruning",
+      "description": "Remove dead, overgrown or hazardous branches and shape the tree for health and clearance.",
+      "unit": "each",
+      "unitLabel": "per tree",
+      "priceLow": 300,
+      "priceHigh": 650,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-4 hours per tree",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tree_count",
+          "label": "How many trees need trimming?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 30
+        },
+        {
+          "key": "tree_height",
+          "label": "How tall is the tree? (the tallest, if more than one)",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small - under 30 ft (up to a 2-story house)",
+              "multiply": 0.5
+            },
+            {
+              "value": "medium",
+              "label": "Medium - 30-60 ft (taller than a 2-story house)"
+            },
+            {
+              "value": "large",
+              "label": "Large - 60-80 ft",
+              "multiply": 1.6
+            },
+            {
+              "value": "very-large",
+              "label": "Very large - over 80 ft",
+              "multiply": 2.3
+            }
+          ],
+          "required": true,
+          "help": "A 2-story house is about 25 ft tall. A best guess is fine."
+        },
+        {
+          "key": "trim_type",
+          "label": "What does the tree need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light-shaping",
+              "label": "Light shaping or raising low branches",
+              "multiply": 0.8
+            },
+            {
+              "value": "thinning-deadwood",
+              "label": "Thinning and removing dead branches"
+            },
+            {
+              "value": "heavy-cutback",
+              "label": "Heavy cut-back or branches over a roof",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "stump-grinding",
+      "name": "Stump Grinding",
+      "description": "Grind stumps below ground level so you can mow, plant or build over the spot.",
+      "unit": "each",
+      "unitLabel": "per stump",
+      "priceLow": 100,
+      "priceHigh": 250,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "30-90 minutes per stump",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "stump_count",
+          "label": "How many stumps?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 20
+        },
+        {
+          "key": "stump_size",
+          "label": "How wide is the largest stump?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 12 in across)",
+              "multiply": 0.7
+            },
+            {
+              "value": "medium",
+              "label": "Medium (12-24 in across)"
+            },
+            {
+              "value": "large",
+              "label": "Large (24-36 in across)",
+              "multiply": 1.6
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (over 36 in across)",
+              "multiply": 2.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "haul_chips",
+          "label": "Should we haul away the wood chips and fill the hole?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 50,
+            "addHigh": 150
+          }
+        }
+      ]
+    },
+    {
+      "key": "emergency-storm-damage",
+      "name": "Emergency Storm Damage & Fallen Tree Removal",
+      "description": "Remove fallen, split or dangerous trees and limbs after a storm.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 450,
+      "priceHigh": 1100,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "2-8 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "what_happened",
+          "label": "What happened?",
+          "type": "select",
+          "options": [
+            {
+              "value": "large-limb-down",
+              "label": "A large limb came down",
+              "multiply": 0.6
+            },
+            {
+              "value": "tree-down",
+              "label": "A whole tree came down"
+            },
+            {
+              "value": "leaning-or-split",
+              "label": "A tree is leaning, split or about to fall",
+              "multiply": 1.3
+            }
+          ],
+          "required": true,
+          "help": "If a tree is touching power lines, stay clear and call your utility company first."
+        },
+        {
+          "key": "where",
+          "label": "Where is it now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "in-yard",
+              "label": "In the yard, not on anything"
+            },
+            {
+              "value": "on-fence-or-driveway",
+              "label": "On a fence, shed or driveway",
+              "multiply": 1.4
+            },
+            {
+              "value": "on-house-or-car",
+              "label": "On the house, garage or a vehicle",
+              "multiply": 2.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "tree_size",
+          "label": "How big is the tree?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small - under 30 ft",
+              "multiply": 0.6
+            },
+            {
+              "value": "medium",
+              "label": "Medium - 30-60 ft"
+            },
+            {
+              "value": "large",
+              "label": "Large - over 60 ft",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "hedge-shrub-trimming",
+      "name": "Hedge & Shrub Trimming",
+      "description": "Shape and cut back hedges, shrubs and bushes, with clippings hauled away.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-5 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "amount",
+          "label": "How much needs trimming?",
+          "type": "select",
+          "options": [
+            {
+              "value": "few",
+              "label": "A few shrubs or a short hedge (under 30 ft)"
+            },
+            {
+              "value": "several",
+              "label": "Several shrubs or a medium hedge (30-80 ft)",
+              "multiply": 1.8
+            },
+            {
+              "value": "many",
+              "label": "Lots of shrubs or a long hedge (over 80 ft)",
+              "multiply": 3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "height",
+          "label": "How tall are they?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-6-ft",
+              "label": "Under 6 ft"
+            },
+            {
+              "value": "6-to-10-ft",
+              "label": "6-10 ft",
+              "multiply": 1.3
+            },
+            {
+              "value": "over-10-ft",
+              "label": "Over 10 ft",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "condition",
+          "label": "When were they last trimmed?",
+          "type": "select",
+          "options": [
+            {
+              "value": "maintained",
+              "label": "Within the last year"
+            },
+            {
+              "value": "overgrown",
+              "label": "Longer ago - they are overgrown",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "tree-health-assessment",
+      "name": "Tree Health Assessment",
+      "description": "An on-site check of tree health, risk and care options, with a written report if you need one.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 100,
+      "priceHigh": 250,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "30-90 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tree_count",
+          "label": "How many trees should we look at?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-to-two",
+              "label": "1-2 trees"
+            },
+            {
+              "value": "three-to-five",
+              "label": "3-5 trees",
+              "multiply": 1.4
+            },
+            {
+              "value": "six-or-more",
+              "label": "6 or more trees",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "written_report",
+          "label": "Do you need a written report (permit, HOA or insurance)?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 350
+          }
+        },
+        {
+          "key": "concern",
+          "label": "What are you seeing? (dead branches, leaning, fungus, etc.)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "brush-lot-clearing",
+      "name": "Brush & Lot Clearing",
+      "description": "Clear brush, saplings and small trees to open up an overgrown yard or lot.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 500,
+      "priceHigh": 1200,
+      "minCharge": 400,
+      "defaultQty": 1,
+      "durationHint": "1-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "How much land needs clearing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "part-of-yard",
+              "label": "Part of a yard (under 1/4 acre)"
+            },
+            {
+              "value": "quarter-to-half-acre",
+              "label": "About 1/4 to 1/2 acre",
+              "multiply": 2.2
+            },
+            {
+              "value": "half-to-one-acre",
+              "label": "About 1/2 to 1 acre",
+              "multiply": 4
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "density",
+          "label": "What is growing there?",
+          "type": "select",
+          "options": [
+            {
+              "value": "brush",
+              "label": "Brush, vines and weeds",
+              "multiply": 0.7
+            },
+            {
+              "value": "brush-and-small-trees",
+              "label": "Brush and small trees"
+            },
+            {
+              "value": "heavily-wooded",
+              "label": "Heavily wooded",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "haul_away",
+          "label": "Should we haul away all the debris?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 600
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Tree Service Estimate Online",
+      "subhead": "Tell us about your trees and see a price range for the work.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Tree Work",
+      "subhead": "Real removals and trims from yards like yours. Take a look.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Dead Limb Over Your Roof?",
+      "subhead": "Weak branches tend to come down in the next big storm.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Storm Season Is Coming",
+      "subhead": "Trim weak and overhanging branches before the wind picks up.",
+      "cta": "Plan My Tree Work"
+    },
+    {
+      "kind": "education",
+      "headline": "Trim It or Take It Down?",
+      "subhead": "Not every problem tree needs removal. See what yours may need.",
+      "cta": "Check My Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Overgrown Yard, Opened Up",
+      "subhead": "See how the right trimming brings back light and curb appeal.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Local Tree Service Near You",
+      "subhead": "A nearby crew for removals, trimming and stump grinding.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "That Tree Making You Nervous?",
+      "subhead": "Leaning trunks and dead limbs are worth a professional look.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Dormant season is a good time to prune most trees"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring storms ahead - check for weak and dead limbs"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Storm season: trim branches hanging over your roof"
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Fall cleanup: remove dead trees before winter weather"
+    },
+    {
+      "months": [
+        10,
+        11
+      ],
+      "hook": "Leaves are down - problem branches are easier to spot"
+    }
+  ],
+  "hashtags": [
+    "#TreeService",
+    "#TreeRemoval",
+    "#TreeTrimming",
+    "#StumpGrinding",
+    "#TreeCare",
+    "#Arborist",
+    "#TreePruning",
+    "#StormCleanup",
+    "#TreeWork",
+    "#TreeServiceNearMe",
+    "#YardCleanup",
+    "#LocalBusiness",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "Photos of Real Projects"
+  ],
+  "emergencyKeywords": [
+    "tree on house",
+    "tree fell on house",
+    "tree on roof",
+    "tree on power line",
+    "downed power line",
+    "tree on car",
+    "tree blocking driveway",
+    "tree about to fall",
+    "hanging limb",
+    "split trunk",
+    "uprooted tree",
+    "storm damage"
+  ],
+  "faq": [
+    {
+      "q": "How do I know if a tree needs to be removed?",
+      "a": "Warning signs include large dead branches, a leaning or cracked trunk, fungus at the base and roots lifting out of the ground. An on-site look is the reliable way to tell whether trimming is enough."
+    },
+    {
+      "q": "Is stump grinding included with tree removal?",
+      "a": "Usually it is a separate line item. If you want the stump ground, choose that option in your request so it is included in your quote."
+    },
+    {
+      "q": "Do I need a permit to remove a tree?",
+      "a": "It depends on where you live. Some cities and HOAs require approval for certain sizes or species, so check your local rules before work is scheduled."
+    },
+    {
+      "q": "What happens to the wood and debris?",
+      "a": "Cleanup and haul-away are normally part of the job. If you would like to keep firewood or wood chips, tell us before work starts."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. Tree work depends heavily on height, access and nearby hazards, so the final quote is confirmed after we see the tree."
+    }
+  ]
+}

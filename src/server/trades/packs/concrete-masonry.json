@@ -1,0 +1,806 @@
+{
+  "id": "concrete-masonry",
+  "name": "Concrete & Masonry",
+  "customerNoun": "concrete contractor",
+  "aliases": [
+    "concrete",
+    "concrete contractor",
+    "masonry",
+    "mason",
+    "concrete driveway",
+    "concrete patio",
+    "stamped concrete",
+    "concrete repair",
+    "retaining wall",
+    "brick repair",
+    "tuckpointing",
+    "chimney repair",
+    "sidewalk",
+    "concrete slab",
+    "flatwork",
+    "stonework",
+    "brickwork",
+    "block wall",
+    "concrete steps"
+  ],
+  "services": [
+    {
+      "key": "concrete-driveway",
+      "name": "Concrete Driveway",
+      "description": "Form, pour and finish a new concrete driveway on a compacted base.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 8,
+      "priceHigh": 14,
+      "minCharge": 2500,
+      "defaultQty": 600,
+      "durationHint": "2-4 days plus curing",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "driveway_size",
+          "label": "How big is the driveway?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "One car wide, short (about 300 sq ft)",
+              "qty": 300
+            },
+            {
+              "value": "double",
+              "label": "Two cars wide (about 600 sq ft)",
+              "qty": 600
+            },
+            {
+              "value": "long",
+              "label": "Long or extra wide (about 900 sq ft)",
+              "qty": 900
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 1,400 sq ft)",
+              "qty": 1400
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "finish",
+          "label": "What finish do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "broom",
+              "label": "Standard broom finish"
+            },
+            {
+              "value": "colored",
+              "label": "Colored or stained",
+              "multiply": 1.25
+            },
+            {
+              "value": "exposed-aggregate",
+              "label": "Exposed aggregate",
+              "multiply": 1.25
+            },
+            {
+              "value": "stamped",
+              "label": "Stamped (patterned)",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "existing_surface",
+          "label": "What is there now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "nothing",
+              "label": "Grass, dirt or gravel"
+            },
+            {
+              "value": "old-concrete",
+              "label": "Old concrete or asphalt to remove",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "concrete-patio",
+      "name": "Concrete Patio",
+      "description": "Form, pour and finish a new concrete patio in the size and finish you choose.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 8,
+      "priceHigh": 14,
+      "minCharge": 1200,
+      "defaultQty": 200,
+      "durationHint": "2-3 days plus curing",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "patio_size",
+          "label": "How big is the patio?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.2
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 16 x 20 ft)",
+              "qty": 320
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 20 x 25 ft)",
+              "qty": 500
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "finish",
+          "label": "What finish do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "broom",
+              "label": "Standard broom finish"
+            },
+            {
+              "value": "colored",
+              "label": "Colored or stained",
+              "multiply": 1.25
+            },
+            {
+              "value": "exposed-aggregate",
+              "label": "Exposed aggregate",
+              "multiply": 1.25
+            },
+            {
+              "value": "stamped",
+              "label": "Stamped (patterned)",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "existing_surface",
+          "label": "What is there now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "nothing",
+              "label": "Grass, dirt or gravel"
+            },
+            {
+              "value": "old-concrete",
+              "label": "Old concrete or asphalt to remove",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "concrete-repair",
+      "name": "Concrete Repair & Resurfacing",
+      "description": "Seal cracks, patch damaged spots, lift sunken slabs or resurface worn concrete.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 400,
+      "priceHigh": 900,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "2 hours to 2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_type",
+          "label": "What is the problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "cracks",
+              "label": "Cracks or small chipped spots"
+            },
+            {
+              "value": "sunken",
+              "label": "A sunken or uneven slab",
+              "multiply": 1.7
+            },
+            {
+              "value": "worn-surface",
+              "label": "Worn, flaking or pitted surface",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_area",
+          "label": "How much concrete is affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-two-spots",
+              "label": "One or two spots"
+            },
+            {
+              "value": "section",
+              "label": "A section (a walkway or part of a slab)",
+              "multiply": 1.5
+            },
+            {
+              "value": "whole",
+              "label": "A whole driveway or patio",
+              "multiply": 2.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "location",
+          "label": "Where is it? (driveway, garage floor, steps, patio)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "concrete-walkway-steps",
+      "name": "Concrete Walkway & Steps",
+      "description": "Pour a new sidewalk or front walk, with concrete steps if you need them.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 10,
+      "priceHigh": 18,
+      "minCharge": 800,
+      "defaultQty": 120,
+      "durationHint": "1-3 days plus curing",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "walkway_length",
+          "label": "How long is the walkway?",
+          "type": "select",
+          "options": [
+            {
+              "value": "short",
+              "label": "Short (about 15 ft)",
+              "qty": 60,
+              "multiply": 1.3
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 30 ft)",
+              "qty": 120
+            },
+            {
+              "value": "long",
+              "label": "Long (about 60 ft)",
+              "qty": 240
+            }
+          ],
+          "required": true,
+          "help": "We assume a walkway about 4 feet wide."
+        },
+        {
+          "key": "existing_surface",
+          "label": "What is there now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "nothing",
+              "label": "Grass, dirt or gravel"
+            },
+            {
+              "value": "old-concrete",
+              "label": "Old concrete or asphalt to remove",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "steps",
+          "label": "How many steps do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "none",
+              "label": "None"
+            },
+            {
+              "value": "one-three",
+              "label": "1-3 steps",
+              "addLow": 600,
+              "addHigh": 1500
+            },
+            {
+              "value": "four-plus",
+              "label": "4 or more steps",
+              "addLow": 1500,
+              "addHigh": 3500
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "concrete-slab",
+      "name": "Concrete Slab or Pad",
+      "description": "Pour a slab for a shed, hot tub, garage, carport or equipment pad.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 7,
+      "priceHigh": 12,
+      "minCharge": 1000,
+      "defaultQty": 200,
+      "durationHint": "1-3 days plus curing",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "slab_size",
+          "label": "How big is the slab?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small pad (about 10 x 10 ft)",
+              "qty": 100,
+              "multiply": 1.4
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 20 x 22 ft)",
+              "qty": 440
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 24 x 30 ft)",
+              "qty": 720
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "slab_use",
+          "label": "What will sit on it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Shed, patio furniture or walkway"
+            },
+            {
+              "value": "heavy",
+              "label": "Vehicles, hot tub or heavy equipment",
+              "multiply": 1.2
+            }
+          ],
+          "required": true,
+          "help": "Heavier loads need a thicker, reinforced slab."
+        },
+        {
+          "key": "existing_surface",
+          "label": "What is there now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "nothing",
+              "label": "Grass, dirt or gravel"
+            },
+            {
+              "value": "old-concrete",
+              "label": "Old concrete or asphalt to remove",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "retaining-wall",
+      "name": "Retaining Wall",
+      "description": "Build a block, stone or concrete wall to hold back soil and level out a slope.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 75,
+      "priceHigh": 150,
+      "minCharge": 1500,
+      "defaultQty": 30,
+      "durationHint": "2-6 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "wall_length",
+          "label": "About how long is the wall?",
+          "type": "number",
+          "unit": "ft",
+          "min": 5,
+          "max": 500,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk it off: one big step is about 3 feet."
+        },
+        {
+          "key": "wall_height",
+          "label": "How tall is the wall?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-2",
+              "label": "Under 2 ft",
+              "multiply": 0.7
+            },
+            {
+              "value": "2-to-3",
+              "label": "2-3 ft"
+            },
+            {
+              "value": "3-to-4",
+              "label": "3-4 ft",
+              "multiply": 1.4
+            },
+            {
+              "value": "over-4",
+              "label": "Over 4 ft",
+              "multiply": 2
+            }
+          ],
+          "required": true,
+          "help": "Walls over 4 ft often need an engineer and a permit."
+        },
+        {
+          "key": "wall_material",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "block",
+              "label": "Interlocking concrete block"
+            },
+            {
+              "value": "poured",
+              "label": "Poured concrete",
+              "multiply": 1.3
+            },
+            {
+              "value": "natural-stone",
+              "label": "Natural stone",
+              "multiply": 1.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "replace_existing",
+          "label": "Is there an old wall to tear out first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "key": "brick-repair-tuckpointing",
+      "name": "Brick Repair & Tuckpointing",
+      "description": "Grind out and replace crumbling mortar joints and swap cracked or loose bricks.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 12,
+      "priceHigh": 25,
+      "minCharge": 400,
+      "defaultQty": 60,
+      "durationHint": "1-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_area",
+          "label": "How much brick needs work?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "A small area (about 3 x 6 ft)",
+              "qty": 20,
+              "multiply": 1.5
+            },
+            {
+              "value": "section",
+              "label": "A section of a wall (about 6 x 10 ft)",
+              "qty": 60
+            },
+            {
+              "value": "whole-wall",
+              "label": "A whole wall (about 10 x 20 ft)",
+              "qty": 200
+            },
+            {
+              "value": "most-of-house",
+              "label": "Most of the house",
+              "qty": 600
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "brick_damage",
+          "label": "What needs fixing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "mortar",
+              "label": "Crumbling or missing mortar only"
+            },
+            {
+              "value": "mortar-and-bricks",
+              "label": "Mortar plus cracked or loose bricks",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "work_height",
+          "label": "How high up is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ground",
+              "label": "Reachable from the ground"
+            },
+            {
+              "value": "second-story",
+              "label": "Second story or higher",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "chimney-repair",
+      "name": "Chimney Repair",
+      "description": "Repair the chimney crown, repoint the brick, replace the cap or rebuild the top of the stack.",
+      "unit": "job",
+      "unitLabel": "per chimney",
+      "priceLow": 400,
+      "priceHigh": 1000,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "3 hours to 3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "chimney_work",
+          "label": "What does the chimney need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "cap",
+              "label": "A new chimney cap",
+              "multiply": 0.5
+            },
+            {
+              "value": "crown",
+              "label": "Crown repair or sealing"
+            },
+            {
+              "value": "repoint",
+              "label": "Repointing crumbling mortar",
+              "multiply": 1.5
+            },
+            {
+              "value": "rebuild-top",
+              "label": "Rebuilding the part above the roof",
+              "multiply": 3.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - please inspect",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_height",
+          "label": "How tall is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story"
+            },
+            {
+              "value": "two-plus",
+              "label": "Two or more stories, or a steep roof",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Concrete Estimate",
+      "subhead": "Tell us the size and finish. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Concrete Work",
+      "subhead": "Real photos from real projects. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Cracks Getting Wider?",
+      "subhead": "Water and freeze-thaw cycles make cracks grow. Request a quote.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Pouring Season Is Here",
+      "subhead": "Warmer weather is prime time for new driveways and patios.",
+      "cta": "Plan My Project"
+    },
+    {
+      "kind": "education",
+      "headline": "Repair, Resurface or Replace?",
+      "subhead": "The right fix depends on the damage. Ask us to take a look.",
+      "cta": "Ask a Pro"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Cracked Driveway, Meet Fresh Pour",
+      "subhead": "See the difference new concrete makes at a real home.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Concrete & Masonry Crew",
+      "subhead": "A local crew for driveways, patios, walls and brick repair.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Tripping on That Uneven Walkway?",
+      "subhead": "Sunken or cracked slabs can often be lifted or replaced.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring is here. Line up your driveway or patio pour early."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Patio season: plan a new outdoor space for summer evenings."
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Seal cracks and fix mortar before freeze-thaw season."
+    },
+    {
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ],
+      "hook": "Plan now, pour in spring. Get your project on the calendar."
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Have your chimney brickwork checked before burning season."
+    }
+  ],
+  "hashtags": [
+    "#Concrete",
+    "#ConcreteContractor",
+    "#ConcreteDriveway",
+    "#ConcretePatio",
+    "#StampedConcrete",
+    "#Masonry",
+    "#Brickwork",
+    "#RetainingWall",
+    "#ConcreteNearMe",
+    "#LocalContractor",
+    "#CurbAppeal",
+    "#OutdoorLiving",
+    "#HomeImprovement",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "wall collapsing",
+    "retaining wall failing",
+    "retaining wall collapsed",
+    "chimney leaning",
+    "bricks falling",
+    "falling bricks",
+    "foundation shifting",
+    "sinkhole"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after measuring and checking the ground, slope and access."
+    },
+    {
+      "q": "How long before I can use new concrete?",
+      "a": "You can usually walk on it after a day or two. Wait about a week before driving a car on it and about a month before heavy vehicles, depending on weather."
+    },
+    {
+      "q": "Will my concrete crack?",
+      "a": "All concrete can develop small cracks as it cures and ages. Good base prep, reinforcement and control joints help manage where and how much it cracks."
+    },
+    {
+      "q": "Can you pour concrete in cold or rainy weather?",
+      "a": "It depends on the forecast. We watch the weather closely and reschedule a pour if conditions would hurt the finished result."
+    },
+    {
+      "q": "Do I need a permit?",
+      "a": "Driveway aprons, taller retaining walls and some patios or slabs need a permit in many areas. We will tell you what applies to your project."
+    }
+  ]
+}

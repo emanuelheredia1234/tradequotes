@@ -1,0 +1,750 @@
+{
+  "id": "landscaping-lawn-care",
+  "name": "Landscaping & Lawn Care",
+  "customerNoun": "landscaper",
+  "aliases": [
+    "landscaping",
+    "landscaper",
+    "lawn care",
+    "lawn service",
+    "lawn mowing",
+    "lawn maintenance",
+    "yard cleanup",
+    "mulching",
+    "sod installation",
+    "landscape design",
+    "hardscaping",
+    "paver patio",
+    "fertilization",
+    "weed control",
+    "aeration",
+    "overseeding",
+    "yard work",
+    "garden beds",
+    "landscape contractor"
+  ],
+  "services": [
+    {
+      "key": "lawn-mowing",
+      "name": "Lawn Mowing",
+      "description": "Mow, trim around edges and obstacles, and blow clippings off walks and driveways.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 45,
+      "priceHigh": 75,
+      "minCharge": 40,
+      "defaultQty": 1,
+      "durationHint": "30-90 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "lawn_size",
+          "label": "About how big is your lawn?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (townhome or under 5,000 sq ft)",
+              "multiply": 0.85
+            },
+            {
+              "value": "average",
+              "label": "Average (up to 1/4 acre lot)"
+            },
+            {
+              "value": "large",
+              "label": "Large (1/4 to 1/2 acre lot)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (1/2 to 1 acre lot)",
+              "multiply": 2.3
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "mow_frequency",
+          "label": "How often do you want it mowed?",
+          "type": "select",
+          "options": [
+            {
+              "value": "weekly",
+              "label": "Every week"
+            },
+            {
+              "value": "biweekly",
+              "label": "Every two weeks",
+              "multiply": 1.15
+            },
+            {
+              "value": "one-time",
+              "label": "Just once",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "overgrown",
+          "label": "Is the grass taller than about 8 inches right now?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          },
+          "help": "Tall grass takes extra passes on the first visit."
+        }
+      ]
+    },
+    {
+      "key": "yard-cleanup",
+      "name": "Seasonal Yard Cleanup",
+      "description": "Clear leaves, sticks and dead growth, cut back plants and tidy up beds for the new season.",
+      "unit": "job",
+      "unitLabel": "per cleanup",
+      "priceLow": 220,
+      "priceHigh": 470,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "lawn_size",
+          "label": "About how big is your lawn?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (townhome or under 5,000 sq ft)",
+              "multiply": 0.8
+            },
+            {
+              "value": "average",
+              "label": "Average (up to 1/4 acre lot)"
+            },
+            {
+              "value": "large",
+              "label": "Large (1/4 to 1/2 acre lot)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (1/2 to 1 acre lot)",
+              "multiply": 2.2
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "debris_level",
+          "label": "How much is there to clean up?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Light (a quick tidy)",
+              "multiply": 0.8
+            },
+            {
+              "value": "moderate",
+              "label": "Moderate (a normal season of leaves)"
+            },
+            {
+              "value": "heavy",
+              "label": "Heavy (overgrown or not done in a while)",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "haul_away",
+          "label": "Should we haul the debris away?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 50,
+            "addHigh": 150
+          }
+        }
+      ]
+    },
+    {
+      "key": "mulch-installation",
+      "name": "Mulch & Bed Refresh",
+      "description": "Deliver and spread fresh mulch or rock in your planting beds for a clean, finished look.",
+      "unit": "cubic_yard",
+      "unitLabel": "per cubic yard",
+      "priceLow": 80,
+      "priceHigh": 130,
+      "minCharge": 250,
+      "defaultQty": 5,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bed_amount",
+          "label": "How much bed area needs covering?",
+          "type": "select",
+          "options": [
+            {
+              "value": "few-small",
+              "label": "A few small beds (about 2 yards)",
+              "qty": 2,
+              "multiply": 1.3
+            },
+            {
+              "value": "average",
+              "label": "Front and back beds (about 5 yards)",
+              "qty": 5
+            },
+            {
+              "value": "many",
+              "label": "Many or large beds (about 10 yards)",
+              "qty": 10
+            },
+            {
+              "value": "extensive",
+              "label": "Extensive beds (about 16 yards)",
+              "qty": 16
+            }
+          ],
+          "required": true,
+          "help": "One cubic yard covers about 100 sq ft, 3 inches deep."
+        },
+        {
+          "key": "mulch_type",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "hardwood",
+              "label": "Natural hardwood or bark mulch"
+            },
+            {
+              "value": "dyed-or-cedar",
+              "label": "Dyed or cedar mulch",
+              "multiply": 1.15
+            },
+            {
+              "value": "rock",
+              "label": "Decorative rock or gravel",
+              "multiply": 1.9
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "weed_and_edge",
+          "label": "Should we weed and edge the beds first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "fertilization-weed-control",
+      "name": "Fertilization & Weed Control",
+      "description": "Feed your lawn and treat weeds with applications timed to the season.",
+      "unit": "visit",
+      "unitLabel": "per application",
+      "priceLow": 60,
+      "priceHigh": 110,
+      "minCharge": 50,
+      "defaultQty": 1,
+      "durationHint": "20-45 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "lawn_size",
+          "label": "About how big is your lawn?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (townhome or under 5,000 sq ft)",
+              "multiply": 0.8
+            },
+            {
+              "value": "average",
+              "label": "Average (up to 1/4 acre lot)"
+            },
+            {
+              "value": "large",
+              "label": "Large (1/4 to 1/2 acre lot)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (1/2 to 1 acre lot)",
+              "multiply": 2.3
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "treatment_plan",
+          "label": "What are you looking for?",
+          "type": "select",
+          "options": [
+            {
+              "value": "season-program",
+              "label": "A season-long program (price per visit)"
+            },
+            {
+              "value": "one-time",
+              "label": "A single application",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "lawn_issues",
+          "label": "Any problem areas? (weeds, bare spots, brown patches)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "aeration-overseeding",
+      "name": "Aeration & Overseeding",
+      "description": "Core aerate compacted soil and spread fresh seed to thicken up a thin lawn.",
+      "unit": "job",
+      "unitLabel": "per lawn",
+      "priceLow": 110,
+      "priceHigh": 200,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "lawn_size",
+          "label": "About how big is your lawn?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (townhome or under 5,000 sq ft)",
+              "multiply": 0.8
+            },
+            {
+              "value": "average",
+              "label": "Average (up to 1/4 acre lot)"
+            },
+            {
+              "value": "large",
+              "label": "Large (1/4 to 1/2 acre lot)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (1/2 to 1 acre lot)",
+              "multiply": 2.2
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "aeration_scope",
+          "label": "What do you want done?",
+          "type": "select",
+          "options": [
+            {
+              "value": "aeration",
+              "label": "Aeration only"
+            },
+            {
+              "value": "aeration-and-seed",
+              "label": "Aeration and overseeding",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "sod-installation",
+      "name": "Sod Installation",
+      "description": "Prepare the soil and lay fresh sod for an instant new lawn.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 2,
+      "priceHigh": 3,
+      "minCharge": 700,
+      "defaultQty": 1000,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "sod_area",
+          "label": "How much area needs new sod?",
+          "type": "select",
+          "options": [
+            {
+              "value": "patch",
+              "label": "A patch (up to 500 sq ft)",
+              "qty": 400
+            },
+            {
+              "value": "small-yard",
+              "label": "Small yard (about 1,000 sq ft)",
+              "qty": 1000
+            },
+            {
+              "value": "medium-yard",
+              "label": "Medium yard (about 2,500 sq ft)",
+              "qty": 2500
+            },
+            {
+              "value": "large-yard",
+              "label": "Large yard (about 5,000 sq ft)",
+              "qty": 5000,
+              "multiply": 0.85
+            },
+            {
+              "value": "very-large",
+              "label": "Very large yard (about 8,000 sq ft)",
+              "qty": 8000,
+              "multiply": 0.75
+            }
+          ],
+          "required": true,
+          "help": "A two-car driveway is roughly 600 sq ft, for comparison."
+        },
+        {
+          "key": "ground_now",
+          "label": "What is on the ground now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bare-soil",
+              "label": "Bare soil, ready to go",
+              "multiply": 0.8
+            },
+            {
+              "value": "old-lawn",
+              "label": "Old grass or weeds to remove"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "has_irrigation",
+          "label": "Do you have a working sprinkler system?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "landscape-installation",
+      "name": "Landscape Design & Planting",
+      "description": "Design and install new planting beds with shrubs, trees, perennials and edging.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 2500,
+      "priceHigh": 6000,
+      "minCharge": 900,
+      "defaultQty": 1,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "project_scope",
+          "label": "How big is the project?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single-bed",
+              "label": "One bed or a foundation refresh",
+              "multiply": 0.5
+            },
+            {
+              "value": "front-yard",
+              "label": "The front yard"
+            },
+            {
+              "value": "front-and-back",
+              "label": "Front and back yards",
+              "multiply": 2
+            },
+            {
+              "value": "full-property",
+              "label": "Full property with a design plan",
+              "multiply": 3.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "plant_size",
+          "label": "What size plants do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "starter",
+              "label": "Smaller starter plants",
+              "multiply": 0.8
+            },
+            {
+              "value": "standard",
+              "label": "Standard nursery sizes"
+            },
+            {
+              "value": "mature",
+              "label": "Larger, more mature plants",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "lighting_or_irrigation",
+          "label": "Add landscape lighting or drip irrigation?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 1500,
+            "addHigh": 4000
+          }
+        },
+        {
+          "key": "vision",
+          "label": "Describe the look you want",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "paver-patio-walkway",
+      "name": "Paver Patio or Walkway",
+      "description": "Excavate, build a compacted base and lay pavers or stone for a patio, walkway or sitting area.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 16,
+      "priceHigh": 28,
+      "minCharge": 1200,
+      "defaultQty": 290,
+      "durationHint": "3-6 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "patio_size",
+          "label": "About how big?",
+          "type": "select",
+          "options": [
+            {
+              "value": "walkway",
+              "label": "Walkway or small pad (about 100 sq ft)",
+              "qty": 100
+            },
+            {
+              "value": "small",
+              "label": "Small patio (about 12 x 14 ft)",
+              "qty": 170
+            },
+            {
+              "value": "medium",
+              "label": "Medium patio (about 16 x 18 ft)",
+              "qty": 290
+            },
+            {
+              "value": "large",
+              "label": "Large patio (about 20 x 25 ft)",
+              "qty": 500
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "patio_material",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "gravel",
+              "label": "Gravel or decomposed granite",
+              "multiply": 0.6
+            },
+            {
+              "value": "concrete-pavers",
+              "label": "Concrete pavers"
+            },
+            {
+              "value": "natural-stone",
+              "label": "Natural stone",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fire_pit_or_wall",
+          "label": "Add a fire pit or seat wall?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 1500,
+            "addHigh": 5000
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Lawn & Yard Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Yards We've Transformed",
+      "subhead": "Real photos from real properties. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Lawn Getting Out of Hand?",
+      "subhead": "The longer it grows, the bigger the job. Request a quote today.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Spring Cleanup Time Is Here",
+      "subhead": "Clear out winter debris and get your beds ready for the season.",
+      "cta": "Book a Cleanup"
+    },
+    {
+      "kind": "education",
+      "headline": "When Should You Aerate?",
+      "subhead": "Timing depends on your grass type. Ask us what fits your lawn.",
+      "cta": "Ask a Lawn Pro"
+    },
+    {
+      "kind": "before_after",
+      "headline": "From Overgrown to Outstanding",
+      "subhead": "See the difference fresh beds, clean edges and mulch can make.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Lawn & Landscape Crew",
+      "subhead": "A local crew that knows the plants and seasons in our area.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Spending Weekends on Yard Work?",
+      "subhead": "Hand off the mowing and get your Saturdays back.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4
+      ],
+      "hook": "Spring cleanup and fresh mulch: get your yard ready for the season."
+    },
+    {
+      "months": [
+        4,
+        5,
+        6
+      ],
+      "hook": "Mowing season is here. Set up your regular lawn service."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer is patio season. Plan your outdoor living space."
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Fall is a great time to aerate, overseed and plant."
+    },
+    {
+      "months": [
+        10,
+        11
+      ],
+      "hook": "Leaves piling up? Request a fall cleanup quote."
+    },
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "Plan your spring landscape project now and beat the rush."
+    }
+  ],
+  "hashtags": [
+    "#Landscaping",
+    "#LawnCare",
+    "#LawnMowing",
+    "#YardCleanup",
+    "#LandscapeDesign",
+    "#Hardscaping",
+    "#PaverPatio",
+    "#LawnCareNearMe",
+    "#LocalLandscaper",
+    "#CurbAppeal",
+    "#OutdoorLiving",
+    "#SupportLocal",
+    "#YardGoals"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "tree fell on house",
+    "tree on power line",
+    "downed power line",
+    "tree blocking driveway",
+    "hit a gas line",
+    "gas smell"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing and measuring your property."
+    },
+    {
+      "q": "Do I need to be home when you come?",
+      "a": "Usually not for mowing, cleanups and treatments, as long as we can get into the yard. Please unlock gates and keep pets inside."
+    },
+    {
+      "q": "How often should my lawn be mowed?",
+      "a": "Most lawns do well with weekly mowing during the growing season and every two weeks when growth slows. It depends on your grass type and the weather."
+    },
+    {
+      "q": "What is the right time of year to plant or lay sod?",
+      "a": "Spring and fall are easiest on new plants and sod in most areas. Summer installs can work too but need more watering."
+    },
+    {
+      "q": "What happens if it rains on my service day?",
+      "a": "Light rain usually does not stop us. In heavy rain we reschedule to the next workable day so we do not damage your lawn."
+    }
+  ]
+}

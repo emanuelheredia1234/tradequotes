@@ -1,0 +1,737 @@
+{
+  "id": "carpet-cleaning",
+  "name": "Carpet Cleaning",
+  "customerNoun": "carpet cleaner",
+  "aliases": [
+    "carpet cleaning",
+    "carpet cleaner",
+    "carpet cleaners",
+    "steam cleaning",
+    "carpet steam cleaning",
+    "hot water extraction",
+    "upholstery cleaning",
+    "sofa cleaning",
+    "couch cleaning",
+    "rug cleaning",
+    "area rug cleaning",
+    "tile and grout cleaning",
+    "pet stain removal",
+    "pet odor removal",
+    "carpet stretching",
+    "carpet repair",
+    "mattress cleaning",
+    "stain removal"
+  ],
+  "services": [
+    {
+      "key": "carpet-cleaning",
+      "name": "Carpet Cleaning",
+      "description": "Deep clean your carpet to lift ground-in dirt, spots and odors, priced by the room.",
+      "unit": "room",
+      "unitLabel": "per room",
+      "priceLow": 45,
+      "priceHigh": 80,
+      "minCharge": 120,
+      "defaultQty": 3,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "room_count",
+          "label": "How many rooms or areas?",
+          "type": "number",
+          "unit": "rooms",
+          "min": 1,
+          "max": 15,
+          "role": "quantity",
+          "required": true,
+          "help": "Count a hallway or a flight of stairs as one area. Count a very large room as two."
+        },
+        {
+          "key": "soil_level",
+          "label": "How dirty is the carpet?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Lightly soiled (regular upkeep)"
+            },
+            {
+              "value": "heavy",
+              "label": "Heavy traffic or visible stains",
+              "multiply": 1.25
+            },
+            {
+              "value": "very-heavy",
+              "label": "Very dirty or not cleaned in years",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pet_treatment",
+          "label": "Do you want pet stain and odor treatment?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        },
+        {
+          "key": "move_furniture",
+          "label": "Will we need to move heavy furniture?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "whole-home-carpet-cleaning",
+      "name": "Whole-Home Carpet Cleaning",
+      "description": "Clean all the carpet in your home in one visit, including halls and closets.",
+      "unit": "job",
+      "unitLabel": "per home",
+      "priceLow": 280,
+      "priceHigh": 450,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "How big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Apartment or condo (1-2 bedrooms)",
+              "multiply": 0.6
+            },
+            {
+              "value": "average",
+              "label": "Average home (3 bedrooms)"
+            },
+            {
+              "value": "large",
+              "label": "Large home (4-5 bedrooms)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large home (6 or more bedrooms)",
+              "multiply": 2.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "soil_level",
+          "label": "How dirty is the carpet?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Lightly soiled (regular upkeep)"
+            },
+            {
+              "value": "heavy",
+              "label": "Heavy traffic or visible stains",
+              "multiply": 1.25
+            },
+            {
+              "value": "very-heavy",
+              "label": "Very dirty or not cleaned in years",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pet_treatment",
+          "label": "Do you want pet stain and odor treatment?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        },
+        {
+          "key": "has_stairs",
+          "label": "Are there carpeted stairs?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 40,
+            "addHigh": 90
+          }
+        }
+      ]
+    },
+    {
+      "key": "upholstery-cleaning",
+      "name": "Upholstery & Sofa Cleaning",
+      "description": "Clean sofas, sectionals, chairs and other fabric furniture to remove dirt, spots and odors.",
+      "unit": "job",
+      "unitLabel": "per visit",
+      "priceLow": 120,
+      "priceHigh": 220,
+      "minCharge": 95,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "furniture",
+          "label": "What are we cleaning?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chairs",
+              "label": "One or two chairs",
+              "multiply": 0.6
+            },
+            {
+              "value": "loveseat",
+              "label": "A loveseat",
+              "multiply": 0.8
+            },
+            {
+              "value": "sofa",
+              "label": "A sofa"
+            },
+            {
+              "value": "sofa-loveseat",
+              "label": "A sofa and loveseat",
+              "multiply": 1.7
+            },
+            {
+              "value": "sectional",
+              "label": "A sectional",
+              "multiply": 1.8
+            },
+            {
+              "value": "living-room-set",
+              "label": "A full set (sofa, loveseat and chair)",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fabric",
+          "label": "What is it made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard fabric or microfiber"
+            },
+            {
+              "value": "delicate",
+              "label": "Delicate fabric (velvet, linen, wool)",
+              "multiply": 1.3
+            },
+            {
+              "value": "leather",
+              "label": "Leather",
+              "multiply": 1.3
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pet_treatment",
+          "label": "Do you want pet stain and odor treatment?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "tile-grout-cleaning",
+      "name": "Tile & Grout Cleaning",
+      "description": "Deep clean tile floors and scrub grout lines to lift built-up dirt and stains.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 1,
+      "priceHigh": 2,
+      "minCharge": 150,
+      "defaultQty": 400,
+      "durationHint": "2-5 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tile_area",
+          "label": "How much tile do you want cleaned?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bathroom",
+              "label": "One bathroom or entry (about 80 sq ft)",
+              "qty": 80,
+              "multiply": 1.6
+            },
+            {
+              "value": "kitchen",
+              "label": "A kitchen (about 200 sq ft)",
+              "qty": 200,
+              "multiply": 1.1
+            },
+            {
+              "value": "kitchen-baths",
+              "label": "Kitchen plus bathrooms (about 400 sq ft)",
+              "qty": 400,
+              "multiply": 0.9
+            },
+            {
+              "value": "most-of-home",
+              "label": "Most of the home (about 800 sq ft)",
+              "qty": 800,
+              "multiply": 0.8
+            },
+            {
+              "value": "whole-home",
+              "label": "The whole home (about 1,500 sq ft)",
+              "qty": 1500,
+              "multiply": 0.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "seal_grout",
+          "label": "Do you want the grout sealed after cleaning?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          }
+        },
+        {
+          "key": "shower_walls",
+          "label": "Should we clean a tiled shower or tub surround too?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 100,
+            "addHigh": 200
+          }
+        }
+      ]
+    },
+    {
+      "key": "pet-stain-odor-treatment",
+      "name": "Pet Stain & Odor Treatment",
+      "description": "Treat pet urine spots and lingering odors in carpet with targeted cleaning.",
+      "unit": "job",
+      "unitLabel": "per treatment",
+      "priceLow": 120,
+      "priceHigh": 250,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "affected_area",
+          "label": "How much carpet is affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "few-spots",
+              "label": "One or two spots"
+            },
+            {
+              "value": "one-room",
+              "label": "Several spots in one room",
+              "multiply": 1.5
+            },
+            {
+              "value": "multiple-rooms",
+              "label": "Spots in several rooms",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stain_age",
+          "label": "How long has it been happening?",
+          "type": "select",
+          "options": [
+            {
+              "value": "recent",
+              "label": "Recent accidents"
+            },
+            {
+              "value": "repeated",
+              "label": "Old stains or repeated accidents in the same spots",
+              "multiply": 1.6
+            }
+          ],
+          "required": true,
+          "help": "Urine that has soaked into the pad is harder to remove and may need extra steps."
+        },
+        {
+          "key": "pet_details",
+          "label": "Anything else we should know? (type of pet, type of carpet)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "area-rug-cleaning",
+      "name": "Area Rug Cleaning",
+      "description": "Clean area rugs with a method suited to the fiber, from synthetic to wool.",
+      "unit": "each",
+      "unitLabel": "per rug",
+      "priceLow": 80,
+      "priceHigh": 160,
+      "minCharge": 75,
+      "defaultQty": 1,
+      "durationHint": "1-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "rug_count",
+          "label": "How many rugs?",
+          "type": "number",
+          "unit": "rugs",
+          "min": 1,
+          "max": 10,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "rug_size",
+          "label": "How big is the rug? (pick the largest)",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (up to 4 x 6 ft)",
+              "multiply": 0.6
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 5 x 8 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (about 8 x 10 ft)",
+              "multiply": 1.8
+            },
+            {
+              "value": "extra-large",
+              "label": "Extra large (9 x 12 ft or bigger)",
+              "multiply": 2.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "rug_material",
+          "label": "What is it made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "synthetic",
+              "label": "Synthetic (nylon, polyester, olefin)"
+            },
+            {
+              "value": "wool",
+              "label": "Wool or cotton",
+              "multiply": 1.5
+            },
+            {
+              "value": "delicate",
+              "label": "Silk, antique or hand-knotted",
+              "multiply": 2.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "carpet-repair-stretching",
+      "name": "Carpet Repair & Stretching",
+      "description": "Re-stretch loose or rippled carpet and repair burns, tears, seams and pet damage.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 150,
+      "priceHigh": 300,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_type",
+          "label": "What needs fixing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "seam",
+              "label": "A split seam or loose edge at a doorway",
+              "multiply": 0.9
+            },
+            {
+              "value": "stretch",
+              "label": "Ripples, wrinkles or loose carpet"
+            },
+            {
+              "value": "patch",
+              "label": "A burn, tear, stain or pet damage to patch"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "rooms_affected",
+          "label": "How many rooms are affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One room or one spot"
+            },
+            {
+              "value": "two-three",
+              "label": "2 or 3 rooms",
+              "multiply": 1.8
+            },
+            {
+              "value": "four-plus",
+              "label": "4 or more rooms",
+              "multiply": 2.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "move_furniture",
+          "label": "Will we need to move heavy furniture?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "mattress-cleaning",
+      "name": "Mattress Cleaning",
+      "description": "Deep clean mattresses to remove dust, sweat, spots and odors.",
+      "unit": "each",
+      "unitLabel": "per mattress",
+      "priceLow": 70,
+      "priceHigh": 130,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "30-60 minutes each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "mattress_count",
+          "label": "How many mattresses?",
+          "type": "number",
+          "unit": "mattresses",
+          "min": 1,
+          "max": 8,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "mattress_size",
+          "label": "What size? (pick the largest)",
+          "type": "select",
+          "options": [
+            {
+              "value": "twin-full",
+              "label": "Twin or full",
+              "multiply": 0.8
+            },
+            {
+              "value": "queen",
+              "label": "Queen"
+            },
+            {
+              "value": "king",
+              "label": "King",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stains_odors",
+          "label": "Are there stains or odors to treat?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Carpet Cleaning Estimate",
+      "subhead": "Tell us how many rooms. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Carpets We've Cleaned",
+      "subhead": "Real photos from real homes. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Guests Arriving This Weekend?",
+      "subhead": "Check our online calendar and pick a cleaning time that works.",
+      "cta": "Book a Cleaning"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Spring Cleaning Starts at the Floor",
+      "subhead": "A deep clean lifts the dirt that winter tracked in.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "education",
+      "headline": "How Often to Clean Your Carpet?",
+      "subhead": "Traffic, kids and pets all change the answer. We help you plan.",
+      "cta": "Ask a Carpet Pro"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Dingy Carpet to Fresh and Clean",
+      "subhead": "See the difference a deep clean made in a real living room.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Carpet Cleaner",
+      "subhead": "A local crew for carpet, upholstery, rugs and tile.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Pet Stains That Keep Coming Back?",
+      "subhead": "Spots that return usually need deeper treatment. Tell us about yours.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring cleaning season. Lift out the dirt winter tracked in."
+    },
+    {
+      "months": [
+        10,
+        11
+      ],
+      "hook": "Company coming for the holidays? Freshen up carpets and sofas."
+    },
+    {
+      "months": [
+        12,
+        1
+      ],
+      "hook": "After the holidays, clean up the spills and foot traffic."
+    },
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "Winter boots track in salt and grit. Give carpets a deep clean."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Kids and pets home all summer? Keep carpets fresh."
+    },
+    {
+      "months": [
+        8,
+        9
+      ],
+      "hook": "Back to school is a great time to reset your floors."
+    }
+  ],
+  "hashtags": [
+    "#CarpetCleaning",
+    "#CarpetCleaner",
+    "#SteamCleaning",
+    "#UpholsteryCleaning",
+    "#RugCleaning",
+    "#TileAndGroutCleaning",
+    "#PetStainRemoval",
+    "#DeepClean",
+    "#CleanCarpets",
+    "#CarpetCleaningNearMe",
+    "#LocalCarpetCleaner",
+    "#CleanHome",
+    "#SpringCleaning",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Results",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "flooded carpet",
+    "flooding",
+    "standing water",
+    "sewage backup",
+    "burst pipe",
+    "water damage"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price before starting, once we see the rooms, the carpet and any stains."
+    },
+    {
+      "q": "How long does carpet take to dry?",
+      "a": "Drying time depends on the cleaning method, the carpet, humidity and airflow. It often takes several hours, and running fans or your air conditioning helps."
+    },
+    {
+      "q": "Will every stain come out?",
+      "a": "Most everyday spots respond well to cleaning, but some stains are permanent, such as bleach marks, some dyes and old pet stains. We will point out anything we think may not fully come out."
+    },
+    {
+      "q": "Do I need to move my furniture?",
+      "a": "Please pick up small items, toys and breakables before we arrive. Tell us on the form if heavy furniture needs to be moved so we can plan for it."
+    },
+    {
+      "q": "Is the cleaning safe for kids and pets?",
+      "a": "Tell us about any allergies or sensitivities and we will explain what products we use. Keeping children and pets off damp carpet until it dries is a good idea."
+    }
+  ]
+}

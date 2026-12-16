@@ -1,4 +1,9 @@
 import "server-only";
+import { env } from "../env";
+
+// Requests a developer's own machine makes to the dev server. Exempt in development only, so
+// repeated manual and automated test runs are not locked out; production counts every caller.
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 interface Bucket {
   count: number;
@@ -26,6 +31,7 @@ export interface RateLimitResult {
  * single instance; with several instances each one enforces its own window.
  */
 export function rateLimit(name: string, key: string, rule: RateLimitRule, now = Date.now()): RateLimitResult {
+  if (LOOPBACK.has(key) && env().NODE_ENV === "development") return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
   const id = name + ":" + key;
   let bucket = buckets.get(id);
   if (!bucket || bucket.resetAt <= now) {

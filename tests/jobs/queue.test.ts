@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { closeDb, getDb, schema } from "@/server/db/client";
-import { PermanentJobError, drainJobs, enqueue, jobById, recoverStaleJobs, setJobHandlerLoader } from "@/server/jobs/queue";
+import { PermanentJobError, drainJobs, enqueue, jobById, onWake, recoverStaleJobs, setJobHandlerLoader } from "@/server/jobs/queue";
 import type { JobHandlers } from "@/server/jobs/types";
 
 const calls: string[] = [];
@@ -44,6 +44,7 @@ function handlers(overrides: Partial<JobHandlers> = {}): JobHandlers {
     "social.sync": noop,
     "lead.follow_up": noop,
     "booking.reminder": noop,
+    "maintenance.daily": noop,
     ...overrides,
   } as JobHandlers;
 }
@@ -133,6 +134,32 @@ describe("job queue", () => {
     const job = await jobById(id!);
     expect(job?.status).toBe("succeeded");
     expect(job?.attempts).toBe(2);
+  });
+
+  it("takes the retry limit from the handler unless the caller sets one", async () => {
+    setJobHandlerLoader(async () => handlers({ "post.sync": { maxAttempts: 7, run: async () => undefined } }));
+    const fromHandler = await enqueue("post.sync", { postId: "pst_1" });
+    const explicit = await enqueue("post.sync", { postId: "pst_2" }, { maxAttempts: 2 });
+    const fallback = await enqueue("social.sync", { businessId: "biz_1" });
+    expect((await jobById(fromHandler!))?.maxAttempts).toBe(7);
+    expect((await jobById(explicit!))?.maxAttempts).toBe(2);
+    expect((await jobById(fallback!))?.maxAttempts).toBe(3);
+  });
+
+  it("wakes the worker again after a transaction that added a job has committed", async () => {
+    let wakes = 0;
+    const stop = onWake(() => void (wakes += 1));
+    try {
+      const db = await getDb();
+      await db.transaction(async (tx) => {
+        await enqueue("lead.estimate", { leadId: "led_tx" }, {}, tx);
+      });
+      expect(wakes).toBe(1);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(wakes).toBeGreaterThanOrEqual(2);
+    } finally {
+      stop();
+    }
   });
 
   it("fails loudly for unknown job types", async () => {

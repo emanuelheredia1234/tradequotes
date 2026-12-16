@@ -2,8 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
-import { getDb, schema } from "../db/client";
+import { findBusinessForUser } from "../businesses/service";
 import { adminEmails, appUrl, isProduction, isReplitWorkspace } from "../env";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, findSessionUser } from "./session";
 import type { Business, User } from "../db/schema";
@@ -45,16 +44,8 @@ export function isAdmin(user: User): boolean {
   return user.isAdmin || adminEmails().includes(user.email);
 }
 
-export const businessForUser = cache(async (userId: string): Promise<Business | null> => {
-  const db = await getDb();
-  const [biz] = await db
-    .select()
-    .from(schema.businesses)
-    .where(eq(schema.businesses.ownerUserId, userId))
-    .orderBy(asc(schema.businesses.createdAt))
-    .limit(1);
-  return biz ?? null;
-});
+/** The user's business, looked up once per request however many components ask. */
+export const businessForUser = cache((userId: string): Promise<Business | null> => findBusinessForUser(userId));
 
 /** For pages: the signed-in user, or a redirect to the login screen. */
 export async function requireUser(next?: string): Promise<User> {

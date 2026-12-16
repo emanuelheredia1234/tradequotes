@@ -1,0 +1,748 @@
+{
+  "id": "handyman",
+  "name": "Handyman Services",
+  "customerNoun": "handyman",
+  "aliases": [
+    "handyman",
+    "handyman services",
+    "home repairs",
+    "home repair",
+    "odd jobs",
+    "small repairs",
+    "drywall repair",
+    "tv mounting",
+    "furniture assembly",
+    "door repair",
+    "door installation",
+    "ceiling fan installation",
+    "fixture installation",
+    "picture hanging",
+    "honey-do list",
+    "property maintenance",
+    "deck repair",
+    "fence repair",
+    "general repairs"
+  ],
+  "services": [
+    {
+      "key": "general-handyman-work",
+      "name": "General Handyman Work (Hourly)",
+      "description": "Knock out your to-do list of small repairs and odd jobs, billed by the hour.",
+      "unit": "hour",
+      "unitLabel": "per hour",
+      "priceLow": 60,
+      "priceHigh": 100,
+      "minCharge": 120,
+      "defaultQty": 2,
+      "durationHint": "1-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "job_size",
+          "label": "About how much work is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "quick-fix",
+              "label": "A quick fix (1-2 hours)",
+              "qty": 1.5
+            },
+            {
+              "value": "few-small-jobs",
+              "label": "A few small jobs (2-3 hours)",
+              "qty": 2.5
+            },
+            {
+              "value": "half-day",
+              "label": "About half a day (4 hours)",
+              "qty": 4
+            },
+            {
+              "value": "full-day",
+              "label": "A full day (8 hours)",
+              "qty": 8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "qty": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "materials",
+          "label": "Do you already have the parts and materials?",
+          "type": "select",
+          "options": [
+            {
+              "value": "have-everything",
+              "label": "Yes, I have everything"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "addLow": 0,
+              "addHigh": 100
+            },
+            {
+              "value": "please-bring",
+              "label": "No, please bring what is needed",
+              "addLow": 30,
+              "addHigh": 150
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "task_list",
+          "label": "What do you need done? A short list is perfect.",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "tv-mounting",
+      "name": "TV Mounting",
+      "description": "Mount your TV securely on the wall, level and at the right height.",
+      "unit": "each",
+      "unitLabel": "per TV",
+      "priceLow": 120,
+      "priceHigh": 220,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tv_count",
+          "label": "How many TVs?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 6
+        },
+        {
+          "key": "tv_size",
+          "label": "How big is the largest TV?",
+          "type": "select",
+          "options": [
+            {
+              "value": "up-to-55",
+              "label": "Up to 55 in"
+            },
+            {
+              "value": "56-to-75",
+              "label": "56-75 in",
+              "multiply": 1.2
+            },
+            {
+              "value": "over-75",
+              "label": "Over 75 in",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wall_type",
+          "label": "What kind of wall is it going on?",
+          "type": "select",
+          "options": [
+            {
+              "value": "drywall",
+              "label": "Drywall"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.15
+            },
+            {
+              "value": "masonry-or-fireplace",
+              "label": "Brick, stone or tile, or above a fireplace",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cords",
+          "label": "What should happen with the cords?",
+          "type": "select",
+          "options": [
+            {
+              "value": "visible",
+              "label": "Cords can show"
+            },
+            {
+              "value": "cover",
+              "label": "Hide cords in a cover on the wall",
+              "addLow": 40,
+              "addHigh": 90
+            },
+            {
+              "value": "in-wall",
+              "label": "Hide cords inside the wall",
+              "addLow": 100,
+              "addHigh": 250
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "drywall-repair",
+      "name": "Drywall Repair & Patching",
+      "description": "Patch holes, cracks and dents in walls or ceilings, finished smooth and ready for paint.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How big is the largest damaged spot?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small holes or cracks (smaller than a fist)"
+            },
+            {
+              "value": "medium",
+              "label": "Medium hole (up to about 1 ft across)",
+              "multiply": 1.5
+            },
+            {
+              "value": "large",
+              "label": "Large section (up to about 4 x 4 ft)",
+              "multiply": 2.5
+            },
+            {
+              "value": "extra-large",
+              "label": "Bigger area or water-damaged section",
+              "multiply": 3.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "spot_count",
+          "label": "How many spots need patching?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "Just 1"
+            },
+            {
+              "value": "two-to-three",
+              "label": "2-3",
+              "multiply": 1.6
+            },
+            {
+              "value": "four-or-more",
+              "label": "4 or more",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "location",
+          "label": "Where is the damage?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wall",
+              "label": "Wall"
+            },
+            {
+              "value": "ceiling",
+              "label": "Ceiling",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paint_to_match",
+          "label": "Do you want the patch painted to match?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 75,
+            "addHigh": 250
+          }
+        }
+      ]
+    },
+    {
+      "key": "ceiling-fan-light-installation",
+      "name": "Ceiling Fan or Light Fixture Installation",
+      "description": "Swap out or install ceiling fans and light fixtures, assembled, mounted and tested.",
+      "unit": "each",
+      "unitLabel": "per fixture",
+      "priceLow": 150,
+      "priceHigh": 300,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fixture_count",
+          "label": "How many fans or fixtures?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 10
+        },
+        {
+          "key": "fixture_type",
+          "label": "What are we installing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light-fixture",
+              "label": "Light fixture, replacing an existing one",
+              "multiply": 0.7
+            },
+            {
+              "value": "ceiling-fan",
+              "label": "Ceiling fan, replacing a fan or light"
+            },
+            {
+              "value": "new-location",
+              "label": "A new spot with no fixture there now",
+              "multiply": 2.2
+            }
+          ],
+          "required": true,
+          "help": "A brand new location needs new wiring, which may require a licensed electrician."
+        },
+        {
+          "key": "ceiling_height",
+          "label": "How high is the ceiling?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard (8-9 ft)"
+            },
+            {
+              "value": "high",
+              "label": "High or vaulted (10 ft or more)",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "door-installation-repair",
+      "name": "Door Installation or Repair",
+      "description": "Fix doors that stick, sag or will not latch, or hang new interior and exterior doors.",
+      "unit": "each",
+      "unitLabel": "per door",
+      "priceLow": 180,
+      "priceHigh": 400,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many doors?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 12
+        },
+        {
+          "key": "door_job",
+          "label": "What do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "repair",
+              "label": "Fix a sticking, sagging or squeaky door",
+              "multiply": 0.5
+            },
+            {
+              "value": "replace-interior",
+              "label": "Replace an interior door"
+            },
+            {
+              "value": "storm-or-screen",
+              "label": "Install a storm or screen door",
+              "multiply": 1.1
+            },
+            {
+              "value": "replace-exterior",
+              "label": "Replace an exterior or entry door",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_supply",
+          "label": "Who is supplying the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "customer-or-repair",
+              "label": "I have the door, or it is just a repair"
+            },
+            {
+              "value": "please-supply",
+              "label": "Please supply a standard door",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "furniture-assembly",
+      "name": "Furniture Assembly",
+      "description": "Flat-pack furniture and equipment assembled properly and placed where you want it.",
+      "unit": "each",
+      "unitLabel": "per item",
+      "priceLow": 60,
+      "priceHigh": 130,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "item_count",
+          "label": "How many items need assembly?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 15
+        },
+        {
+          "key": "item_size",
+          "label": "How big is the largest item?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (chair, nightstand, small shelf)",
+              "multiply": 0.8
+            },
+            {
+              "value": "medium",
+              "label": "Medium (desk, dresser, bed frame)"
+            },
+            {
+              "value": "large",
+              "label": "Large (wardrobe, bunk bed, wall unit, gym equipment)",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "shelf-picture-hanging",
+      "name": "Shelf, Picture & Curtain Rod Hanging",
+      "description": "Shelves, mirrors, artwork, curtain rods and blinds hung level and anchored the right way.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 100,
+      "priceHigh": 200,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "item_count",
+          "label": "How many things need hanging?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-to-three",
+              "label": "1-3 items"
+            },
+            {
+              "value": "four-to-eight",
+              "label": "4-8 items",
+              "multiply": 1.7
+            },
+            {
+              "value": "nine-or-more",
+              "label": "9 or more items",
+              "multiply": 2.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wall_type",
+          "label": "What kind of walls?",
+          "type": "select",
+          "options": [
+            {
+              "value": "drywall",
+              "label": "Drywall"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            },
+            {
+              "value": "plaster-or-masonry",
+              "label": "Plaster, brick or tile",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "heavy_items",
+          "label": "Any heavy items, like a large mirror or floating shelves?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "deck-fence-repair",
+      "name": "Deck & Fence Repair",
+      "description": "Replace broken boards, pickets, posts, rails and steps, and fix sagging gates.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 200,
+      "priceHigh": 450,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2 hours - 2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_type",
+          "label": "What needs fixing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "gate",
+              "label": "Gate - sagging, latch or hinges",
+              "multiply": 0.7
+            },
+            {
+              "value": "fence",
+              "label": "Fence - a few pickets, boards or a post"
+            },
+            {
+              "value": "something-else",
+              "label": "Something else outdoors"
+            },
+            {
+              "value": "deck",
+              "label": "Deck - boards, railing or steps",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_size",
+          "label": "How big is the job?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small - one spot, an hour or two"
+            },
+            {
+              "value": "medium",
+              "label": "Medium - several spots, about half a day",
+              "multiply": 2
+            },
+            {
+              "value": "large",
+              "label": "Large - a full day or more",
+              "multiply": 4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "materials_needed",
+          "label": "Should we supply the lumber and hardware?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 50,
+            "addHigh": 300
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Handyman Estimate",
+      "subhead": "Tell us what needs fixing and see a price range for the job.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Jobs We Just Finished",
+      "subhead": "Real repairs and installs from homes like yours. Take a look.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Small Fixes Turn Into Big Ones",
+      "subhead": "A loose rail or a small leak rarely fixes itself. Book the repair.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Get the House Ready for Guests",
+      "subhead": "Mount the TV, fix the door and finish the list before company comes.",
+      "cta": "Book My To-Do List"
+    },
+    {
+      "kind": "education",
+      "headline": "One Visit, Whole To-Do List",
+      "subhead": "Bundle your small jobs into one trip and cross them all off.",
+      "cta": "Send My List"
+    },
+    {
+      "kind": "before_after",
+      "headline": "From Hole in the Wall to Flawless",
+      "subhead": "See the patch, repair and install work we do every day.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Handyman",
+      "subhead": "A nearby pro for the repairs and installs on your list.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "That List Is Not Getting Shorter",
+      "subhead": "Hand off the repairs you keep putting off and get your weekend back.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "New year, shorter to-do list - book your repairs"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring fix-up: doors, decks, fences and more"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer projects: deck repairs and outdoor fixes"
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Fall prep: seal up, patch up and get ready for winter"
+    },
+    {
+      "months": [
+        11,
+        12
+      ],
+      "hook": "Get the house guest-ready before the holidays"
+    }
+  ],
+  "hashtags": [
+    "#Handyman",
+    "#HandymanServices",
+    "#HomeRepair",
+    "#HomeMaintenance",
+    "#DrywallRepair",
+    "#TVMounting",
+    "#FurnitureAssembly",
+    "#HoneyDoList",
+    "#FixItRight",
+    "#HandymanNearMe",
+    "#HomeImprovement",
+    "#LocalHandyman",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "No Job Too Small"
+  ],
+  "emergencyKeywords": [
+    "gas smell",
+    "sparking outlet",
+    "burning smell",
+    "burst pipe",
+    "flooding",
+    "ceiling is sagging",
+    "carbon monoxide",
+    "exposed wires"
+  ],
+  "faq": [
+    {
+      "q": "What kinds of jobs does a handyman take on?",
+      "a": "Most small repairs and installs around the house: drywall patches, doors, shelves, TV mounting, furniture assembly, minor carpentry and outdoor fixes. Send your list and we will tell you what we can cover."
+    },
+    {
+      "q": "Can I combine several small jobs in one visit?",
+      "a": "Yes, and it is usually the most efficient way to book. List everything in your request so we can plan the time and bring the right tools and materials."
+    },
+    {
+      "q": "Do I need to buy the materials myself?",
+      "a": "Either way works. You can have items on site, or we can pick up what is needed and include it in your quote."
+    },
+    {
+      "q": "Are there jobs a handyman cannot do?",
+      "a": "Some electrical, plumbing, gas and structural work requires a licensed specialist, and the rules vary by state. If your job falls into that category we will let you know up front."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price once we see the job or review your photos."
+    }
+  ]
+}

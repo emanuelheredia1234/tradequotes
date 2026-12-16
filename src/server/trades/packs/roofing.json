@@ -1,0 +1,821 @@
+{
+  "id": "roofing",
+  "name": "Roofing",
+  "customerNoun": "roofer",
+  "aliases": [
+    "roofing",
+    "roofer",
+    "roof repair",
+    "roof replacement",
+    "new roof",
+    "reroof",
+    "shingles",
+    "shingle roof",
+    "metal roof",
+    "roof leak",
+    "roof inspection",
+    "gutters",
+    "gutter installation",
+    "storm damage",
+    "hail damage",
+    "flat roof",
+    "flashing",
+    "skylight",
+    "soffit and fascia",
+    "roofing contractor"
+  ],
+  "services": [
+    {
+      "key": "roof-repair",
+      "name": "Roof Leak & Shingle Repair",
+      "description": "Fix leaks, missing or damaged shingles, and failed flashing around vents and chimneys.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 325,
+      "priceHigh": 800,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "problem",
+          "label": "What is going on with your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "missing-shingles",
+              "label": "A few missing or damaged shingles"
+            },
+            {
+              "value": "active-leak",
+              "label": "Water is leaking inside",
+              "multiply": 1.3
+            },
+            {
+              "value": "flashing",
+              "label": "Leak near a chimney, vent or skylight",
+              "multiply": 1.4
+            },
+            {
+              "value": "large-area",
+              "label": "A large damaged or sagging area",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_material",
+          "label": "What is your roof made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "asphalt",
+              "label": "Asphalt shingles"
+            },
+            {
+              "value": "metal",
+              "label": "Metal",
+              "multiply": 1.4
+            },
+            {
+              "value": "tile-slate",
+              "label": "Tile or slate",
+              "multiply": 1.8
+            },
+            {
+              "value": "flat",
+              "label": "Flat or low-slope roof",
+              "multiply": 1.3
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_access",
+          "label": "How tall and steep is your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story, easy to walk on"
+            },
+            {
+              "value": "two-story",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "steep-or-three-story",
+              "label": "Very steep, or three stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "roof-replacement",
+      "name": "Roof Replacement",
+      "description": "Tear off the old roof and install a complete new roofing system, including underlayment and flashing.",
+      "unit": "square",
+      "unitLabel": "per square (100 sq ft)",
+      "priceLow": 450,
+      "priceHigh": 750,
+      "minCharge": 5500,
+      "defaultQty": 19,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "About how big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1,200 sq ft)",
+              "qty": 13
+            },
+            {
+              "value": "average",
+              "label": "Average (1,200-2,000 sq ft)",
+              "qty": 19
+            },
+            {
+              "value": "large",
+              "label": "Large (2,000-3,000 sq ft)",
+              "qty": 27
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (over 3,000 sq ft)",
+              "qty": 36
+            }
+          ],
+          "required": true,
+          "help": "Use the living area of your home. We estimate the roof area from it."
+        },
+        {
+          "key": "new_material",
+          "label": "What kind of roof do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "asphalt",
+              "label": "Asphalt shingles"
+            },
+            {
+              "value": "metal",
+              "label": "Metal roofing",
+              "multiply": 2.2
+            },
+            {
+              "value": "tile",
+              "label": "Clay or concrete tile",
+              "multiply": 2.4
+            },
+            {
+              "value": "flat-membrane",
+              "label": "Flat roof membrane",
+              "multiply": 1.2
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure yet - recommend one",
+              "multiply": 1.05
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_access",
+          "label": "How tall and steep is your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story, easy to walk on"
+            },
+            {
+              "value": "two-story",
+              "label": "Two stories",
+              "multiply": 1.1
+            },
+            {
+              "value": "steep-or-three-story",
+              "label": "Very steep, or three stories",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "extra_layers",
+          "label": "Is there more than one layer of old shingles?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 800,
+            "addHigh": 2500
+          },
+          "help": "If you are not sure, leave this off. We check during the visit."
+        }
+      ]
+    },
+    {
+      "key": "roof-inspection",
+      "name": "Roof Inspection",
+      "description": "A full check of shingles, flashing, vents and gutters with photos and written findings.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "45-90 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "reason",
+          "label": "Why do you need an inspection?",
+          "type": "select",
+          "options": [
+            {
+              "value": "routine",
+              "label": "Routine checkup"
+            },
+            {
+              "value": "storm",
+              "label": "After a storm or hail"
+            },
+            {
+              "value": "real-estate",
+              "label": "Buying or selling a home",
+              "multiply": 1.2
+            },
+            {
+              "value": "insurance",
+              "label": "Insurance claim documentation",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_access",
+          "label": "How tall and steep is your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story, easy to walk on"
+            },
+            {
+              "value": "two-story",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "steep-or-three-story",
+              "label": "Very steep, or three stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "concerns",
+          "label": "Anything specific you want us to look at?",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "gutter-installation",
+      "name": "Gutter Installation",
+      "description": "New seamless gutters and downspouts sized and pitched to move water away from your home.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 9,
+      "priceHigh": 16,
+      "minCharge": 450,
+      "defaultQty": 160,
+      "durationHint": "3-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "gutter_length",
+          "label": "How much gutter do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-section",
+              "label": "One side or section (about 40 ft)",
+              "qty": 40
+            },
+            {
+              "value": "small-home",
+              "label": "Small home (about 110 ft)",
+              "qty": 110
+            },
+            {
+              "value": "average-home",
+              "label": "Average home (about 160 ft)",
+              "qty": 160
+            },
+            {
+              "value": "large-home",
+              "label": "Large home (about 240 ft)",
+              "qty": 240
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "gutter_material",
+          "label": "Which gutter material?",
+          "type": "select",
+          "options": [
+            {
+              "value": "aluminum",
+              "label": "Aluminum (most common)"
+            },
+            {
+              "value": "steel",
+              "label": "Steel",
+              "multiply": 1.25
+            },
+            {
+              "value": "copper",
+              "label": "Copper",
+              "multiply": 2.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two-plus",
+              "label": "Two or more stories",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "gutter_guards",
+          "label": "Add gutter guards to keep leaves out?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.7
+          }
+        }
+      ]
+    },
+    {
+      "key": "gutter-cleaning",
+      "name": "Gutter Cleaning",
+      "description": "Clear leaves and debris from gutters and downspouts and check that water flows freely.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 130,
+      "priceHigh": 240,
+      "minCharge": 110,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "About how big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1,200 sq ft)",
+              "multiply": 0.85
+            },
+            {
+              "value": "average",
+              "label": "Average (1,200-2,500 sq ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 2,500 sq ft)",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.35
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "has_guards",
+          "label": "Do your gutters have guards or screens?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "emergency-roof-tarping",
+      "name": "Emergency Roof Tarping",
+      "description": "Temporary tarp and seal to stop water getting in until a permanent repair can be made.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 400,
+      "priceHigh": 900,
+      "minCharge": 350,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How big is the damaged area?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "A small spot (a few shingles)"
+            },
+            {
+              "value": "section",
+              "label": "One section of the roof",
+              "multiply": 1.6
+            },
+            {
+              "value": "large",
+              "label": "A large part of the roof",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_access",
+          "label": "How tall and steep is your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story, easy to walk on"
+            },
+            {
+              "value": "two-story",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "steep-or-three-story",
+              "label": "Very steep, or three stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "water_inside",
+          "label": "Is water coming into the house right now?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "skylight-service",
+      "name": "Skylight Repair or Replacement",
+      "description": "Reseal a leaking skylight, replace a worn-out unit, or add a new one.",
+      "unit": "each",
+      "unitLabel": "per skylight",
+      "priceLow": 400,
+      "priceHigh": 850,
+      "minCharge": 350,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "skylight_count",
+          "label": "How many skylights?",
+          "type": "number",
+          "unit": "skylights",
+          "min": 1,
+          "max": 10,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "skylight_work",
+          "label": "What do you need done?",
+          "type": "select",
+          "options": [
+            {
+              "value": "reseal",
+              "label": "Reseal or reflash a leaking skylight"
+            },
+            {
+              "value": "replace",
+              "label": "Replace an existing skylight",
+              "multiply": 2.8
+            },
+            {
+              "value": "new",
+              "label": "Add a new skylight where there is none",
+              "multiply": 4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "roof_access",
+          "label": "How tall and steep is your roof?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-story",
+              "label": "One story, easy to walk on"
+            },
+            {
+              "value": "two-story",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "steep-or-three-story",
+              "label": "Very steep, or three stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "soffit-fascia-repair",
+      "name": "Soffit & Fascia Repair",
+      "description": "Repair or replace rotted, loose or damaged boards along the roof edge.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 10,
+      "priceHigh": 24,
+      "minCharge": 350,
+      "defaultQty": 30,
+      "durationHint": "3 hours to 2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_length",
+          "label": "How much needs repair?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "A small spot (under 10 ft)",
+              "qty": 10,
+              "multiply": 2
+            },
+            {
+              "value": "one-side",
+              "label": "One side of the house (about 30 ft)",
+              "qty": 30
+            },
+            {
+              "value": "multiple-sides",
+              "label": "Several sides (about 80 ft)",
+              "qty": 80
+            },
+            {
+              "value": "whole-house",
+              "label": "The whole house (about 180 ft)",
+              "qty": 180
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "trim_material",
+          "label": "What material is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "aluminum-vinyl",
+              "label": "Aluminum or vinyl",
+              "multiply": 0.9
+            },
+            {
+              "value": "fiber-cement",
+              "label": "Fiber cement or composite",
+              "multiply": 1.3
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "rot_or_pests",
+          "label": "Is there rot or animal damage?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Roof Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Roofing Work",
+      "subhead": "Real photos from real projects. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Roof Leak? Don't Wait It Out",
+      "subhead": "Water damage tends to spread. Request a repair quote today.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Is Your Roof Ready for Storm Season?",
+      "subhead": "Book an inspection before the next big storm rolls through.",
+      "cta": "Book an Inspection"
+    },
+    {
+      "kind": "education",
+      "headline": "Repair or Replace? How to Tell",
+      "subhead": "Roof age, missing shingles and leaks all matter. Ask us to look.",
+      "cta": "Ask a Roofer"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Old Roof Out. New Roof On.",
+      "subhead": "See the difference a new roof makes on a real home.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Roofing Crew",
+      "subhead": "Local roofers working on local homes. Request your quote online.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Tired of That Ceiling Stain?",
+      "subhead": "Find out where the water is getting in and what it takes to fix it.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring storms are coming. Have your roof checked before they hit."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer is prime roofing season. Plan your replacement now."
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Get your roof and gutters ready before winter weather arrives."
+    },
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Ice and snow are hard on roofs. Spot a leak? Request a repair quote."
+    },
+    {
+      "months": [
+        10,
+        11
+      ],
+      "hook": "Leaves are falling. Time to clear those gutters."
+    }
+  ],
+  "hashtags": [
+    "#Roofing",
+    "#RoofRepair",
+    "#RoofReplacement",
+    "#NewRoof",
+    "#RoofingContractor",
+    "#LocalRoofer",
+    "#RooferNearMe",
+    "#StormDamage",
+    "#Gutters",
+    "#HomeImprovement",
+    "#HomeMaintenance",
+    "#SupportLocal",
+    "#CurbAppeal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "water pouring in",
+    "ceiling collapsed",
+    "ceiling sagging",
+    "ceiling caving in",
+    "tree on roof",
+    "tree fell on house",
+    "hole in roof",
+    "roof caved in",
+    "roof blown off",
+    "downed power line"
+  ],
+  "faq": [
+    {
+      "q": "How do I know if I need a repair or a full replacement?",
+      "a": "It depends on the age of the roof, how widespread the damage is and whether leaks keep coming back. An on-site inspection is the reliable way to tell, and we will explain what we find."
+    },
+    {
+      "q": "How long does a roof replacement take?",
+      "a": "Most single-family homes take one to three days once work starts. Weather, roof size and the material you choose can make it shorter or longer."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing the roof in person."
+    },
+    {
+      "q": "Will you work with my insurance company on storm damage?",
+      "a": "We can document the damage with photos and a written scope that you can share with your insurer. Coverage decisions are made by your insurance company."
+    },
+    {
+      "q": "Do I need to be home during the work?",
+      "a": "Usually not for exterior work, as long as we can reach the roof and have a way to contact you. We will confirm the details when you book."
+    }
+  ]
+}

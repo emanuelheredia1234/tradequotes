@@ -1,0 +1,794 @@
+{
+  "id": "flooring",
+  "name": "Flooring",
+  "customerNoun": "flooring contractor",
+  "aliases": [
+    "flooring",
+    "flooring contractor",
+    "flooring installation",
+    "floor installation",
+    "hardwood floors",
+    "hardwood flooring",
+    "floor refinishing",
+    "hardwood refinishing",
+    "luxury vinyl plank",
+    "lvp",
+    "vinyl flooring",
+    "laminate flooring",
+    "carpet installation",
+    "tile flooring",
+    "engineered hardwood",
+    "floor repair",
+    "floor sanding",
+    "new floors"
+  ],
+  "services": [
+    {
+      "key": "vinyl-plank-laminate-installation",
+      "name": "Vinyl Plank or Laminate Installation",
+      "description": "New luxury vinyl plank or laminate flooring, supplied and installed with underlayment and trim.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 5,
+      "priceHigh": 8,
+      "minCharge": 600,
+      "defaultQty": 400,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "About how much floor are we covering?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-small-room",
+              "label": "One small room (up to 150 sq ft)",
+              "qty": 120
+            },
+            {
+              "value": "one-large-room",
+              "label": "One large room (150-350 sq ft)",
+              "qty": 250
+            },
+            {
+              "value": "few-rooms",
+              "label": "A few rooms (350-700 sq ft)",
+              "qty": 500
+            },
+            {
+              "value": "most-of-a-floor",
+              "label": "Most of one floor (700-1,200 sq ft)",
+              "qty": 950
+            },
+            {
+              "value": "whole-home",
+              "label": "Whole home (1,200-2,000 sq ft)",
+              "qty": 1600
+            },
+            {
+              "value": "large-home",
+              "label": "Large home (over 2,000 sq ft)",
+              "qty": 2400
+            }
+          ],
+          "required": true,
+          "help": "A typical bedroom is about 130 sq ft. A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "material",
+          "label": "Which type of floor do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "laminate",
+              "label": "Laminate",
+              "multiply": 0.9
+            },
+            {
+              "value": "lvp-standard",
+              "label": "Luxury vinyl plank (LVP)"
+            },
+            {
+              "value": "lvp-premium",
+              "label": "Premium thick or wide-plank LVP",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "old_floor",
+          "label": "What is on the floor right now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bare-or-removed",
+              "label": "Bare subfloor, or I will remove the old floor myself"
+            },
+            {
+              "value": "carpet",
+              "label": "Carpet - please remove it",
+              "multiply": 1.1
+            },
+            {
+              "value": "vinyl-or-laminate",
+              "label": "Vinyl or laminate - please remove it",
+              "multiply": 1.12
+            },
+            {
+              "value": "tile-or-glued-wood",
+              "label": "Tile or glued-down wood - please remove it",
+              "multiply": 1.35
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "hardwood-floor-installation",
+      "name": "Hardwood Floor Installation",
+      "description": "Solid or engineered hardwood flooring, supplied and installed, including standard trim.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 8,
+      "priceHigh": 13,
+      "minCharge": 1200,
+      "defaultQty": 400,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "About how much floor are we covering?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-small-room",
+              "label": "One small room (up to 150 sq ft)",
+              "qty": 120
+            },
+            {
+              "value": "one-large-room",
+              "label": "One large room (150-350 sq ft)",
+              "qty": 250
+            },
+            {
+              "value": "few-rooms",
+              "label": "A few rooms (350-700 sq ft)",
+              "qty": 500
+            },
+            {
+              "value": "most-of-a-floor",
+              "label": "Most of one floor (700-1,200 sq ft)",
+              "qty": 950
+            },
+            {
+              "value": "whole-home",
+              "label": "Whole home (1,200-2,000 sq ft)",
+              "qty": 1600
+            },
+            {
+              "value": "large-home",
+              "label": "Large home (over 2,000 sq ft)",
+              "qty": 2400
+            }
+          ],
+          "required": true,
+          "help": "A typical bedroom is about 130 sq ft. A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "wood_type",
+          "label": "Which type of hardwood?",
+          "type": "select",
+          "options": [
+            {
+              "value": "engineered",
+              "label": "Engineered hardwood"
+            },
+            {
+              "value": "solid",
+              "label": "Solid hardwood",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "old_floor",
+          "label": "What is on the floor right now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bare-or-removed",
+              "label": "Bare subfloor, or I will remove the old floor myself"
+            },
+            {
+              "value": "carpet",
+              "label": "Carpet - please remove it",
+              "multiply": 1.1
+            },
+            {
+              "value": "vinyl-or-laminate",
+              "label": "Vinyl or laminate - please remove it",
+              "multiply": 1.12
+            },
+            {
+              "value": "tile-or-glued-wood",
+              "label": "Tile or glued-down wood - please remove it",
+              "multiply": 1.35
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "hardwood-floor-refinishing",
+      "name": "Hardwood Floor Refinishing",
+      "description": "Sand, stain and refinish existing hardwood floors, or a lighter screen and recoat to refresh the shine.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 3,
+      "priceHigh": 6,
+      "minCharge": 450,
+      "defaultQty": 500,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "About how much hardwood needs refinishing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "up-to-200",
+              "label": "One room (up to 200 sq ft)",
+              "qty": 170
+            },
+            {
+              "value": "200-400",
+              "label": "Two rooms (200-400 sq ft)",
+              "qty": 300
+            },
+            {
+              "value": "400-700",
+              "label": "A few rooms (400-700 sq ft)",
+              "qty": 550
+            },
+            {
+              "value": "700-1200",
+              "label": "Most of one floor (700-1,200 sq ft)",
+              "qty": 950
+            },
+            {
+              "value": "1200-2000",
+              "label": "Whole home (1,200-2,000 sq ft)",
+              "qty": 1600
+            },
+            {
+              "value": "over-2000",
+              "label": "Large home (over 2,000 sq ft)",
+              "qty": 2400
+            }
+          ],
+          "required": true,
+          "help": "A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "finish_type",
+          "label": "What kind of refinishing do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "screen-and-recoat",
+              "label": "Light refresh - buff and recoat, same color",
+              "multiply": 0.5
+            },
+            {
+              "value": "sand-and-refinish",
+              "label": "Full sand and refinish, natural color"
+            },
+            {
+              "value": "sand-stain-refinish",
+              "label": "Full sand, new stain color and refinish",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "condition",
+          "label": "What shape are the floors in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "normal-wear",
+              "label": "Normal wear and light scratches"
+            },
+            {
+              "value": "heavy-wear",
+              "label": "Deep scratches, pet stains or gray, worn boards",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "carpet-installation",
+      "name": "Carpet Installation",
+      "description": "New carpet and pad, supplied and installed wall to wall.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 3,
+      "priceHigh": 6,
+      "minCharge": 400,
+      "defaultQty": 500,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "About how much carpet do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-small-room",
+              "label": "One small room (up to 150 sq ft)",
+              "qty": 120
+            },
+            {
+              "value": "one-large-room",
+              "label": "One large room (150-350 sq ft)",
+              "qty": 250
+            },
+            {
+              "value": "few-rooms",
+              "label": "A few rooms (350-700 sq ft)",
+              "qty": 500
+            },
+            {
+              "value": "most-of-a-floor",
+              "label": "Most of one floor (700-1,200 sq ft)",
+              "qty": 950
+            },
+            {
+              "value": "whole-home",
+              "label": "Whole home (1,200-2,000 sq ft)",
+              "qty": 1600
+            },
+            {
+              "value": "large-home",
+              "label": "Large home (over 2,000 sq ft)",
+              "qty": 2400
+            }
+          ],
+          "required": true,
+          "help": "A typical bedroom is about 130 sq ft. A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "carpet_grade",
+          "label": "What quality of carpet are you looking for?",
+          "type": "select",
+          "options": [
+            {
+              "value": "budget",
+              "label": "Budget-friendly",
+              "multiply": 0.85
+            },
+            {
+              "value": "mid-grade",
+              "label": "Mid-grade"
+            },
+            {
+              "value": "premium",
+              "label": "Premium - plush, patterned or wool blend",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stairs",
+          "label": "Any stairs to carpet?",
+          "type": "select",
+          "options": [
+            {
+              "value": "none",
+              "label": "No stairs"
+            },
+            {
+              "value": "one-flight",
+              "label": "One flight of stairs",
+              "addLow": 200,
+              "addHigh": 500
+            },
+            {
+              "value": "two-or-more-flights",
+              "label": "Two or more flights",
+              "addLow": 400,
+              "addHigh": 1000
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old_carpet",
+          "label": "Should we remove and haul away the old carpet?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "tile-floor-installation",
+      "name": "Tile Floor Installation",
+      "description": "Ceramic, porcelain or stone tile floors, supplied and installed with floor prep and grout.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 9,
+      "priceHigh": 16,
+      "minCharge": 650,
+      "defaultQty": 150,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "Where is the tile going?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small-bath-or-entry",
+              "label": "Small bathroom or entry (up to 60 sq ft)",
+              "qty": 50
+            },
+            {
+              "value": "bath-or-laundry",
+              "label": "Bathroom or laundry room (60-120 sq ft)",
+              "qty": 90
+            },
+            {
+              "value": "kitchen",
+              "label": "Kitchen (120-250 sq ft)",
+              "qty": 180
+            },
+            {
+              "value": "large-kitchen-or-few-rooms",
+              "label": "Large kitchen or a few rooms (250-500 sq ft)",
+              "qty": 375
+            },
+            {
+              "value": "most-of-a-floor",
+              "label": "Most of one floor (500-1,000 sq ft)",
+              "qty": 750
+            },
+            {
+              "value": "over-1000",
+              "label": "More than 1,000 sq ft",
+              "qty": 1300
+            }
+          ],
+          "required": true,
+          "help": "A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "tile_type",
+          "label": "What kind of tile?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ceramic-or-porcelain",
+              "label": "Ceramic or porcelain"
+            },
+            {
+              "value": "large-format-or-wood-look",
+              "label": "Large-format or wood-look plank tile",
+              "multiply": 1.15
+            },
+            {
+              "value": "natural-stone",
+              "label": "Natural stone (marble, travertine, slate)",
+              "multiply": 1.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "old_floor",
+          "label": "What is on the floor right now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bare-or-removed",
+              "label": "Bare subfloor, or I will remove the old floor myself"
+            },
+            {
+              "value": "vinyl-or-carpet",
+              "label": "Vinyl or carpet - please remove it",
+              "multiply": 1.08
+            },
+            {
+              "value": "old-tile",
+              "label": "Old tile - please remove it",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "floor-repair",
+      "name": "Floor Repair",
+      "description": "Fix squeaks, loose or damaged boards, cracked tiles and soft spots without replacing the whole floor.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 250,
+      "priceHigh": 600,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "floor_type",
+          "label": "What kind of floor needs repair?",
+          "type": "select",
+          "options": [
+            {
+              "value": "carpet",
+              "label": "Carpet",
+              "multiply": 0.8
+            },
+            {
+              "value": "vinyl-or-laminate",
+              "label": "Vinyl plank or laminate"
+            },
+            {
+              "value": "hardwood",
+              "label": "Hardwood",
+              "multiply": 1.2
+            },
+            {
+              "value": "tile",
+              "label": "Tile",
+              "multiply": 1.2
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "problem",
+          "label": "What is the main problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "squeaks-or-loose",
+              "label": "Squeaks or loose boards",
+              "multiply": 0.8
+            },
+            {
+              "value": "damaged-pieces",
+              "label": "A few damaged boards or cracked tiles"
+            },
+            {
+              "value": "water-damage-or-soft-spot",
+              "label": "Water damage or a soft, spongy spot",
+              "multiply": 2
+            },
+            {
+              "value": "something-else",
+              "label": "Something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_size",
+          "label": "How big is the problem area?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-spot",
+              "label": "One small spot"
+            },
+            {
+              "value": "several-spots",
+              "label": "Several spots or most of one room",
+              "multiply": 1.8
+            },
+            {
+              "value": "multiple-rooms",
+              "label": "More than one room",
+              "multiply": 3
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Flooring Estimate",
+      "subhead": "Answer a few quick questions and see a price range for your floors.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Floor Projects",
+      "subhead": "Real floors we've installed and refinished in homes like yours.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Don't Let Worn Floors Get Worse",
+      "subhead": "Loose boards and soft spots tend to spread. Get them looked at.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "New Floors Before the Holidays?",
+      "subhead": "Start planning now so your floors are ready for a full house.",
+      "cta": "Plan My Project"
+    },
+    {
+      "kind": "education",
+      "headline": "Vinyl Plank, Hardwood or Tile?",
+      "subhead": "Each fits a different room and budget. We help you compare.",
+      "cta": "Compare My Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Same Room. Brand New Floor.",
+      "subhead": "See how new flooring changes the whole feel of a space.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Neighborhood Flooring Crew",
+      "subhead": "Local installers who know the homes and styles around here.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Tired of Scratched, Dated Floors?",
+      "subhead": "Trade worn carpet and tired floors for something you'll love.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "New year, new floors - start planning your refresh"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring refresh: replace worn carpet and tired floors"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer is a great time to refinish hardwood floors"
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Get new floors in before holiday guests arrive"
+    },
+    {
+      "months": [
+        12
+      ],
+      "hook": "Remodeling next year? Line up your flooring quote now"
+    }
+  ],
+  "hashtags": [
+    "#Flooring",
+    "#NewFloors",
+    "#HardwoodFloors",
+    "#FloorRefinishing",
+    "#LVPFlooring",
+    "#VinylPlank",
+    "#TileFloors",
+    "#CarpetInstallation",
+    "#FlooringContractor",
+    "#FlooringNearMe",
+    "#HomeImprovement",
+    "#LocalContractor",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "Photos of Real Projects"
+  ],
+  "emergencyKeywords": [
+    "flooded floor",
+    "water under the floor",
+    "floor is sagging",
+    "floor collapsed",
+    "hole in the floor"
+  ],
+  "faq": [
+    {
+      "q": "How long does a flooring installation take?",
+      "a": "Most single rooms take a day or two, and whole-home projects often take several days to a week. Timing depends on the material, floor prep and how much furniture needs to be moved."
+    },
+    {
+      "q": "Do I need to move my furniture before installation?",
+      "a": "Ask us when you book. Many installers can move standard furniture, but it helps to clear small items, electronics and breakables ahead of time."
+    },
+    {
+      "q": "Can my hardwood floors be refinished instead of replaced?",
+      "a": "Often, yes. Solid hardwood can usually be sanded and refinished several times, while engineered wood depends on how thick the top layer is. We confirm after seeing the floor."
+    },
+    {
+      "q": "Which flooring works well with pets, kids and moisture?",
+      "a": "Luxury vinyl plank and tile handle moisture and scratches well, so they are popular for kitchens, baths and busy households. Hardwood and carpet can work too with the right finish or fiber."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. Your final quote is confirmed after we measure the space and check the condition of the subfloor."
+    }
+  ]
+}

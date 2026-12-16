@@ -1,0 +1,750 @@
+{
+  "id": "pest-control",
+  "name": "Pest Control",
+  "customerNoun": "exterminator",
+  "aliases": [
+    "pest control",
+    "exterminator",
+    "extermination",
+    "pest management",
+    "termite treatment",
+    "termite control",
+    "termite inspection",
+    "bed bug treatment",
+    "rodent control",
+    "mice removal",
+    "rat removal",
+    "ant control",
+    "cockroach treatment",
+    "mosquito control",
+    "wasp removal",
+    "bee removal",
+    "spider control",
+    "pest inspection",
+    "flea treatment"
+  ],
+  "services": [
+    {
+      "key": "one-time-pest-treatment",
+      "name": "One-Time Pest Treatment",
+      "description": "A single visit to treat ants, roaches, spiders and other common household pests inside and out.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 150,
+      "priceHigh": 300,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pest_type",
+          "label": "What pest are you seeing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ants",
+              "label": "Ants"
+            },
+            {
+              "value": "spiders-or-other",
+              "label": "Spiders, silverfish or other crawling insects"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            },
+            {
+              "value": "cockroaches",
+              "label": "Cockroaches",
+              "multiply": 1.25
+            },
+            {
+              "value": "fleas-or-ticks",
+              "label": "Fleas or ticks",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "home_size",
+          "label": "What kind of home is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "apartment-or-condo",
+              "label": "Apartment or condo",
+              "multiply": 0.85
+            },
+            {
+              "value": "house-under-2000",
+              "label": "House under 2,000 sq ft"
+            },
+            {
+              "value": "house-2000-to-3500",
+              "label": "House 2,000-3,500 sq ft",
+              "multiply": 1.2
+            },
+            {
+              "value": "house-over-3500",
+              "label": "House over 3,500 sq ft",
+              "multiply": 1.45
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "severity",
+          "label": "How bad is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "a-few",
+              "label": "Seeing a few here and there"
+            },
+            {
+              "value": "daily",
+              "label": "Seeing them every day",
+              "multiply": 1.15
+            },
+            {
+              "value": "heavy",
+              "label": "Heavy infestation in several rooms",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "recurring-pest-control",
+      "name": "Recurring Pest Control Plan",
+      "description": "Scheduled treatments that keep common pests out year-round. The first visit may cost more.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 100,
+      "priceHigh": 170,
+      "minCharge": 60,
+      "defaultQty": 1,
+      "durationHint": "30-60 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "frequency",
+          "label": "How often would you like service?",
+          "type": "select",
+          "options": [
+            {
+              "value": "monthly",
+              "label": "Every month",
+              "multiply": 0.6
+            },
+            {
+              "value": "every-two-months",
+              "label": "Every 2 months",
+              "multiply": 0.85
+            },
+            {
+              "value": "quarterly",
+              "label": "Every 3 months (quarterly)"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "home_size",
+          "label": "What kind of home is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "apartment-or-condo",
+              "label": "Apartment or condo",
+              "multiply": 0.85
+            },
+            {
+              "value": "house-under-2000",
+              "label": "House under 2,000 sq ft"
+            },
+            {
+              "value": "house-2000-to-3500",
+              "label": "House 2,000-3,500 sq ft",
+              "multiply": 1.2
+            },
+            {
+              "value": "house-over-3500",
+              "label": "House over 3,500 sq ft",
+              "multiply": 1.45
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pests_seen",
+          "label": "Which pests are you seeing now, if any?",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "rodent-control",
+      "name": "Rodent Control (Mice & Rats)",
+      "description": "Inspection, trapping and follow-up visits to deal with mice or rats in your home.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 250,
+      "priceHigh": 550,
+      "minCharge": 200,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours, plus follow-ups",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "rodent_type",
+          "label": "What are you dealing with?",
+          "type": "select",
+          "options": [
+            {
+              "value": "mice",
+              "label": "Mice"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            },
+            {
+              "value": "rats",
+              "label": "Rats",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "location",
+          "label": "Where are you noticing them?",
+          "type": "select",
+          "options": [
+            {
+              "value": "garage-or-outside",
+              "label": "Garage, shed or outside",
+              "multiply": 0.9
+            },
+            {
+              "value": "living-areas",
+              "label": "Kitchen or living areas"
+            },
+            {
+              "value": "attic-or-walls",
+              "label": "Attic, crawl space or inside walls",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "exclusion",
+          "label": "Do you want entry points sealed so they cannot return?",
+          "type": "select",
+          "options": [
+            {
+              "value": "trapping-only",
+              "label": "No, trapping only for now"
+            },
+            {
+              "value": "seal-entry-points",
+              "label": "Yes, seal the entry points",
+              "addLow": 250,
+              "addHigh": 900
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "termite-treatment",
+      "name": "Termite Treatment",
+      "description": "Treat an active termite problem or protect your home with a barrier or bait system.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 700,
+      "priceHigh": 1600,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "2-8 hours (tenting: 2-3 days)",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "treatment_type",
+          "label": "What kind of treatment do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "spot-treatment",
+              "label": "Spot treatment of one area",
+              "multiply": 0.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - I need an inspection first"
+            },
+            {
+              "value": "whole-home",
+              "label": "Whole-home liquid barrier or bait system"
+            },
+            {
+              "value": "tent-fumigation",
+              "label": "Tent fumigation",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "home_size",
+          "label": "How big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-1500",
+              "label": "Under 1,500 sq ft",
+              "multiply": 0.8
+            },
+            {
+              "value": "1500-to-2500",
+              "label": "1,500-2,500 sq ft"
+            },
+            {
+              "value": "2500-to-4000",
+              "label": "2,500-4,000 sq ft",
+              "multiply": 1.4
+            },
+            {
+              "value": "over-4000",
+              "label": "Over 4,000 sq ft",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "seen_damage",
+          "label": "Have you seen damaged wood, mud tubes or swarming insects?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "bed-bug-treatment",
+      "name": "Bed Bug Treatment",
+      "description": "Inspect and treat bedrooms and living areas for bed bugs, with follow-up visits as needed.",
+      "unit": "room",
+      "unitLabel": "per room",
+      "priceLow": 300,
+      "priceHigh": 550,
+      "minCharge": 400,
+      "defaultQty": 2,
+      "durationHint": "2-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "room_count",
+          "label": "How many rooms have bed bugs?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 10,
+          "help": "Count bedrooms plus any room with a couch or chair where bites happen."
+        },
+        {
+          "key": "method",
+          "label": "Do you have a treatment preference?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chemical",
+              "label": "Standard treatment (usually 2-3 visits)"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend what is right",
+              "multiply": 1.2
+            },
+            {
+              "value": "heat",
+              "label": "Heat treatment (usually one day)",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "severity",
+          "label": "How bad is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "early",
+              "label": "Just noticed bites or a few bugs"
+            },
+            {
+              "value": "established",
+              "label": "Seeing bugs or spots in several places",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "mosquito-treatment",
+      "name": "Mosquito Yard Treatment",
+      "description": "Treat your yard, shrubs and standing-water spots to cut down mosquitoes.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 80,
+      "priceHigh": 150,
+      "minCharge": 75,
+      "defaultQty": 1,
+      "durationHint": "30-60 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "yard_size",
+          "label": "How big is your yard?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1/4 acre)"
+            },
+            {
+              "value": "medium",
+              "label": "Medium (1/4-1/2 acre)",
+              "multiply": 1.3
+            },
+            {
+              "value": "large",
+              "label": "Large (1/2-1 acre)",
+              "multiply": 1.8
+            },
+            {
+              "value": "over-one-acre",
+              "label": "Over 1 acre",
+              "multiply": 2.6
+            }
+          ],
+          "required": true,
+          "help": "A typical suburban lot is about 1/4 acre."
+        },
+        {
+          "key": "plan",
+          "label": "One time or all season?",
+          "type": "select",
+          "options": [
+            {
+              "value": "seasonal",
+              "label": "Seasonal plan (about every 3-4 weeks)"
+            },
+            {
+              "value": "one-time",
+              "label": "One time, such as before an event",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "ticks_and_fleas",
+          "label": "Add tick and flea treatment?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 15,
+            "addHigh": 40
+          }
+        }
+      ]
+    },
+    {
+      "key": "stinging-insect-removal",
+      "name": "Wasp, Hornet & Bee Nest Removal",
+      "description": "Treat and remove wasp, hornet and yellow jacket nests, or relocate honey bees where possible.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 150,
+      "priceHigh": 325,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "insect_type",
+          "label": "What kind of insect is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wasps-or-hornets",
+              "label": "Wasps or hornets"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.1
+            },
+            {
+              "value": "yellow-jackets",
+              "label": "Yellow jackets",
+              "multiply": 1.2
+            },
+            {
+              "value": "honey-bees",
+              "label": "Honey bees",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "nest_location",
+          "label": "Where is the nest?",
+          "type": "select",
+          "options": [
+            {
+              "value": "easy-reach",
+              "label": "Easy to reach (eaves, shrub, ground)"
+            },
+            {
+              "value": "high-up",
+              "label": "High up (second story or tall tree)",
+              "multiply": 1.4
+            },
+            {
+              "value": "inside-structure",
+              "label": "Inside a wall, attic or chimney",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "multiple_nests",
+          "label": "Is there more than one nest?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.4
+          }
+        }
+      ]
+    },
+    {
+      "key": "pest-inspection",
+      "name": "Pest & Termite Inspection",
+      "description": "A full check of your home for termites and other pests, with a written report if you need one.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 85,
+      "priceHigh": 160,
+      "minCharge": 75,
+      "defaultQty": 1,
+      "durationHint": "45-90 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "purpose",
+          "label": "Why do you need the inspection?",
+          "type": "select",
+          "options": [
+            {
+              "value": "general-check",
+              "label": "General check - I want to know what is going on"
+            },
+            {
+              "value": "real-estate-report",
+              "label": "Report for a home sale or loan",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "home_size",
+          "label": "How big is the home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-2000",
+              "label": "Under 2,000 sq ft"
+            },
+            {
+              "value": "2000-to-3500",
+              "label": "2,000-3,500 sq ft",
+              "multiply": 1.15
+            },
+            {
+              "value": "over-3500",
+              "label": "Over 3,500 sq ft",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Pest Control Estimate Online",
+      "subhead": "Tell us what you are seeing and get a price range for treatment.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See How We Handle Pests",
+      "subhead": "Real jobs from local homes, from first inspection to follow-up.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "See One? There May Be More",
+      "subhead": "Most pest problems grow quietly. Treating early is simpler.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Warm Weather Wakes Up Pests",
+      "subhead": "Ants, wasps and mosquitoes get active fast. Get ahead of them.",
+      "cta": "Plan My Treatment"
+    },
+    {
+      "kind": "education",
+      "headline": "One Visit or a Regular Plan?",
+      "subhead": "Some pests need one treatment. Others need a schedule. Find out.",
+      "cta": "Find My Plan"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Pests Out. Peace of Mind In.",
+      "subhead": "See what a treatment plan looks like from start to finish.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Local Pest Control Near You",
+      "subhead": "A nearby team that knows the pests common to this area.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Hearing Scratching in the Walls?",
+      "subhead": "Mice and rats do not move out on their own. Get them handled.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring is ant and termite swarm season - get checked"
+    },
+    {
+      "months": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "hook": "Mosquitoes are out - take back your backyard"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "hook": "Wasp and hornet nests grow all summer - act early"
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Mice head indoors as it cools down - seal them out"
+    },
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Winter is when rodents settle into attics and walls"
+    }
+  ],
+  "hashtags": [
+    "#PestControl",
+    "#Exterminator",
+    "#TermiteControl",
+    "#BedBugTreatment",
+    "#RodentControl",
+    "#MosquitoControl",
+    "#AntControl",
+    "#WaspRemoval",
+    "#PestPrevention",
+    "#PestControlNearMe",
+    "#HomeProtection",
+    "#LocalBusiness",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "allergic reaction",
+    "trouble breathing",
+    "stung multiple times",
+    "bee swarm",
+    "swarm inside the house",
+    "wasps inside the house",
+    "bat in the house",
+    "snake in the house",
+    "bitten by a rat"
+  ],
+  "faq": [
+    {
+      "q": "Are the treatments safe for kids and pets?",
+      "a": "Products are applied according to their label directions, and your technician will tell you how long to keep kids and pets away from treated areas. Tell us about pets, fish tanks and health concerns before the visit."
+    },
+    {
+      "q": "How many visits will it take to get rid of the problem?",
+      "a": "It depends on the pest. Ants and spiders often respond to one treatment, while roaches, bed bugs and rodents commonly need follow-up visits."
+    },
+    {
+      "q": "Do I need to do anything before the treatment?",
+      "a": "A little prep helps: clear access to baseboards and under sinks, store food and note where you have seen activity. Bed bug and flea treatments come with a specific prep list."
+    },
+    {
+      "q": "Should I choose a one-time treatment or a recurring plan?",
+      "a": "A one-time visit can handle a single, contained problem. A recurring plan makes sense if pests keep coming back or you want year-round prevention."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. The final price is confirmed after an inspection shows the type of pest and how far it has spread."
+    }
+  ]
+}

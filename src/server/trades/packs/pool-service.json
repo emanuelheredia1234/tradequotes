@@ -1,0 +1,758 @@
+{
+  "id": "pool-service",
+  "name": "Pool Service",
+  "customerNoun": "pool service company",
+  "aliases": [
+    "pool service",
+    "pool cleaning",
+    "pool maintenance",
+    "pool company",
+    "pool repair",
+    "pool equipment repair",
+    "pool pump repair",
+    "pool opening",
+    "pool closing",
+    "pool winterizing",
+    "green pool",
+    "weekly pool service",
+    "pool filter",
+    "pool heater repair",
+    "pool technician",
+    "swimming pool",
+    "pool care",
+    "salt water pool"
+  ],
+  "services": [
+    {
+      "key": "weekly-pool-service",
+      "name": "Weekly Pool Cleaning (Monthly Plan)",
+      "description": "Regular visits to skim, brush, vacuum, empty baskets, check equipment and balance the water. Priced per month.",
+      "unit": "job",
+      "unitLabel": "per month",
+      "priceLow": 130,
+      "priceHigh": 210,
+      "minCharge": 60,
+      "defaultQty": 1,
+      "durationHint": "30-60 minutes per visit",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pool_size",
+          "label": "How big is your pool?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (plunge pool or under 10,000 gallons)",
+              "multiply": 0.85
+            },
+            {
+              "value": "average",
+              "label": "Average (about 15 x 30 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (bigger than 18 x 36 ft)",
+              "multiply": 1.25
+            }
+          ],
+          "required": true,
+          "help": "Not sure? Most backyard in-ground pools are average size."
+        },
+        {
+          "key": "service_plan",
+          "label": "What kind of plan do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chemicals-only",
+              "label": "Water testing and chemicals only",
+              "multiply": 0.6
+            },
+            {
+              "value": "every-other-week",
+              "label": "Full cleaning every other week",
+              "multiply": 0.65
+            },
+            {
+              "value": "weekly",
+              "label": "Full cleaning every week"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "debris_level",
+          "label": "How much debris gets in the pool?",
+          "type": "select",
+          "options": [
+            {
+              "value": "screened",
+              "label": "Very little (screened in or no trees)",
+              "multiply": 0.9
+            },
+            {
+              "value": "some",
+              "label": "Some leaves and dirt"
+            },
+            {
+              "value": "heavy",
+              "label": "A lot (trees or plants overhead)",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "attached_spa",
+          "label": "Is there an attached spa or hot tub?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "one-time-pool-cleaning",
+      "name": "One-Time Pool Cleaning",
+      "description": "A single visit to skim, brush, vacuum, clean baskets and balance the water.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 120,
+      "priceHigh": 220,
+      "minCharge": 95,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pool_size",
+          "label": "How big is your pool?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (plunge pool or under 10,000 gallons)",
+              "multiply": 0.85
+            },
+            {
+              "value": "average",
+              "label": "Average (about 15 x 30 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (bigger than 18 x 36 ft)",
+              "multiply": 1.25
+            }
+          ],
+          "required": true,
+          "help": "Not sure? Most backyard in-ground pools are average size."
+        },
+        {
+          "key": "pool_condition",
+          "label": "What shape is the pool in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "clear",
+              "label": "Clear water, just needs a cleaning"
+            },
+            {
+              "value": "dirty",
+              "label": "Cloudy or lots of leaves and dirt",
+              "multiply": 1.5
+            }
+          ],
+          "required": true,
+          "help": "If the water is green, choose Green Pool Cleanup instead."
+        },
+        {
+          "key": "attached_spa",
+          "label": "Is there an attached spa or hot tub?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "pool-opening",
+      "name": "Pool Opening",
+      "description": "Remove and store the cover, reconnect equipment, start the system and balance the water for the season.",
+      "unit": "job",
+      "unitLabel": "per opening",
+      "priceLow": 225,
+      "priceHigh": 400,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pool_type",
+          "label": "What kind of pool is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "above-ground",
+              "label": "Above-ground",
+              "multiply": 0.7
+            },
+            {
+              "value": "in-ground",
+              "label": "In-ground"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "water_condition",
+          "label": "What did the water look like last time you checked?",
+          "type": "select",
+          "options": [
+            {
+              "value": "clear",
+              "label": "Clear or a little cloudy"
+            },
+            {
+              "value": "green",
+              "label": "Green or swampy",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - the cover is still on"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "extra_equipment",
+          "label": "Do you have a heater, attached spa or water features?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "pool-closing",
+      "name": "Pool Closing & Winterizing",
+      "description": "Balance the water, blow out and plug the lines, protect the equipment and put the cover on for winter.",
+      "unit": "job",
+      "unitLabel": "per closing",
+      "priceLow": 250,
+      "priceHigh": 450,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pool_type",
+          "label": "What kind of pool is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "above-ground",
+              "label": "Above-ground",
+              "multiply": 0.7
+            },
+            {
+              "value": "in-ground",
+              "label": "In-ground"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cover_type",
+          "label": "What kind of winter cover do you have?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard cover with water bags or a cable"
+            },
+            {
+              "value": "safety",
+              "label": "Anchored safety cover",
+              "multiply": 1.1
+            },
+            {
+              "value": "need-one",
+              "label": "I need a new cover (quoted separately)"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "extra_equipment",
+          "label": "Do you have a heater, attached spa or water features?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "key": "green-pool-cleanup",
+      "name": "Green Pool Cleanup",
+      "description": "Clear out debris, shock and treat the water, clean the filter and bring a green pool back to clear.",
+      "unit": "job",
+      "unitLabel": "per cleanup",
+      "priceLow": 350,
+      "priceHigh": 700,
+      "minCharge": 200,
+      "defaultQty": 1,
+      "durationHint": "2-4 visits over 1-2 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "green_level",
+          "label": "How bad is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Light green - I can still see the bottom",
+              "multiply": 0.7
+            },
+            {
+              "value": "dark",
+              "label": "Dark green - I cannot see the bottom"
+            },
+            {
+              "value": "swamp",
+              "label": "Black or swampy with heavy debris",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pool_size",
+          "label": "How big is your pool?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (plunge pool or under 10,000 gallons)",
+              "multiply": 0.85
+            },
+            {
+              "value": "average",
+              "label": "Average (about 15 x 30 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (bigger than 18 x 36 ft)",
+              "multiply": 1.3
+            }
+          ],
+          "required": true,
+          "help": "Not sure? Most backyard in-ground pools are average size."
+        },
+        {
+          "key": "equipment_running",
+          "label": "Are the pump and filter currently working?",
+          "type": "boolean",
+          "help": "Clearing the water depends on working circulation. Repairs are quoted separately."
+        }
+      ]
+    },
+    {
+      "key": "pool-equipment-repair",
+      "name": "Pool Equipment Repair",
+      "description": "Diagnose and repair pumps, filters, heaters, salt systems, timers and automatic cleaners.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 250,
+      "priceHigh": 600,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "equipment",
+          "label": "Which equipment has the problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "cleaner",
+              "label": "Automatic pool cleaner",
+              "multiply": 0.6
+            },
+            {
+              "value": "filter",
+              "label": "Filter",
+              "multiply": 0.9
+            },
+            {
+              "value": "pump",
+              "label": "Pump or motor"
+            },
+            {
+              "value": "controls",
+              "label": "Timer, lights or controls"
+            },
+            {
+              "value": "salt-system",
+              "label": "Salt chlorine system",
+              "multiply": 1.2
+            },
+            {
+              "value": "heater",
+              "label": "Heater",
+              "multiply": 1.4
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "symptom",
+          "label": "What is it doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wont-turn-on",
+              "label": "Will not turn on"
+            },
+            {
+              "value": "leaking",
+              "label": "Leaking water"
+            },
+            {
+              "value": "noisy",
+              "label": "Loud or unusual noise"
+            },
+            {
+              "value": "weak-flow",
+              "label": "Weak flow or high filter pressure"
+            },
+            {
+              "value": "not-heating",
+              "label": "Not heating"
+            },
+            {
+              "value": "other",
+              "label": "Something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "equipment_details",
+          "label": "Anything else we should know? (age, error codes)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "pool-pump-replacement",
+      "name": "Pool Pump Replacement",
+      "description": "Remove a failed pool pump and install, plumb and wire a new one.",
+      "unit": "job",
+      "unitLabel": "per pump",
+      "priceLow": 850,
+      "priceHigh": 1450,
+      "minCharge": 400,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pump_type",
+          "label": "What kind of pump do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "above-ground",
+              "label": "Above-ground pool pump",
+              "multiply": 0.5
+            },
+            {
+              "value": "single-speed",
+              "label": "In-ground, single-speed or two-speed"
+            },
+            {
+              "value": "variable-speed",
+              "label": "In-ground, variable-speed (energy saving)",
+              "multiply": 1.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one",
+              "multiply": 1.5
+            }
+          ],
+          "required": true,
+          "help": "Under current energy rules, most new in-ground pool pumps are variable-speed."
+        },
+        {
+          "key": "pool_features",
+          "label": "What does the pump run?",
+          "type": "select",
+          "options": [
+            {
+              "value": "pool-only",
+              "label": "Just the pool"
+            },
+            {
+              "value": "pool-plus",
+              "label": "Pool plus a spa or water features",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pad_rework",
+          "label": "Does the plumbing or wiring at the equipment need repair too?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 500
+          }
+        }
+      ]
+    },
+    {
+      "key": "pool-filter-service",
+      "name": "Filter Cleaning & Replacement",
+      "description": "Deep clean your pool filter, change the sand or cartridges, or replace a worn-out filter.",
+      "unit": "job",
+      "unitLabel": "per filter",
+      "priceLow": 100,
+      "priceHigh": 200,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "filter_work",
+          "label": "What do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "clean-cartridge",
+              "label": "Clean a cartridge filter"
+            },
+            {
+              "value": "clean-de",
+              "label": "Take apart and clean a DE filter",
+              "multiply": 1.3
+            },
+            {
+              "value": "new-cartridges",
+              "label": "Replace the filter cartridges",
+              "multiply": 2.5
+            },
+            {
+              "value": "sand-change",
+              "label": "Change the sand in a sand filter",
+              "multiply": 3
+            },
+            {
+              "value": "replace-filter",
+              "label": "Replace the whole filter",
+              "multiply": 4,
+              "addLow": 500,
+              "addHigh": 900
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - please take a look"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pool_type",
+          "label": "What kind of pool is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "above-ground",
+              "label": "Above-ground",
+              "multiply": 0.8
+            },
+            {
+              "value": "in-ground",
+              "label": "In-ground"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "high_pressure",
+          "label": "Is the filter pressure high or the water flow weak?",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Pool Service Estimate",
+      "subhead": "Tell us about your pool. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Pools We've Brought Back",
+      "subhead": "Real photos of real pools we care for. Take a look.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Pool Turning Green?",
+      "subhead": "Algae spreads the longer it sits. Request a cleanup quote.",
+      "cta": "Request Cleanup Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Pool Season Is Almost Here",
+      "subhead": "Schedule your pool opening now and be ready for the first warm day.",
+      "cta": "Book My Pool Opening"
+    },
+    {
+      "kind": "education",
+      "headline": "Why Is My Pool Cloudy?",
+      "subhead": "It often comes down to filtration or water balance. We check both.",
+      "cta": "Ask a Pool Pro"
+    },
+    {
+      "kind": "before_after",
+      "headline": "From Green to Clean",
+      "subhead": "See real pools go from swampy to swim-ready.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Pool Service",
+      "subhead": "A local team for weekly cleaning, openings, closings and repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Spend Weekends Swimming",
+      "subhead": "Leave the skimming, brushing and water testing to a pro.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Pool opening season is here. Get on the schedule early."
+    },
+    {
+      "months": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "hook": "Enjoy your pool this summer and leave the cleaning to us."
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Time to think about closing your pool before the first freeze."
+    },
+    {
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ],
+      "hook": "The quiet season is a good time for pool equipment repairs."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Hot weather and heavy use can turn water green. Stay ahead of it."
+    }
+  ],
+  "hashtags": [
+    "#PoolService",
+    "#PoolCleaning",
+    "#PoolMaintenance",
+    "#PoolCare",
+    "#PoolRepair",
+    "#PoolOpening",
+    "#PoolClosing",
+    "#GreenToClean",
+    "#PoolPro",
+    "#PoolServiceNearMe",
+    "#LocalPoolService",
+    "#SwimmingPool",
+    "#PoolSeason",
+    "#BackyardPool"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Pools",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "electric shock",
+    "tingling in the water",
+    "shocked in pool",
+    "chlorine gas",
+    "chemical fumes",
+    "gas smell",
+    "burning smell",
+    "sparking",
+    "pump smoking",
+    "drain cover missing",
+    "broken drain cover",
+    "pool overflowing"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing your pool, its equipment and the water condition."
+    },
+    {
+      "q": "Are chemicals included in weekly service?",
+      "a": "Plans differ, so we spell out what is included in your written quote. Routine balancing chemicals are often part of a full-service plan, while large doses for algae or storm cleanup may be billed separately."
+    },
+    {
+      "q": "How long does it take to clear a green pool?",
+      "a": "Light algae can clear in a few days. A dark green or black pool usually takes one to two weeks and several visits, and it depends on the pump and filter working properly."
+    },
+    {
+      "q": "When should I open or close my pool?",
+      "a": "It depends on your climate. Many owners open once daytime temperatures stay warm and close before the first hard freeze. We can suggest timing for your area."
+    },
+    {
+      "q": "Should I repair or replace my pool pump?",
+      "a": "It depends on the age of the pump and what failed. We diagnose the problem first and explain both options, including energy use, so you can decide."
+    }
+  ]
+}

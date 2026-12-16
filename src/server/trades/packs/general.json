@@ -1,0 +1,260 @@
+{
+  "id": "general",
+  "name": "Home Services",
+  "customerNoun": "contractor",
+  "aliases": [
+    "contractor",
+    "home services",
+    "home improvement",
+    "general contractor",
+    "repairs",
+    "installation",
+    "maintenance",
+    "property services"
+  ],
+  "services": [
+    {
+      "key": "service-call",
+      "name": "Service Call / Repair",
+      "description": "A visit to diagnose and fix a specific problem.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 125,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "problem_size",
+          "label": "How big is the problem?",
+          "type": "select",
+          "required": true,
+          "options": [
+            { "value": "small", "label": "Small - one quick fix", "multiply": 1 },
+            { "value": "medium", "label": "Medium - a few hours of work", "multiply": 1.8 },
+            { "value": "large", "label": "Large - most of a day", "multiply": 3.2 }
+          ]
+        },
+        {
+          "key": "parts_needed",
+          "label": "Will parts or materials be needed?",
+          "type": "boolean",
+          "whenTrue": { "addLow": 40, "addHigh": 250 }
+        }
+      ]
+    },
+    {
+      "key": "hourly-work",
+      "name": "Hourly Labor",
+      "description": "Skilled labor billed by the hour for jobs that are hard to scope up front.",
+      "unit": "hour",
+      "unitLabel": "per hour",
+      "priceLow": 70,
+      "priceHigh": 120,
+      "minCharge": 140,
+      "defaultQty": 3,
+      "durationHint": "2-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "hours",
+          "label": "About how many hours of work do you expect?",
+          "type": "number",
+          "unit": "hours",
+          "min": 1,
+          "max": 80,
+          "role": "quantity",
+          "help": "A rough guess is fine."
+        },
+        {
+          "key": "helpers",
+          "label": "Is this a two-person job?",
+          "type": "boolean",
+          "whenTrue": { "multiply": 1.8 }
+        }
+      ]
+    },
+    {
+      "key": "small-project",
+      "name": "Small Project",
+      "description": "A defined job that takes a day or two, such as a small install or repair project.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 600,
+      "priceHigh": 1800,
+      "minCharge": 400,
+      "defaultQty": 1,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "scope",
+          "label": "Which best describes the job?",
+          "type": "select",
+          "required": true,
+          "options": [
+            { "value": "simple", "label": "Simple - one area, standard materials", "multiply": 1 },
+            { "value": "typical", "label": "Typical - a couple of areas", "multiply": 1.6 },
+            { "value": "complex", "label": "Complex - several areas or custom work", "multiply": 2.4 }
+          ]
+        },
+        {
+          "key": "materials",
+          "label": "Who supplies the materials?",
+          "type": "select",
+          "options": [
+            { "value": "contractor", "label": "Please include materials", "multiply": 1 },
+            { "value": "owner", "label": "I already have the materials", "multiply": 0.7 }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "medium-project",
+      "name": "Medium Project",
+      "description": "A multi-day project such as a room update or a larger installation.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 3500,
+      "priceHigh": 9000,
+      "minCharge": 2500,
+      "defaultQty": 1,
+      "durationHint": "3-10 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "scope",
+          "label": "How much of the home is involved?",
+          "type": "select",
+          "required": true,
+          "options": [
+            { "value": "one-room", "label": "One room or area", "multiply": 1 },
+            { "value": "two-rooms", "label": "Two or three rooms or areas", "multiply": 1.7 },
+            { "value": "whole-floor", "label": "A whole floor or the exterior", "multiply": 2.6 }
+          ]
+        },
+        {
+          "key": "finish",
+          "label": "What finish level are you after?",
+          "type": "select",
+          "options": [
+            { "value": "standard", "label": "Standard", "multiply": 1 },
+            { "value": "upgraded", "label": "Upgraded", "multiply": 1.3 },
+            { "value": "premium", "label": "Premium", "multiply": 1.7 }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "large-project",
+      "name": "Large Project",
+      "description": "A major project that needs an on-site visit to scope properly.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 15000,
+      "priceHigh": 40000,
+      "minCharge": 10000,
+      "defaultQty": 1,
+      "durationHint": "2-8 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "scope",
+          "label": "How large is the project?",
+          "type": "select",
+          "required": true,
+          "options": [
+            { "value": "single-space", "label": "One major space", "multiply": 1 },
+            { "value": "multiple-spaces", "label": "Several spaces", "multiply": 1.8 },
+            { "value": "whole-home", "label": "Whole home", "multiply": 3 }
+          ]
+        },
+        {
+          "key": "plans",
+          "label": "Do you already have plans or drawings?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "maintenance-visit",
+      "name": "Maintenance Visit",
+      "description": "A scheduled check-up and tune-up to keep things working.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 95,
+      "priceHigh": 220,
+      "minCharge": 95,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "property_size",
+          "label": "How large is the property?",
+          "type": "select",
+          "options": [
+            { "value": "small", "label": "Small home or condo", "multiply": 1 },
+            { "value": "average", "label": "Average home", "multiply": 1.3 },
+            { "value": "large", "label": "Large home", "multiply": 1.8 }
+          ]
+        },
+        {
+          "key": "recurring",
+          "label": "Would you like this on a regular schedule?",
+          "type": "boolean"
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    { "kind": "offer", "headline": "Get a price range in a minute", "subhead": "Answer a few quick questions about your project.", "cta": "Get My Estimate" },
+    { "kind": "proof", "headline": "See our recent work", "subhead": "Real jobs for real neighbors.", "cta": "Get My Estimate" },
+    { "kind": "urgency", "headline": "Small problems grow", "subhead": "A quick fix now beats a big repair later.", "cta": "Request a Visit" },
+    { "kind": "seasonal", "headline": "Get it done this season", "subhead": "Book your project before the calendar fills.", "cta": "Check Availability" },
+    { "kind": "education", "headline": "What will your project cost?", "subhead": "See the main things that change the price.", "cta": "See My Range" },
+    { "kind": "before_after", "headline": "Before and after", "subhead": "The same home, a very different result.", "cta": "Get My Estimate" },
+    { "kind": "local", "headline": "Your local crew", "subhead": "We live and work right here.", "cta": "Get My Estimate" },
+    { "kind": "pain_point", "headline": "Tired of waiting on a quote?", "subhead": "See a price range online, then pick a visit time.", "cta": "Get My Estimate" }
+  ],
+  "seasonalHooks": [
+    { "months": [3, 4, 5], "hook": "Spring projects book up fast" },
+    { "months": [6, 7, 8], "hook": "Summer is prime time for outdoor work" },
+    { "months": [9, 10], "hook": "Get your home ready before the cold" },
+    { "months": [11, 12, 1, 2], "hook": "Indoor projects for the winter months" }
+  ],
+  "hashtags": [
+    "#homeimprovement",
+    "#homerepair",
+    "#contractor",
+    "#homeprojects",
+    "#beforeandafter",
+    "#localbusiness",
+    "#homeowner",
+    "#homeservices",
+    "#renovation",
+    "#supportlocal"
+  ],
+  "trustBadges": ["Free Estimates", "Licensed & Insured", "Locally Owned", "Satisfaction Focused"],
+  "emergencyKeywords": [
+    "gas smell",
+    "smell gas",
+    "sparking",
+    "smoke",
+    "fire",
+    "flooding",
+    "burst pipe",
+    "carbon monoxide",
+    "exposed wires",
+    "ceiling collapsing"
+  ],
+  "faq": [
+    { "q": "How accurate is the online estimate?", "a": "It is a range based on your answers and our price list. The exact price is confirmed in writing after we see the job." },
+    { "q": "Is the on-site visit free?", "a": "Ask us when you book. We will tell you up front if a visit or diagnostic fee applies." },
+    { "q": "How soon can you start?", "a": "It depends on the season and the size of the job. You can see our next open visit times when you get your estimate." },
+    { "q": "Do I need to be home for the visit?", "a": "For most jobs yes, so we can see the work area and answer your questions." },
+    { "q": "What should I have ready?", "a": "Photos of the area and any measurements you have help us give you a tighter range." }
+  ]
+}

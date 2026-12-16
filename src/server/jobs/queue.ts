@@ -54,6 +54,7 @@ export interface EnqueueOptions {
   priority?: number;
   /** While a job with this key is queued or running, enqueueing again is a no-op. */
   dedupeKey?: string;
+  /** Defaults to the handler's own maxAttempts, then 3. */
   maxAttempts?: number;
   businessId?: string;
 }
@@ -68,6 +69,8 @@ export async function enqueue<T extends JobType>(
   const db = tx ?? (await getDb());
   const id = newId("job");
   const runAt = opts.runAt ?? new Date(Date.now() + (opts.delayMs ?? 0));
+  // A handler may declare how often its job is worth retrying; an explicit option still wins.
+  const maxAttempts = opts.maxAttempts ?? (await handlers())[type]?.maxAttempts ?? 3;
   const inserted = await db
     .insert(schema.jobs)
     .values({
@@ -76,7 +79,7 @@ export async function enqueue<T extends JobType>(
       payload: payload as Record<string, unknown>,
       priority: opts.priority ?? 100,
       runAt,
-      maxAttempts: opts.maxAttempts ?? 3,
+      maxAttempts,
       dedupeKey: opts.dedupeKey ?? null,
       businessId: opts.businessId ?? null,
     })
@@ -84,8 +87,15 @@ export async function enqueue<T extends JobType>(
     .returning({ id: schema.jobs.id });
   if (inserted.length === 0) return null;
   // Always wake the worker: it either runs the job now or re-arms its timer for the new due time.
-  state.emitter.emit("wake");
+  wakeWorker();
+  // Inside the caller's transaction the row stays invisible until it commits, and a worker
+  // woken too early would find nothing and sleep until its next sweep. Nudge it again shortly.
+  if (tx) for (const ms of [150, 1500]) setTimeout(wakeWorker, ms).unref?.();
   return id;
+}
+
+function wakeWorker(): void {
+  state.emitter.emit("wake");
 }
 
 export function onWake(listener: () => void): () => void {

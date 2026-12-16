@@ -1,0 +1,801 @@
+{
+  "id": "junk-removal",
+  "name": "Junk Removal",
+  "customerNoun": "junk removal company",
+  "aliases": [
+    "junk removal",
+    "junk hauling",
+    "haul away",
+    "junk pickup",
+    "trash removal",
+    "debris removal",
+    "furniture removal",
+    "appliance removal",
+    "mattress removal",
+    "garage cleanout",
+    "estate cleanout",
+    "house cleanout",
+    "basement cleanout",
+    "hot tub removal",
+    "shed removal",
+    "yard waste removal",
+    "construction debris",
+    "hoarder cleanout",
+    "junk haulers"
+  ],
+  "services": [
+    {
+      "key": "junk-removal",
+      "name": "Junk Removal & Haul-Away",
+      "description": "We do the lifting, loading and hauling to clear out household junk, furniture and clutter.",
+      "unit": "job",
+      "unitLabel": "per load",
+      "priceLow": 200,
+      "priceHigh": 320,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "30 minutes - 3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "load_size",
+          "label": "About how much junk is there?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single-item",
+              "label": "One or two items",
+              "multiply": 0.5
+            },
+            {
+              "value": "eighth",
+              "label": "A small pile (about 1 pickup truck bed)",
+              "multiply": 0.7
+            },
+            {
+              "value": "quarter",
+              "label": "About a quarter of a truck"
+            },
+            {
+              "value": "half",
+              "label": "About half a truck",
+              "multiply": 1.6
+            },
+            {
+              "value": "three-quarter",
+              "label": "About three quarters of a truck",
+              "multiply": 2.2
+            },
+            {
+              "value": "full",
+              "label": "A full truck",
+              "multiply": 2.75
+            },
+            {
+              "value": "more",
+              "label": "More than one truckload",
+              "multiply": 4
+            }
+          ],
+          "required": true,
+          "help": "Not sure? Pick the closest match. We confirm the amount when we see it."
+        },
+        {
+          "key": "item_location",
+          "label": "Where are the items?",
+          "type": "select",
+          "options": [
+            {
+              "value": "curbside",
+              "label": "At the curb, in the driveway or in the garage",
+              "multiply": 0.9
+            },
+            {
+              "value": "ground-floor",
+              "label": "Inside on the ground floor"
+            },
+            {
+              "value": "stairs",
+              "label": "Upstairs, in a basement or in the backyard",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "heavy_material",
+          "label": "Is any of it concrete, dirt, brick or roofing?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          },
+          "help": "Heavy material costs more to dump and may need its own load."
+        }
+      ]
+    },
+    {
+      "key": "furniture-removal",
+      "name": "Furniture & Mattress Removal",
+      "description": "Pick up and haul away old couches, mattresses, dressers, tables and other bulky furniture.",
+      "unit": "each",
+      "unitLabel": "per item",
+      "priceLow": 80,
+      "priceHigh": 140,
+      "minCharge": 85,
+      "defaultQty": 1,
+      "durationHint": "15-45 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "item_count",
+          "label": "How many pieces?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "1 item",
+              "qty": 1
+            },
+            {
+              "value": "two-three",
+              "label": "2 or 3 items",
+              "qty": 2.2
+            },
+            {
+              "value": "four-six",
+              "label": "4 to 6 items",
+              "qty": 3.6
+            },
+            {
+              "value": "seven-plus",
+              "label": "7 or more items",
+              "qty": 5.5
+            }
+          ],
+          "required": true,
+          "help": "Larger pickups usually cost less per item."
+        },
+        {
+          "key": "item_type",
+          "label": "What kind of furniture is it mostly?",
+          "type": "select",
+          "options": [
+            {
+              "value": "mattress",
+              "label": "Mattresses or box springs"
+            },
+            {
+              "value": "standard",
+              "label": "Sofas, chairs, dressers or tables",
+              "multiply": 1.1
+            },
+            {
+              "value": "oversized",
+              "label": "Oversized (sectional, sleeper sofa, hutch, treadmill)",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "item_location",
+          "label": "Where are the items?",
+          "type": "select",
+          "options": [
+            {
+              "value": "curbside",
+              "label": "At the curb, in the driveway or in the garage",
+              "multiply": 0.9
+            },
+            {
+              "value": "ground-floor",
+              "label": "Inside on the ground floor"
+            },
+            {
+              "value": "stairs",
+              "label": "Upstairs, in a basement or in the backyard",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "appliance-removal",
+      "name": "Appliance Removal",
+      "description": "Haul away old refrigerators, washers, dryers, stoves and other appliances for recycling or disposal.",
+      "unit": "each",
+      "unitLabel": "per appliance",
+      "priceLow": 80,
+      "priceHigh": 150,
+      "minCharge": 85,
+      "defaultQty": 1,
+      "durationHint": "15-45 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "appliance_count",
+          "label": "How many appliances?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "1 appliance",
+              "qty": 1
+            },
+            {
+              "value": "two",
+              "label": "2 appliances",
+              "qty": 1.8
+            },
+            {
+              "value": "three-four",
+              "label": "3 or 4 appliances",
+              "qty": 2.8
+            },
+            {
+              "value": "five-plus",
+              "label": "5 or more appliances",
+              "qty": 4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "appliance_type",
+          "label": "What kind of appliance is it mostly?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Washer, dryer, stove or dishwasher"
+            },
+            {
+              "value": "water-heater",
+              "label": "Water heater",
+              "multiply": 1.1
+            },
+            {
+              "value": "refrigerant",
+              "label": "Refrigerator, freezer or air conditioner",
+              "multiply": 1.25
+            }
+          ],
+          "required": true,
+          "help": "Appliances with refrigerant need special handling at disposal."
+        },
+        {
+          "key": "item_location",
+          "label": "Where are the items?",
+          "type": "select",
+          "options": [
+            {
+              "value": "curbside",
+              "label": "At the curb, in the driveway or in the garage",
+              "multiply": 0.9
+            },
+            {
+              "value": "ground-floor",
+              "label": "Inside on the ground floor"
+            },
+            {
+              "value": "stairs",
+              "label": "Upstairs, in a basement or in the backyard",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "is_disconnected",
+          "label": "Is it already disconnected?",
+          "type": "boolean",
+          "help": "Gas and water lines should be disconnected before we arrive."
+        }
+      ]
+    },
+    {
+      "key": "garage-basement-cleanout",
+      "name": "Garage, Basement & Attic Cleanout",
+      "description": "Clear out a cluttered garage, basement, attic or storage unit and haul everything away.",
+      "unit": "job",
+      "unitLabel": "per cleanout",
+      "priceLow": 400,
+      "priceHigh": 800,
+      "minCharge": 200,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "space_type",
+          "label": "Which space are we clearing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-car-garage",
+              "label": "One-car garage, shed or storage unit"
+            },
+            {
+              "value": "attic",
+              "label": "Attic",
+              "multiply": 1.3
+            },
+            {
+              "value": "two-car-garage",
+              "label": "Two-car garage",
+              "multiply": 1.6
+            },
+            {
+              "value": "basement",
+              "label": "Basement",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "how_full",
+          "label": "How full is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Some clutter (under half full)",
+              "multiply": 0.6
+            },
+            {
+              "value": "half",
+              "label": "About half full"
+            },
+            {
+              "value": "packed",
+              "label": "Packed full",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "keep_items",
+          "label": "Is there anything we should leave behind?",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "estate-cleanout",
+      "name": "Estate & Whole-Home Cleanout",
+      "description": "Empty an entire home of furniture, belongings and trash for a move, sale or estate.",
+      "unit": "job",
+      "unitLabel": "per home",
+      "priceLow": 1400,
+      "priceHigh": 2800,
+      "minCharge": 500,
+      "defaultQty": 1,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "How big is the home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-bed",
+              "label": "Apartment or 1 bedroom",
+              "multiply": 0.6
+            },
+            {
+              "value": "two-bed",
+              "label": "2 bedrooms"
+            },
+            {
+              "value": "three-bed",
+              "label": "3 bedrooms",
+              "multiply": 1.5
+            },
+            {
+              "value": "four-plus",
+              "label": "4 or more bedrooms",
+              "multiply": 2.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "how_full",
+          "label": "How full is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Lightly furnished",
+              "multiply": 0.7
+            },
+            {
+              "value": "normal",
+              "label": "Normally furnished"
+            },
+            {
+              "value": "very-full",
+              "label": "Very full or cluttered in every room",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "extra_spaces",
+          "label": "Does that include a full garage, basement or attic?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "yard-construction-debris",
+      "name": "Yard Waste & Construction Debris",
+      "description": "Haul away brush, branches and yard waste or the debris left over from a remodel.",
+      "unit": "job",
+      "unitLabel": "per load",
+      "priceLow": 400,
+      "priceHigh": 600,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "load_size",
+          "label": "About how much debris is there?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "A small pile (about 1 pickup truck bed)",
+              "multiply": 0.5
+            },
+            {
+              "value": "quarter",
+              "label": "About a quarter of a truck",
+              "multiply": 0.7
+            },
+            {
+              "value": "half",
+              "label": "About half a truck"
+            },
+            {
+              "value": "full",
+              "label": "A full truck",
+              "multiply": 1.7
+            },
+            {
+              "value": "more",
+              "label": "More than one truckload",
+              "multiply": 3.2
+            }
+          ],
+          "required": true,
+          "help": "Not sure? Pick the closest match. We confirm the amount when we see it."
+        },
+        {
+          "key": "debris_type",
+          "label": "What is it mostly?",
+          "type": "select",
+          "options": [
+            {
+              "value": "yard-waste",
+              "label": "Branches, brush or yard waste",
+              "multiply": 0.85
+            },
+            {
+              "value": "light-construction",
+              "label": "Wood, drywall, cabinets or flooring"
+            },
+            {
+              "value": "heavy",
+              "label": "Concrete, tile, brick, dirt or roofing",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pile_location",
+          "label": "Where is the pile?",
+          "type": "select",
+          "options": [
+            {
+              "value": "driveway",
+              "label": "By the driveway or street"
+            },
+            {
+              "value": "carry-out",
+              "label": "In the backyard or inside the house",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "hot-tub-removal",
+      "name": "Hot Tub Removal",
+      "description": "Cut up, remove and haul away an old hot tub or spa.",
+      "unit": "job",
+      "unitLabel": "per hot tub",
+      "priceLow": 350,
+      "priceHigh": 600,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "tub_type",
+          "label": "What kind of hot tub is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "inflatable",
+              "label": "Inflatable or soft-sided",
+              "multiply": 0.5
+            },
+            {
+              "value": "above-ground",
+              "label": "Standard above-ground hot tub"
+            },
+            {
+              "value": "built-in",
+              "label": "Built into a deck or the ground",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "access",
+          "label": "How easy is it to get to?",
+          "type": "select",
+          "options": [
+            {
+              "value": "easy",
+              "label": "Open path to the driveway"
+            },
+            {
+              "value": "tight",
+              "label": "Through a gate, up stairs or over a fence",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "drained_disconnected",
+          "label": "Is it drained and disconnected from power?",
+          "type": "boolean",
+          "help": "The power should be disconnected by an electrician before removal."
+        }
+      ]
+    },
+    {
+      "key": "shed-demolition",
+      "name": "Shed & Playset Demolition",
+      "description": "Tear down and haul away an old shed, playset, swing set or above-ground pool.",
+      "unit": "job",
+      "unitLabel": "per structure",
+      "priceLow": 450,
+      "priceHigh": 900,
+      "minCharge": 225,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "structure",
+          "label": "What are we taking down?",
+          "type": "select",
+          "options": [
+            {
+              "value": "playset",
+              "label": "Playset or swing set",
+              "multiply": 0.7
+            },
+            {
+              "value": "small-shed",
+              "label": "Small shed (up to 8 x 10 ft)"
+            },
+            {
+              "value": "above-ground-pool",
+              "label": "Above-ground pool",
+              "multiply": 1.2
+            },
+            {
+              "value": "large-shed",
+              "label": "Large shed (up to 12 x 20 ft)",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "structure_material",
+          "label": "What is it made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "metal-plastic",
+              "label": "Metal or plastic",
+              "multiply": 0.8
+            },
+            {
+              "value": "wood",
+              "label": "Wood"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "has_contents",
+          "label": "Is it full of stuff that also needs to go?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        },
+        {
+          "key": "remove_slab",
+          "label": "Is there a concrete slab to break up and remove?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 600,
+            "addHigh": 2000
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Junk Removal Estimate",
+      "subhead": "Tell us what needs to go. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Spaces We've Cleared",
+      "subhead": "Real photos of real cleanouts. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Moving Day Coming Up?",
+      "subhead": "Clear out what you are not taking before the movers arrive.",
+      "cta": "Book a Pickup"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Spring Cleaning? We Haul It Away",
+      "subhead": "Clear the garage, basement and yard in one visit.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "education",
+      "headline": "How Junk Removal Pricing Works",
+      "subhead": "Most jobs are priced by how much space your items take in the truck.",
+      "cta": "See How It Works"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Packed Garage to Parked Car",
+      "subhead": "See real garages go from cluttered to cleared.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Junk Haulers",
+      "subhead": "A local crew that does the lifting, loading and hauling for you.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Old Couch Still in the Garage?",
+      "subhead": "You point. We lift, load and haul it away.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring cleaning season is here. Clear the garage and the yard."
+    },
+    {
+      "months": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "hook": "Moving this summer? Clear out what you are not taking with you."
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Make room in the garage before winter. Park the car inside again."
+    },
+    {
+      "months": [
+        12,
+        1
+      ],
+      "hook": "New year, clean slate. Clear the clutter after the holidays."
+    },
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "Winter is a good time to tackle the basement or attic."
+    }
+  ],
+  "hashtags": [
+    "#JunkRemoval",
+    "#JunkHauling",
+    "#JunkPickup",
+    "#HaulAway",
+    "#GarageCleanout",
+    "#EstateCleanout",
+    "#FurnitureRemoval",
+    "#ApplianceRemoval",
+    "#Declutter",
+    "#JunkRemovalNearMe",
+    "#LocalJunkRemoval",
+    "#SpringCleaning",
+    "#CleanOut",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "We Do the Lifting",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price on site once we see how much space your items take up and how they need to be carried out."
+    },
+    {
+      "q": "How is junk removal priced?",
+      "a": "Most jobs are priced by how much room your items take up in the truck, plus any extra disposal fees for heavy or special items. Single bulky items are often priced per piece."
+    },
+    {
+      "q": "What items can you not take?",
+      "a": "Hazardous materials such as paint, chemicals, fuel, asbestos and medical waste usually cannot go in the truck. Ask us about anything you are unsure of and we will point you to the right disposal option."
+    },
+    {
+      "q": "Do I need to bring everything outside first?",
+      "a": "No. We carry items out from wherever they are. Having things in the garage or driveway makes the job quicker, and you do not have to be home if items are left outside."
+    },
+    {
+      "q": "What happens to my stuff after you haul it away?",
+      "a": "Loads are sorted where possible. Usable items may be donated, metals and appliances recycled, and the rest goes to a transfer station or landfill."
+    }
+  ]
+}

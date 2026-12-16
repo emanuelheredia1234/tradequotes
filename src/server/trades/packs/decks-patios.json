@@ -1,0 +1,874 @@
+{
+  "id": "decks-patios",
+  "name": "Decks & Patios",
+  "customerNoun": "deck builder",
+  "aliases": [
+    "deck builder",
+    "deck building",
+    "deck contractor",
+    "deck installation",
+    "deck repair",
+    "custom decks",
+    "composite decking",
+    "wood deck",
+    "deck staining",
+    "deck resurfacing",
+    "deck railing",
+    "patio",
+    "paver patio",
+    "patio builder",
+    "patio cover",
+    "pergola",
+    "covered patio",
+    "outdoor living",
+    "porch builder"
+  ],
+  "services": [
+    {
+      "key": "deck-building",
+      "name": "New Deck Construction",
+      "description": "Design and build a new deck with footings, framing, decking, railing and stairs.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 30,
+      "priceHigh": 50,
+      "minCharge": 4000,
+      "defaultQty": 200,
+      "durationHint": "1-3 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "deck_size",
+          "label": "About how big should the deck be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.15
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 16 x 20 ft)",
+              "qty": 320
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 20 x 25 ft)",
+              "qty": 500
+            }
+          ],
+          "required": true,
+          "help": "Not sure? A 12 x 16 ft deck fits a table for six and a grill."
+        },
+        {
+          "key": "decking_material",
+          "label": "What decking material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "pressure-treated",
+              "label": "Pressure-treated wood"
+            },
+            {
+              "value": "cedar",
+              "label": "Cedar or redwood",
+              "multiply": 1.25
+            },
+            {
+              "value": "composite",
+              "label": "Composite (low maintenance)",
+              "multiply": 1.5
+            },
+            {
+              "value": "pvc",
+              "label": "Premium composite or PVC",
+              "multiply": 1.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "deck_height",
+          "label": "How high off the ground will it be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ground-level",
+              "label": "Low (a step or two up)"
+            },
+            {
+              "value": "raised",
+              "label": "Raised (about 3 to 8 ft, needs stairs)",
+              "multiply": 1.2
+            },
+            {
+              "value": "second-story",
+              "label": "Second-story deck",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old_deck",
+          "label": "Is there an old deck to tear out first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "deck-repair",
+      "name": "Deck Repair",
+      "description": "Replace rotted boards, fix loose railings and stairs, and shore up posts and framing.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 500,
+      "priceHigh": 1400,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "4 hours - 3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "deck_problem",
+          "label": "What needs fixing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "railing",
+              "label": "Loose or broken railing",
+              "multiply": 0.9
+            },
+            {
+              "value": "boards",
+              "label": "Rotted, cracked or loose deck boards"
+            },
+            {
+              "value": "stairs",
+              "label": "Stairs or steps",
+              "multiply": 1.1
+            },
+            {
+              "value": "structure",
+              "label": "Sagging, wobbly or rotted posts and framing",
+              "multiply": 2
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - it needs a look"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_extent",
+          "label": "How much of the deck is affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "One spot or a few boards",
+              "multiply": 0.6
+            },
+            {
+              "value": "moderate",
+              "label": "One section of the deck"
+            },
+            {
+              "value": "major",
+              "label": "Much of the deck",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "decking_material",
+          "label": "What is the deck surface made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "composite",
+              "label": "Composite or PVC",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "feels_unsafe",
+          "label": "Does the deck feel unsafe to walk on?",
+          "type": "boolean",
+          "help": "If so, please stay off it until it has been inspected."
+        }
+      ]
+    },
+    {
+      "key": "deck-staining-sealing",
+      "name": "Deck Staining & Sealing",
+      "description": "Clean your deck, then stain or seal the wood to protect it from sun and water.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 400,
+      "defaultQty": 200,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "deck_size",
+          "label": "About how big is the deck?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.4
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 16 x 20 ft)",
+              "qty": 320
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 20 x 25 ft)",
+              "qty": 500
+            }
+          ],
+          "required": true,
+          "help": "Not sure? A 12 x 16 ft deck fits a table for six and a grill."
+        },
+        {
+          "key": "deck_condition",
+          "label": "What shape is the finish in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bare",
+              "label": "Bare or new wood",
+              "multiply": 0.85
+            },
+            {
+              "value": "faded",
+              "label": "Faded old stain or sealer"
+            },
+            {
+              "value": "peeling",
+              "label": "Peeling paint or stain (needs stripping)",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "include_railings",
+          "label": "Should we stain the railings and stairs too?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "paver-patio",
+      "name": "Paver Patio Installation",
+      "description": "Excavate, lay a compacted base and install a paver or stone patio.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 15,
+      "priceHigh": 25,
+      "minCharge": 2500,
+      "defaultQty": 300,
+      "durationHint": "3-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "patio_size",
+          "label": "About how big should the patio be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 15 ft)",
+              "qty": 150,
+              "multiply": 1.15
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 15 x 20 ft)",
+              "qty": 300
+            },
+            {
+              "value": "large",
+              "label": "Large (about 20 x 25 ft)",
+              "qty": 500
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 25 x 32 ft)",
+              "qty": 800,
+              "multiply": 0.95
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paver_material",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "concrete-pavers",
+              "label": "Concrete pavers"
+            },
+            {
+              "value": "brick",
+              "label": "Clay brick",
+              "multiply": 1.2
+            },
+            {
+              "value": "natural-stone",
+              "label": "Natural stone or flagstone",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "yard_slope",
+          "label": "Is the area flat?",
+          "type": "select",
+          "options": [
+            {
+              "value": "flat",
+              "label": "Yes, mostly flat"
+            },
+            {
+              "value": "sloped",
+              "label": "No, it slopes and will need grading",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fire_pit",
+          "label": "Do you want a built-in fire pit or seat wall?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 1500,
+            "addHigh": 4500
+          }
+        }
+      ]
+    },
+    {
+      "key": "deck-resurfacing",
+      "name": "Deck Resurfacing",
+      "description": "Keep your sound deck frame and replace the worn boards with new decking.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 14,
+      "priceHigh": 22,
+      "minCharge": 2000,
+      "defaultQty": 200,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "deck_size",
+          "label": "About how big is the deck?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.15
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 16 x 20 ft)",
+              "qty": 320
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 20 x 25 ft)",
+              "qty": 500
+            }
+          ],
+          "required": true,
+          "help": "Not sure? A 12 x 16 ft deck fits a table for six and a grill."
+        },
+        {
+          "key": "decking_material",
+          "label": "What should the new boards be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "pressure-treated",
+              "label": "Pressure-treated wood"
+            },
+            {
+              "value": "cedar",
+              "label": "Cedar or redwood",
+              "multiply": 1.3
+            },
+            {
+              "value": "composite",
+              "label": "Composite (low maintenance)",
+              "multiply": 1.6
+            },
+            {
+              "value": "pvc",
+              "label": "Premium composite or PVC",
+              "multiply": 1.9
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "replace_railings",
+          "label": "Should we replace the railings too?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.35
+          }
+        },
+        {
+          "key": "frame_checked",
+          "label": "Is the frame under the boards solid, as far as you know?",
+          "type": "boolean",
+          "help": "We inspect the framing before resurfacing. Rotted framing is quoted separately."
+        }
+      ]
+    },
+    {
+      "key": "pergola-installation",
+      "name": "Pergola Installation",
+      "description": "Build a pergola over your patio or deck for shade and a defined outdoor room.",
+      "unit": "job",
+      "unitLabel": "per pergola",
+      "priceLow": 3000,
+      "priceHigh": 6000,
+      "minCharge": 2200,
+      "defaultQty": 1,
+      "durationHint": "1-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pergola_size",
+          "label": "About how big?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (up to 10 x 10 ft)",
+              "multiply": 0.8
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 12 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (about 12 x 18 ft)",
+              "multiply": 1.5
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (16 x 20 ft or more)",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pergola_material",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "pressure-treated",
+              "label": "Pressure-treated wood"
+            },
+            {
+              "value": "vinyl",
+              "label": "Vinyl",
+              "multiply": 1.2
+            },
+            {
+              "value": "cedar",
+              "label": "Cedar",
+              "multiply": 1.3
+            },
+            {
+              "value": "aluminum",
+              "label": "Aluminum",
+              "multiply": 1.4
+            },
+            {
+              "value": "louvered",
+              "label": "Louvered roof that opens and closes",
+              "multiply": 3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "add_electrical",
+          "label": "Do you want lights, a fan or outlets wired in?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 500,
+            "addHigh": 1500
+          }
+        }
+      ]
+    },
+    {
+      "key": "patio-cover",
+      "name": "Patio Cover Installation",
+      "description": "Add a roof over your patio for shade and rain protection.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 20,
+      "priceHigh": 35,
+      "minCharge": 3000,
+      "defaultQty": 200,
+      "durationHint": "2-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "cover_size",
+          "label": "About how big an area should it cover?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.15
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 16 ft)",
+              "qty": 200
+            },
+            {
+              "value": "large",
+              "label": "Large (about 12 x 24 ft)",
+              "qty": 300
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (about 15 x 30 ft)",
+              "qty": 450
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cover_type",
+          "label": "What kind of cover do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "lattice",
+              "label": "Open lattice (partial shade)",
+              "multiply": 0.85
+            },
+            {
+              "value": "solid-aluminum",
+              "label": "Solid aluminum roof"
+            },
+            {
+              "value": "insulated",
+              "label": "Insulated roof panels",
+              "multiply": 1.5
+            },
+            {
+              "value": "framed-roof",
+              "label": "Wood-framed roof that matches the house",
+              "multiply": 1.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "add_electrical",
+          "label": "Do you want lights, a fan or outlets wired in?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 600,
+            "addHigh": 1800
+          }
+        }
+      ]
+    },
+    {
+      "key": "deck-railing-replacement",
+      "name": "Deck Railing Replacement",
+      "description": "Replace worn or wobbly deck and stair railings with new posts, rails and balusters.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 25,
+      "priceHigh": 45,
+      "minCharge": 600,
+      "defaultQty": 40,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "railing_length",
+          "label": "About how many feet of railing?",
+          "type": "number",
+          "unit": "ft",
+          "min": 6,
+          "max": 300,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the open edges of the deck: one big step is about 3 feet."
+        },
+        {
+          "key": "railing_material",
+          "label": "What railing do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "composite",
+              "label": "Composite or vinyl",
+              "multiply": 1.3
+            },
+            {
+              "value": "aluminum",
+              "label": "Aluminum",
+              "multiply": 1.4
+            },
+            {
+              "value": "cable",
+              "label": "Cable railing",
+              "multiply": 2.6
+            },
+            {
+              "value": "glass",
+              "label": "Glass panels",
+              "multiply": 3.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "includes_stairs",
+          "label": "Does that include stair railings?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        },
+        {
+          "key": "remove_old_railing",
+          "label": "Is there old railing to remove?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Deck Estimate",
+      "subhead": "Tell us the size and material. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Decks & Patios We've Built",
+      "subhead": "Real photos from real backyards. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Wobbly Railing? Soft Boards?",
+      "subhead": "Loose railings and rotted boards are safety hazards. Get them checked.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Plan Your Deck Before Summer",
+      "subhead": "Build season fills up. Start your quote now and enjoy it sooner.",
+      "cta": "Plan My Deck"
+    },
+    {
+      "kind": "education",
+      "headline": "Wood or Composite Decking?",
+      "subhead": "Each differs in look, upkeep and lifespan. We help you compare.",
+      "cta": "Compare Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Worn-Out Deck to Backyard Retreat",
+      "subhead": "See how a new deck changed a real backyard.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Deck & Patio Builder",
+      "subhead": "A local crew for new decks, patios, pergolas and repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Backyard You Never Use?",
+      "subhead": "A deck or patio gives you a place to cook, relax and gather.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        11,
+        12,
+        1,
+        2,
+        3
+      ],
+      "hook": "Plan your deck now and be ready to build when the weather breaks."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring is the busy season for decks. Get your quote in early."
+    },
+    {
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "hook": "Backyard season is here. Time to stain, repair or build."
+    },
+    {
+      "months": [
+        8,
+        9,
+        10
+      ],
+      "hook": "Fall is a great time to build. Enjoy your deck next spring."
+    },
+    {
+      "months": [
+        4,
+        5
+      ],
+      "hook": "Winter is hard on decks. Check for loose boards and railings."
+    }
+  ],
+  "hashtags": [
+    "#DeckBuilder",
+    "#DeckBuilding",
+    "#NewDeck",
+    "#DeckRepair",
+    "#CompositeDecking",
+    "#DeckStaining",
+    "#PaverPatio",
+    "#Pergola",
+    "#PatioCover",
+    "#OutdoorLiving",
+    "#DeckBuilderNearMe",
+    "#BackyardGoals",
+    "#HomeImprovement",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "deck collapsed",
+    "deck collapse",
+    "deck pulling away",
+    "deck separating from house",
+    "railing broke",
+    "railing gave way",
+    "stairs collapsed",
+    "fell through",
+    "someone fell"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after measuring your yard and checking access, ground conditions and layout."
+    },
+    {
+      "q": "Do I need a permit to build a deck?",
+      "a": "Most areas require a permit for a deck that is attached to the house or raised off the ground, and some homeowner associations have their own rules. We will tell you what we know for your area."
+    },
+    {
+      "q": "How long does it take to build a deck?",
+      "a": "Many residential decks take one to three weeks once work begins. Permits, inspections, weather and special-order materials can add time before or during the build."
+    },
+    {
+      "q": "Is composite decking worth the extra cost?",
+      "a": "It depends on what matters to you. Composite costs more up front but does not need staining, while wood costs less to build and needs regular upkeep. We are glad to price both."
+    },
+    {
+      "q": "Can you repair my deck instead of replacing it?",
+      "a": "Often, yes, if the posts and framing are still solid. We check the structure first, because new boards on a failing frame are not a safe repair."
+    }
+  ]
+}

@@ -28,7 +28,7 @@ export const jobHandlers: JobHandlers = {
     maxAttempts: 2,
     async run(payload, ctx) {
       const { generateCampaignJob } = await import("../campaigns/generate");
-      return generateCampaignJob(payload.campaignId, ctx);
+      return generateCampaignJob(payload.campaignId, { images: payload.images, videos: payload.videos }, ctx);
     },
     async onGiveUp(payload, error) {
       const { markCampaignFailed } = await import("../campaigns/generate");
@@ -110,6 +110,13 @@ export const jobHandlers: JobHandlers = {
     async run(payload) {
       const { syncSocialAccounts } = await import("../social/accounts");
       return syncSocialAccounts(payload.businessId);
+    },
+  },
+  "maintenance.daily": {
+    maxAttempts: 2,
+    async run() {
+      const { runDailyMaintenance } = await import("../maintenance");
+      return runDailyMaintenance();
     },
   },
 };

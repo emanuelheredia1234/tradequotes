@@ -5,7 +5,7 @@ import { HttpError, badRequest, forbidden, tooManyRequests, unauthorized } from 
 import { rateLimit, type RateLimitRule } from "../security/rate-limit";
 import { findSessionUser, SESSION_COOKIE } from "../auth/session";
 import { businessForUser, isAdmin } from "../auth/current";
-import { appUrl } from "../env";
+import { appUrl, trustedProxyHops } from "../env";
 import { logger, errorMessage } from "../log";
 import type { Business, User } from "../db/schema";
 
@@ -46,11 +46,25 @@ interface Options<B, Q> {
 type Result = Response | Record<string, unknown> | unknown[] | null | void;
 type NextHandler = (req: NextRequest, ctx: { params: Promise<Params> }) => Promise<Response>;
 
+/**
+ * The visitor's address, for rate limits and spam checks. Each proxy appends
+ * the address it was connected from to X-Forwarded-For, so with
+ * TRUSTED_PROXY_HOPS set to the number of proxies in front of the app the
+ * entry that many places from the end is the real visitor. Unset, the first
+ * entry is used: a client can forge it, but it never files every visitor
+ * under the proxy's own address, which would let one busy hour lock all
+ * customers out of the rate-limited quote form.
+ */
 export function clientIp(req: Request): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const hops = forwarded
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    const trusted = trustedProxyHops();
+    const pick = trusted > 0 ? hops[Math.max(0, hops.length - trusted)] : hops[0];
+    if (pick) return pick;
   }
   return req.headers.get("x-real-ip")?.trim() || "0.0.0.0";
 }

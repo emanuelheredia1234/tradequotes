@@ -1,0 +1,788 @@
+{
+  "id": "drywall",
+  "name": "Drywall",
+  "customerNoun": "drywall contractor",
+  "aliases": [
+    "drywall",
+    "drywall repair",
+    "drywall installation",
+    "drywall contractor",
+    "drywall finishing",
+    "sheetrock",
+    "sheetrock repair",
+    "hang drywall",
+    "tape and mud",
+    "taping and mudding",
+    "drywall patch",
+    "hole in wall",
+    "ceiling repair",
+    "popcorn ceiling removal",
+    "skim coat",
+    "wall texture",
+    "knockdown texture",
+    "plaster repair",
+    "water damaged ceiling"
+  ],
+  "services": [
+    {
+      "key": "drywall-repair",
+      "name": "Drywall Patch & Repair",
+      "description": "Patch holes, dents, cracks and nail pops and blend the repair so it is ready for paint.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 250,
+      "priceHigh": 500,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How big is the largest damaged spot?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (nail pops, dents, a fist-size hole)",
+              "multiply": 0.7
+            },
+            {
+              "value": "medium",
+              "label": "Medium (up to about 2 ft across)"
+            },
+            {
+              "value": "large",
+              "label": "Large (bigger than 2 ft or a full section)",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "spot_count",
+          "label": "How many spots need fixing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "Just one"
+            },
+            {
+              "value": "two-three",
+              "label": "2 or 3",
+              "multiply": 1.6
+            },
+            {
+              "value": "four-plus",
+              "label": "4 or more",
+              "multiply": 2.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "surface",
+          "label": "Where is the damage?",
+          "type": "select",
+          "options": [
+            {
+              "value": "smooth-wall",
+              "label": "On a smooth wall"
+            },
+            {
+              "value": "textured-wall",
+              "label": "On a textured wall",
+              "multiply": 1.15
+            },
+            {
+              "value": "smooth-ceiling",
+              "label": "On a smooth ceiling",
+              "multiply": 1.3
+            },
+            {
+              "value": "textured-ceiling",
+              "label": "On a textured ceiling",
+              "multiply": 1.45
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paint_patch",
+          "label": "Should we prime and paint the repair too?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 75,
+            "addHigh": 200
+          },
+          "help": "Painting covers the repaired area. A full wall repaint is quoted separately."
+        }
+      ]
+    },
+    {
+      "key": "drywall-installation",
+      "name": "Drywall Installation",
+      "description": "Hang, tape and finish new drywall for remodels, additions, basements and garages.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of drywall",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 450,
+      "defaultQty": 500,
+      "durationHint": "2-6 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "project_size",
+          "label": "How big is the project?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-wall",
+              "label": "One wall or part of a room (about 150 sq ft)",
+              "qty": 150,
+              "multiply": 1.6
+            },
+            {
+              "value": "one-room",
+              "label": "One room, walls and ceiling (about 500 sq ft)",
+              "qty": 500,
+              "multiply": 1.15
+            },
+            {
+              "value": "few-rooms",
+              "label": "2-3 rooms or a garage (about 1,400 sq ft)",
+              "qty": 1400
+            },
+            {
+              "value": "basement",
+              "label": "A basement or addition (about 2,500 sq ft)",
+              "qty": 2500
+            },
+            {
+              "value": "whole-house",
+              "label": "A whole house (about 6,000 sq ft)",
+              "qty": 6000,
+              "multiply": 0.9
+            }
+          ],
+          "required": true,
+          "help": "The sq ft is the wall and ceiling surface, not the floor. Just pick the closest match."
+        },
+        {
+          "key": "finish_level",
+          "label": "What finish do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "utility",
+              "label": "Garage or utility finish (taped, not smooth)",
+              "multiply": 0.8
+            },
+            {
+              "value": "standard",
+              "label": "Standard smooth finish, ready for paint"
+            },
+            {
+              "value": "textured",
+              "label": "Textured (orange peel or knockdown)",
+              "multiply": 1.1
+            },
+            {
+              "value": "premium",
+              "label": "Premium smooth for glossy paint or bright light",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "high_ceilings",
+          "label": "Are the ceilings higher than 9 ft or vaulted?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.2
+          }
+        },
+        {
+          "key": "remove_old",
+          "label": "Is there old drywall or plaster to tear out first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "ceiling-water-damage-repair",
+      "name": "Ceiling & Water Damage Repair",
+      "description": "Cut out stained, sagging or water-damaged drywall, replace it and refinish to match.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 450,
+      "priceHigh": 950,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How big is the damaged area?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (a stain or spot under 2 ft across)",
+              "multiply": 0.6
+            },
+            {
+              "value": "medium",
+              "label": "Medium (up to about 4 ft by 8 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (most of a ceiling or wall)",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "damage_location",
+          "label": "Where is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wall",
+              "label": "On a wall",
+              "multiply": 0.85
+            },
+            {
+              "value": "ceiling",
+              "label": "On a ceiling"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "surface_finish",
+          "label": "What is the surface like?",
+          "type": "select",
+          "options": [
+            {
+              "value": "smooth",
+              "label": "Smooth"
+            },
+            {
+              "value": "textured",
+              "label": "Textured (orange peel or knockdown)",
+              "multiply": 1.15
+            },
+            {
+              "value": "popcorn",
+              "label": "Popcorn ceiling",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "leak_fixed",
+          "label": "Has the leak that caused it been fixed?",
+          "type": "boolean",
+          "help": "The source of the water needs to be repaired before new drywall goes up."
+        }
+      ]
+    },
+    {
+      "key": "popcorn-ceiling-removal",
+      "name": "Popcorn Ceiling Removal",
+      "description": "Scrape off popcorn texture, repair the surface and leave a clean, updated ceiling.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of ceiling",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 400,
+      "defaultQty": 500,
+      "durationHint": "1-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "ceiling_area",
+          "label": "How much ceiling has popcorn texture?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-room",
+              "label": "One room (about 200 sq ft)",
+              "qty": 200,
+              "multiply": 1.3
+            },
+            {
+              "value": "few-rooms",
+              "label": "2-3 rooms (about 500 sq ft)",
+              "qty": 500
+            },
+            {
+              "value": "most-of-home",
+              "label": "Most of the home (about 1,000 sq ft)",
+              "qty": 1000
+            },
+            {
+              "value": "whole-home",
+              "label": "The whole home (about 1,800 sq ft)",
+              "qty": 1800,
+              "multiply": 0.9
+            }
+          ],
+          "required": true,
+          "help": "Ceiling area is about the same as the floor area of those rooms."
+        },
+        {
+          "key": "new_finish",
+          "label": "What should the ceiling look like after?",
+          "type": "select",
+          "options": [
+            {
+              "value": "scrape-only",
+              "label": "Scrape only - I will finish it myself",
+              "multiply": 0.5
+            },
+            {
+              "value": "smooth",
+              "label": "Smooth and ready for paint"
+            },
+            {
+              "value": "light-texture",
+              "label": "A new light texture (knockdown)",
+              "multiply": 1.1
+            },
+            {
+              "value": "smooth-painted",
+              "label": "Smooth and painted",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "painted_over",
+          "label": "Has the popcorn been painted over?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          },
+          "help": "Painted popcorn is harder to scrape and takes longer."
+        },
+        {
+          "key": "built_before_1985",
+          "label": "Was the home built before 1985?",
+          "type": "boolean",
+          "help": "Older popcorn ceilings should be tested for asbestos before any work starts."
+        }
+      ]
+    },
+    {
+      "key": "texture-skim-coat",
+      "name": "Wall Texture & Skim Coating",
+      "description": "Apply new wall or ceiling texture, or skim coat rough and damaged surfaces to a smooth finish.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of surface",
+      "priceLow": 1,
+      "priceHigh": 2,
+      "minCharge": 350,
+      "defaultQty": 500,
+      "durationHint": "1-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "project_size",
+          "label": "How much wall and ceiling surface?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-wall",
+              "label": "One wall or part of a room (about 150 sq ft)",
+              "qty": 150,
+              "multiply": 2.2
+            },
+            {
+              "value": "one-room",
+              "label": "One room, walls and ceiling (about 500 sq ft)",
+              "qty": 500,
+              "multiply": 1.15
+            },
+            {
+              "value": "few-rooms",
+              "label": "2-3 rooms or a garage (about 1,400 sq ft)",
+              "qty": 1400
+            },
+            {
+              "value": "basement",
+              "label": "A basement or addition (about 2,500 sq ft)",
+              "qty": 2500
+            },
+            {
+              "value": "whole-house",
+              "label": "A whole house (about 6,000 sq ft)",
+              "qty": 6000,
+              "multiply": 0.9
+            }
+          ],
+          "required": true,
+          "help": "The sq ft is the wall and ceiling surface, not the floor. Just pick the closest match."
+        },
+        {
+          "key": "texture_type",
+          "label": "What finish do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "orange-peel",
+              "label": "Spray texture (orange peel)"
+            },
+            {
+              "value": "knockdown",
+              "label": "Knockdown texture",
+              "multiply": 1.2
+            },
+            {
+              "value": "match-existing",
+              "label": "Match my existing texture",
+              "multiply": 1.3
+            },
+            {
+              "value": "skim-smooth",
+              "label": "Skim coat to a smooth finish",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_wallpaper",
+          "label": "Is there wallpaper or heavy texture to remove first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.4
+          }
+        }
+      ]
+    },
+    {
+      "key": "drywall-finishing",
+      "name": "Drywall Taping & Finishing",
+      "description": "Tape, mud and sand drywall that is already hung so it is smooth and ready for primer.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of drywall",
+      "priceLow": 1,
+      "priceHigh": 2,
+      "minCharge": 400,
+      "defaultQty": 500,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "project_size",
+          "label": "How much drywall needs finishing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-wall",
+              "label": "One wall or part of a room (about 150 sq ft)",
+              "qty": 150,
+              "multiply": 2
+            },
+            {
+              "value": "one-room",
+              "label": "One room, walls and ceiling (about 500 sq ft)",
+              "qty": 500,
+              "multiply": 1.15
+            },
+            {
+              "value": "few-rooms",
+              "label": "2-3 rooms or a garage (about 1,400 sq ft)",
+              "qty": 1400
+            },
+            {
+              "value": "basement",
+              "label": "A basement or addition (about 2,500 sq ft)",
+              "qty": 2500
+            },
+            {
+              "value": "whole-house",
+              "label": "A whole house (about 6,000 sq ft)",
+              "qty": 6000,
+              "multiply": 0.9
+            }
+          ],
+          "required": true,
+          "help": "The sq ft is the wall and ceiling surface, not the floor. Just pick the closest match."
+        },
+        {
+          "key": "finish_level",
+          "label": "What finish do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "utility",
+              "label": "Garage or utility finish (taped, not smooth)",
+              "multiply": 0.8
+            },
+            {
+              "value": "standard",
+              "label": "Standard smooth finish, ready for paint"
+            },
+            {
+              "value": "textured",
+              "label": "Textured (orange peel or knockdown)",
+              "multiply": 1.15
+            },
+            {
+              "value": "premium",
+              "label": "Premium smooth for glossy paint or bright light",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "high_ceilings",
+          "label": "Are the ceilings higher than 9 ft or vaulted?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "key": "plaster-repair",
+      "name": "Plaster Repair",
+      "description": "Repair cracked, loose or crumbling plaster walls and ceilings in older homes.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 400,
+      "priceHigh": 850,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "plaster_problem",
+          "label": "What does the damage look like?",
+          "type": "select",
+          "options": [
+            {
+              "value": "cracks",
+              "label": "Cracks",
+              "multiply": 0.7
+            },
+            {
+              "value": "loose",
+              "label": "Loose, bulging or crumbling plaster"
+            },
+            {
+              "value": "holes",
+              "label": "Holes or missing plaster",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "damage_size",
+          "label": "How big is the damaged area?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 2 ft across)",
+              "multiply": 0.7
+            },
+            {
+              "value": "medium",
+              "label": "Medium (up to about 4 ft by 4 ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (most of a wall or ceiling)",
+              "multiply": 2.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "damage_location",
+          "label": "Where is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wall",
+              "label": "On a wall"
+            },
+            {
+              "value": "ceiling",
+              "label": "On a ceiling",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Drywall Estimate",
+      "subhead": "Describe the damage or project. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Walls & Ceilings We've Fixed",
+      "subhead": "Real photos from real homes. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Ceiling Stain Getting Bigger?",
+      "subhead": "Water-damaged drywall does not fix itself. Request a repair quote.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Hosting for the Holidays?",
+      "subhead": "Get holes, cracks and ceiling stains repaired before guests arrive.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "education",
+      "headline": "Patch It or Replace the Sheet?",
+      "subhead": "Small holes get patched. Bigger damage needs new drywall. We explain.",
+      "cta": "Ask a Drywall Pro"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Hole in the Wall? Not Anymore.",
+      "subhead": "See real wall and ceiling repairs, before and after.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Drywall Crew",
+      "subhead": "A local team for patches, new drywall and ceiling repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Still Staring at That Hole?",
+      "subhead": "Dents, cracks and popcorn ceilings do not have to stay. Get a quote.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "hook": "Guests coming? Get wall and ceiling repairs done before the holidays."
+    },
+    {
+      "months": [
+        1,
+        2,
+        3
+      ],
+      "hook": "Winter is a great time for indoor projects like drywall and ceilings."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring storms can mean ceiling stains. Request a repair quote."
+    },
+    {
+      "months": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "hook": "Selling or moving this summer? Fix walls and ceilings before you list."
+    },
+    {
+      "months": [
+        8,
+        9
+      ],
+      "hook": "Finishing a basement before winter? Get your drywall quote now."
+    }
+  ],
+  "hashtags": [
+    "#Drywall",
+    "#DrywallRepair",
+    "#DrywallInstallation",
+    "#DrywallFinishing",
+    "#Sheetrock",
+    "#CeilingRepair",
+    "#PopcornCeilingRemoval",
+    "#WallRepair",
+    "#DrywallContractor",
+    "#DrywallNearMe",
+    "#HomeRepair",
+    "#HomeImprovement",
+    "#BasementFinishing",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "ceiling sagging",
+    "sagging ceiling",
+    "ceiling collapsed",
+    "ceiling caving in",
+    "ceiling falling",
+    "water coming through ceiling",
+    "ceiling dripping",
+    "active leak",
+    "mold"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing the walls or ceilings in person or in your photos."
+    },
+    {
+      "q": "Will the repair be visible after it is painted?",
+      "a": "The goal is a patch that blends in once painted. Matching an existing texture or an older paint color exactly can be difficult, so we will tell you what to expect before starting."
+    },
+    {
+      "q": "Do you paint after the repair?",
+      "a": "Tell us on the form if you want painting included. Repairs are left sanded and ready for primer unless painting is part of your quote."
+    },
+    {
+      "q": "How long does a drywall repair take?",
+      "a": "Joint compound needs time to dry between coats, so even a small patch can take more than one visit. Larger jobs are scheduled over several days."
+    },
+    {
+      "q": "Is popcorn ceiling removal safe in an older home?",
+      "a": "Some ceilings installed before the mid-1980s contain asbestos. A sample should be tested before scraping, and ceilings that test positive should be handled by a qualified asbestos abatement professional."
+    }
+  ]
+}

@@ -34,7 +34,9 @@ import type {
   OnboardingState,
   PhotoAnalysis,
   PlatformResult,
+  PostMediaGroup,
   PostStatus,
+  PostTargetStatus,
   ServiceQuestion,
   ServiceUnit,
   SocialPlatform,
@@ -145,6 +147,8 @@ export const assets = pgTable(
       .references(() => businesses.id, { onDelete: "cascade" }),
     /** Set for photos a customer attached to a quote request. */
     leadId: text("lead_id"),
+    /** Random key from the quote form: photos uploaded before the request exists are claimed with it on submit. */
+    draftKey: text("draft_key"),
     kind: text("kind").$type<AssetKind>().notNull(),
     /** public: served to anyone who knows the id. private: owner only. */
     visibility: text("visibility").$type<"public" | "private">().notNull().default("private"),
@@ -162,7 +166,7 @@ export const assets = pgTable(
     archivedAt: ts("archived_at"),
     createdAt: createdAt(),
   },
-  (t) => [index("assets_business_kind_idx").on(t.businessId, t.kind), index("assets_lead_idx").on(t.leadId)],
+  (t) => [index("assets_business_kind_idx").on(t.businessId, t.kind), index("assets_lead_idx").on(t.leadId), index("assets_draft_idx").on(t.draftKey)],
 );
 
 export const services = pgTable(
@@ -257,22 +261,85 @@ export const posts = pgTable(
     caption: text("caption").notNull().default(""),
     scheduledAt: ts("scheduled_at"),
     publishedAt: ts("published_at"),
-    /** Identifier the provider returned for the upload request. */
-    providerRequestId: text("provider_request_id"),
-    /** Identifier of the provider-side scheduled job, when scheduled there. */
-    providerJobId: text("provider_job_id"),
     results: jsonb("results").$type<PlatformResult[]>().notNull().default([]),
+    /** Post-level reason when nothing could be sent: no_connected_accounts, submit_rejected, stalled... */
+    failureReason: text("failure_reason"),
     error: text("error"),
+    /** Bumped when a scheduled post is cancelled and recreated; part of the provider correlation id. */
+    revision: integer("revision").notNull().default(1),
+    /** When the worker hands a scheduled post to the provider (a bounded time before it is due). */
+    handoffAt: ts("handoff_at"),
+    handoffState: text("handoff_state").$type<"none" | "submitting" | "accepted">().notNull().default("none"),
+    finishedAt: ts("finished_at"),
+    canceledAt: ts("canceled_at"),
+    reconcileCount: integer("reconcile_count").notNull().default(0),
     /** True when no publishing key is configured and nothing was really posted. */
     simulated: boolean("simulated").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
+  (t) => [index("posts_business_idx").on(t.businessId, t.createdAt), index("posts_status_idx").on(t.status, t.scheduledAt)],
+);
+
+/** One row per platform of a post: the provider reports, retries and fails per platform. */
+export const postTargets = pgTable(
+  "post_targets",
+  {
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<SocialPlatform>().notNull(),
+    businessId: text("business_id").notNull(),
+    status: text("status").$type<PostTargetStatus>().notNull().default("pending"),
+    /** Rendition this platform is sent with. */
+    mediaGroup: text("media_group").$type<PostMediaGroup>().notNull(),
+    /** Tracked link placed in this platform's caption, comment or button. */
+    linkCode: text("link_code"),
+    requestId: text("request_id"),
+    jobId: text("job_id"),
+    platformPostId: text("platform_post_id"),
+    postUrl: text("post_url"),
+    publishedAt: ts("published_at"),
+    errorCode: text("error_code"),
+    errorMessage: text("error_message"),
+    retryCount: integer("retry_count").notNull().default(0),
+    nextRetryAt: ts("next_retry_at"),
+    warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
+    /** Last raw provider result for this platform. Operator-only: may contain other tenants' names. */
+    raw: jsonb("raw").$type<unknown>(),
+    updatedAt: updatedAt(),
+  },
   (t) => [
-    index("posts_business_idx").on(t.businessId, t.createdAt),
-    index("posts_status_idx").on(t.status, t.scheduledAt),
-    index("posts_request_idx").on(t.providerRequestId),
+    uniqueIndex("post_targets_pk").on(t.postId, t.platform),
+    index("post_targets_request_idx").on(t.requestId),
+    index("post_targets_job_idx").on(t.jobId),
+    index("post_targets_business_idx").on(t.businessId, t.platform, t.publishedAt),
   ],
+);
+
+/** Every submission or retry sent to the provider, so webhooks and status reads can be matched to a post. */
+export const postAttempts = pgTable(
+  "post_attempts",
+  {
+    id: text("id").primaryKey(),
+    postId: text("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    businessId: text("business_id").notNull(),
+    kind: text("kind").$type<"initial" | "retry" | "resubmit">().notNull().default("initial"),
+    mediaGroup: text("media_group").$type<PostMediaGroup>().notNull(),
+    /** Our correlation id sent as external_id: "<postId>:<revision>:<mediaGroup>". */
+    externalId: text("external_id").notNull(),
+    /** Reused on every resend of the same attempt so a lost response never duplicates a post. */
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestId: text("request_id"),
+    jobId: text("job_id"),
+    platforms: jsonb("platforms").$type<SocialPlatform[]>().notNull(),
+    httpStatus: integer("http_status"),
+    response: jsonb("response").$type<unknown>(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("post_attempts_post_idx").on(t.postId), index("post_attempts_external_idx").on(t.externalId), index("post_attempts_request_idx").on(t.requestId), index("post_attempts_job_idx").on(t.jobId)],
 );
 
 /** Tracked short links: /l/<code> redirects to the quote page and records the click. */
@@ -551,6 +618,8 @@ export type Service = typeof services.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
 export type Creative = typeof creatives.$inferSelect;
 export type Post = typeof posts.$inferSelect;
+export type PostTarget = typeof postTargets.$inferSelect;
+export type PostAttempt = typeof postAttempts.$inferSelect;
 export type Link = typeof links.$inferSelect;
 export type Lead = typeof leads.$inferSelect;
 export type Estimate = typeof estimates.$inferSelect;

@@ -1,0 +1,764 @@
+{
+  "id": "kitchen-bath-remodeling",
+  "name": "Kitchen & Bath Remodeling",
+  "customerNoun": "remodeling contractor",
+  "aliases": [
+    "kitchen remodeling",
+    "kitchen remodel",
+    "bathroom remodeling",
+    "bathroom remodel",
+    "bath remodel",
+    "kitchen and bath",
+    "kitchen renovation",
+    "bathroom renovation",
+    "remodeling contractor",
+    "cabinet refacing",
+    "cabinet installation",
+    "countertops",
+    "countertop installation",
+    "tub to shower conversion",
+    "shower remodel",
+    "walk-in shower",
+    "vanity installation",
+    "tile backsplash",
+    "custom cabinets"
+  ],
+  "services": [
+    {
+      "key": "bathroom-remodel",
+      "name": "Bathroom Remodel",
+      "description": "Update or fully remodel a bathroom: tub or shower, vanity, toilet, tile, lighting and finishes.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 10000,
+      "priceHigh": 18000,
+      "minCharge": 2500,
+      "defaultQty": 1,
+      "durationHint": "2-4 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bathroom_size",
+          "label": "Which bathroom is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "half-bath",
+              "label": "Half bath or powder room (no tub or shower)",
+              "multiply": 0.5
+            },
+            {
+              "value": "full-bath",
+              "label": "Standard full bath (about 5 x 8 ft)"
+            },
+            {
+              "value": "primary-bath",
+              "label": "Large or primary bathroom",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "scope",
+          "label": "How much work do you have in mind?",
+          "type": "select",
+          "options": [
+            {
+              "value": "refresh",
+              "label": "Refresh - new fixtures and finishes, same layout",
+              "multiply": 0.6
+            },
+            {
+              "value": "full-remodel",
+              "label": "Full remodel down to the studs, same layout"
+            },
+            {
+              "value": "full-remodel-new-layout",
+              "label": "Full remodel and moving plumbing or walls",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "finish_level",
+          "label": "What level of finishes are you thinking?",
+          "type": "select",
+          "options": [
+            {
+              "value": "budget",
+              "label": "Budget-friendly",
+              "multiply": 0.8
+            },
+            {
+              "value": "mid-range",
+              "label": "Mid-range"
+            },
+            {
+              "value": "high-end",
+              "label": "High-end or custom",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "kitchen-remodel",
+      "name": "Kitchen Remodel",
+      "description": "Update or fully remodel a kitchen: cabinets, countertops, backsplash, flooring, lighting and plumbing.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 22000,
+      "priceHigh": 40000,
+      "minCharge": 5000,
+      "defaultQty": 1,
+      "durationHint": "4-10 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "kitchen_size",
+          "label": "How big is your kitchen?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (galley or under 100 sq ft)",
+              "multiply": 0.7
+            },
+            {
+              "value": "medium",
+              "label": "Medium (100-200 sq ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 200 sq ft or with an island)",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "scope",
+          "label": "How much work do you have in mind?",
+          "type": "select",
+          "options": [
+            {
+              "value": "cosmetic-update",
+              "label": "Update - keep cabinets; new counters and backsplash",
+              "multiply": 0.5
+            },
+            {
+              "value": "full-remodel",
+              "label": "Full remodel with new cabinets, same layout"
+            },
+            {
+              "value": "full-remodel-new-layout",
+              "label": "Full remodel and changing the layout",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "finish_level",
+          "label": "What level of finishes are you thinking?",
+          "type": "select",
+          "options": [
+            {
+              "value": "budget",
+              "label": "Budget-friendly",
+              "multiply": 0.8
+            },
+            {
+              "value": "mid-range",
+              "label": "Mid-range"
+            },
+            {
+              "value": "high-end",
+              "label": "High-end or custom",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "tub-to-shower-conversion",
+      "name": "Tub-to-Shower Conversion or Shower Remodel",
+      "description": "Replace an old tub or shower with a new walk-in shower or tub, including walls, valve and drain.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 5000,
+      "priceHigh": 9000,
+      "minCharge": 2400,
+      "defaultQty": 1,
+      "durationHint": "3-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "project_type",
+          "label": "What would you like done?",
+          "type": "select",
+          "options": [
+            {
+              "value": "new-tub-and-surround",
+              "label": "Replace the tub with a new tub and surround",
+              "multiply": 0.75
+            },
+            {
+              "value": "rebuild-shower",
+              "label": "Rebuild my existing shower",
+              "multiply": 0.95
+            },
+            {
+              "value": "tub-to-shower",
+              "label": "Convert a tub to a walk-in shower"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wall_material",
+          "label": "What do you want on the shower walls?",
+          "type": "select",
+          "options": [
+            {
+              "value": "acrylic-panels",
+              "label": "Acrylic or solid-surface panels",
+              "multiply": 0.65
+            },
+            {
+              "value": "tile",
+              "label": "Tile"
+            },
+            {
+              "value": "custom-tile-or-stone",
+              "label": "Custom tile or stone with a niche or bench",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "glass_door",
+          "label": "What kind of door or enclosure?",
+          "type": "select",
+          "options": [
+            {
+              "value": "curtain-or-existing",
+              "label": "Shower curtain, or keep what I have"
+            },
+            {
+              "value": "framed-glass",
+              "label": "Standard framed glass door",
+              "addLow": 500,
+              "addHigh": 1100
+            },
+            {
+              "value": "frameless-glass",
+              "label": "Frameless glass",
+              "addLow": 1200,
+              "addHigh": 2500
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "countertop-replacement",
+      "name": "Countertop Replacement",
+      "description": "New kitchen or bathroom countertops, measured, fabricated and installed.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 60,
+      "priceHigh": 100,
+      "minCharge": 700,
+      "defaultQty": 35,
+      "durationHint": "1-2 days after templating",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "counter_size",
+          "label": "How much countertop do you have?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Bathroom vanity or small kitchen (up to 25 sq ft)",
+              "qty": 20
+            },
+            {
+              "value": "average",
+              "label": "Average kitchen (25-45 sq ft)",
+              "qty": 35
+            },
+            {
+              "value": "large",
+              "label": "Large kitchen or kitchen with island (45-70 sq ft)",
+              "qty": 55
+            },
+            {
+              "value": "extra-large",
+              "label": "Extra-large kitchen (over 70 sq ft)",
+              "qty": 85
+            }
+          ],
+          "required": true,
+          "help": "A best guess is fine - we measure before the final quote."
+        },
+        {
+          "key": "material",
+          "label": "Which countertop material?",
+          "type": "select",
+          "options": [
+            {
+              "value": "laminate",
+              "label": "Laminate",
+              "multiply": 0.5
+            },
+            {
+              "value": "butcher-block",
+              "label": "Butcher block",
+              "multiply": 0.7
+            },
+            {
+              "value": "granite-or-quartz",
+              "label": "Granite or quartz"
+            },
+            {
+              "value": "premium-stone",
+              "label": "Marble, quartzite or premium stone",
+              "multiply": 1.4
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old",
+          "label": "Should we remove and haul away the old countertops?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 450
+          }
+        }
+      ]
+    },
+    {
+      "key": "cabinet-refacing-refinishing",
+      "name": "Cabinet Refacing or Refinishing",
+      "description": "Give existing cabinets a new look with new doors and veneer, or a professional paint finish.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 5500,
+      "priceHigh": 9500,
+      "minCharge": 2000,
+      "defaultQty": 1,
+      "durationHint": "3-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "method",
+          "label": "Which update do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "paint-or-refinish",
+              "label": "Professional painting or refinishing",
+              "multiply": 0.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose",
+              "multiply": 0.8
+            },
+            {
+              "value": "reface",
+              "label": "Refacing - new doors, drawer fronts and veneer"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cabinet_count",
+          "label": "About how many cabinet doors and drawers?",
+          "type": "select",
+          "options": [
+            {
+              "value": "up-to-15",
+              "label": "Small kitchen (up to 15)",
+              "multiply": 0.7
+            },
+            {
+              "value": "15-30",
+              "label": "Medium kitchen (15-30)"
+            },
+            {
+              "value": "over-30",
+              "label": "Large kitchen (more than 30)",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "new_hardware",
+          "label": "Do you want new handles and pulls?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 500
+          }
+        }
+      ]
+    },
+    {
+      "key": "kitchen-cabinet-installation",
+      "name": "Kitchen Cabinet Installation",
+      "description": "New kitchen cabinets, supplied and installed, including removal of the old ones.",
+      "unit": "job",
+      "unitLabel": "per project",
+      "priceLow": 8000,
+      "priceHigh": 15000,
+      "minCharge": 3000,
+      "defaultQty": 1,
+      "durationHint": "3-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "kitchen_size",
+          "label": "How big is your kitchen?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (galley or under 100 sq ft)",
+              "multiply": 0.7
+            },
+            {
+              "value": "medium",
+              "label": "Medium (100-200 sq ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 200 sq ft or with an island)",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cabinet_grade",
+          "label": "What type of cabinets?",
+          "type": "select",
+          "options": [
+            {
+              "value": "stock",
+              "label": "Stock or ready-to-assemble",
+              "multiply": 0.6
+            },
+            {
+              "value": "semi-custom",
+              "label": "Semi-custom"
+            },
+            {
+              "value": "custom",
+              "label": "Fully custom",
+              "multiply": 1.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose"
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "bathroom-vanity-replacement",
+      "name": "Bathroom Vanity Replacement",
+      "description": "Remove the old vanity and install a new cabinet, top, sink and faucet.",
+      "unit": "each",
+      "unitLabel": "per vanity",
+      "priceLow": 700,
+      "priceHigh": 1600,
+      "minCharge": 350,
+      "defaultQty": 1,
+      "durationHint": "3-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "vanity_count",
+          "label": "How many vanities?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 4
+        },
+        {
+          "key": "vanity_size",
+          "label": "What size vanity?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single sink (up to 36 in wide)"
+            },
+            {
+              "value": "single-wide",
+              "label": "Single sink, wide (37-60 in)",
+              "multiply": 1.3
+            },
+            {
+              "value": "double",
+              "label": "Double sink",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "supply",
+          "label": "Who is supplying the vanity?",
+          "type": "select",
+          "options": [
+            {
+              "value": "customer-supplied",
+              "label": "I already have it - install only",
+              "multiply": 0.5
+            },
+            {
+              "value": "supply-mid-range",
+              "label": "Please supply a mid-range vanity"
+            },
+            {
+              "value": "supply-premium",
+              "label": "Please supply a premium or custom vanity",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "tile-backsplash-installation",
+      "name": "Tile Backsplash Installation",
+      "description": "A new tile backsplash for your kitchen, supplied and installed with grout and sealing.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 800,
+      "priceHigh": 1500,
+      "minCharge": 450,
+      "defaultQty": 1,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "backsplash_size",
+          "label": "How much backsplash is there?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "One wall or small kitchen (up to 20 sq ft)",
+              "multiply": 0.65
+            },
+            {
+              "value": "average",
+              "label": "Average kitchen (20-35 sq ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large kitchen or tile up to the ceiling",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "tile_type",
+          "label": "What kind of tile?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ceramic-or-subway",
+              "label": "Ceramic or subway tile"
+            },
+            {
+              "value": "glass-or-mosaic",
+              "label": "Glass, mosaic or patterned tile",
+              "multiply": 1.3
+            },
+            {
+              "value": "natural-stone",
+              "label": "Natural stone or slab",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old",
+          "label": "Is there an old backsplash to remove first?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 400
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Remodel Estimate Online",
+      "subhead": "Answer a few questions and see a price range for your project.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Kitchens & Baths We Built",
+      "subhead": "Browse real remodels from homes like yours, then price your own.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Planning a Remodel This Year?",
+      "subhead": "Design and ordering take time. Starting early keeps you on track.",
+      "cta": "Start Planning"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "A New Kitchen for the Holidays?",
+      "subhead": "Begin planning now so your space is ready when it matters.",
+      "cta": "Plan My Remodel"
+    },
+    {
+      "kind": "education",
+      "headline": "Reface, Refresh or Full Remodel?",
+      "subhead": "Not every kitchen needs a gut job. See which option fits yours.",
+      "cta": "Compare My Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Dated Bath to Daily Retreat",
+      "subhead": "Same footprint, completely different room. See the change.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Local Kitchen & Bath Remodelers",
+      "subhead": "A nearby remodeling team for kitchens, bathrooms and more.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Cramped Kitchen? Tired Bathroom?",
+      "subhead": "Fix the layout, storage and finishes that bug you every day.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "New year, new kitchen - start your remodel plan now"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring is remodel season - get on the schedule early"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer bath updates while the family is out and about"
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Start now for a kitchen that is ready for the holidays"
+    },
+    {
+      "months": [
+        11,
+        12
+      ],
+      "hook": "Plan this winter, build in the new year"
+    }
+  ],
+  "hashtags": [
+    "#KitchenRemodel",
+    "#BathroomRemodel",
+    "#KitchenRenovation",
+    "#BathroomRenovation",
+    "#KitchenAndBath",
+    "#RemodelingContractor",
+    "#WalkInShower",
+    "#NewCountertops",
+    "#CabinetRefacing",
+    "#HomeRemodeling",
+    "#RemodelNearMe",
+    "#LocalContractor",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "Photos of Real Projects"
+  ],
+  "emergencyKeywords": [
+    "burst pipe",
+    "flooding",
+    "water coming through the ceiling",
+    "gas smell",
+    "sparking outlet"
+  ],
+  "faq": [
+    {
+      "q": "How long does a bathroom or kitchen remodel take?",
+      "a": "A typical bathroom takes two to four weeks of work and a kitchen often takes one to three months, plus design and ordering time before work starts. Your schedule depends on scope and material lead times."
+    },
+    {
+      "q": "Can I use my kitchen or bathroom during the remodel?",
+      "a": "Usually not the room being worked on. We can talk through temporary setups, such as a basic kitchen in another room, before work begins."
+    },
+    {
+      "q": "Do I need a permit for my remodel?",
+      "a": "It depends on your local rules and the work involved. Moving plumbing, electrical or walls commonly requires a permit, while cosmetic updates often do not. We will tell you what applies to your project."
+    },
+    {
+      "q": "Should I reface my cabinets or replace them?",
+      "a": "Refacing or painting works well when the cabinet boxes are solid and you like the layout. Replacement makes more sense if the boxes are damaged or you want to change the layout."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. Your final quote comes after an in-home visit where we measure, review selections and check plumbing and electrical."
+    }
+  ]
+}

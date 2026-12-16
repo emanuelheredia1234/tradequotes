@@ -1,0 +1,652 @@
+{
+  "id": "garage-doors",
+  "name": "Garage Doors",
+  "customerNoun": "garage door technician",
+  "aliases": [
+    "garage door",
+    "garage doors",
+    "garage door repair",
+    "garage door installation",
+    "garage door replacement",
+    "garage door opener",
+    "opener installation",
+    "opener repair",
+    "broken spring",
+    "spring replacement",
+    "torsion spring",
+    "garage door cable",
+    "door off track",
+    "overhead door",
+    "garage door service",
+    "garage door tune-up",
+    "garage door company"
+  ],
+  "services": [
+    {
+      "key": "garage-door-repair",
+      "name": "Garage Door Repair",
+      "description": "Diagnose and fix a door that is stuck, off track, noisy, crooked or damaged.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "problem",
+          "label": "What is the door doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "noisy-or-slow",
+              "label": "Noisy, shaky or slow",
+              "multiply": 0.9
+            },
+            {
+              "value": "wont-open-or-close",
+              "label": "Will not open or close"
+            },
+            {
+              "value": "not-sure",
+              "label": "Something else or not sure"
+            },
+            {
+              "value": "broken-cable",
+              "label": "Broken or frayed cable",
+              "multiply": 1.1
+            },
+            {
+              "value": "off-track",
+              "label": "Off track or hanging crooked",
+              "multiply": 1.2
+            },
+            {
+              "value": "damaged-panel",
+              "label": "Dented or damaged panel",
+              "multiply": 2
+            }
+          ],
+          "required": true,
+          "help": "If the door is crooked or a cable has snapped, do not try to operate it."
+        },
+        {
+          "key": "door_size",
+          "label": "What size is the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single (1-car, about 8-9 ft wide)"
+            },
+            {
+              "value": "double",
+              "label": "Double (2-car, about 16 ft wide)",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_stuck_open",
+          "label": "Is the door stuck open or is a car trapped inside?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "spring-replacement",
+      "name": "Garage Door Spring Replacement",
+      "description": "Replace broken or worn-out springs and rebalance the door so it lifts smoothly.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 200,
+      "priceHigh": 350,
+      "minCharge": 180,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "spring_type",
+          "label": "What kind of springs does the door have?",
+          "type": "select",
+          "options": [
+            {
+              "value": "extension",
+              "label": "Extension springs (along the side tracks)",
+              "multiply": 0.85
+            },
+            {
+              "value": "torsion",
+              "label": "Torsion spring (on a bar above the door)"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "spring_count",
+          "label": "How many springs should we replace?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "Just the broken one"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.25
+            },
+            {
+              "value": "both",
+              "label": "Both springs",
+              "multiply": 1.5
+            }
+          ],
+          "required": true,
+          "help": "Springs wear at the same rate, so many owners replace both at once."
+        },
+        {
+          "key": "door_size",
+          "label": "What size is the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single (1-car, about 8-9 ft wide)"
+            },
+            {
+              "value": "double",
+              "label": "Double (2-car, about 16 ft wide)",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "opener-installation",
+      "name": "Garage Door Opener Installation",
+      "description": "Install a new opener with remotes and safety sensors, and haul away the old unit.",
+      "unit": "each",
+      "unitLabel": "per opener",
+      "priceLow": 380,
+      "priceHigh": 600,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "opener_count",
+          "label": "How many openers?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 4
+        },
+        {
+          "key": "opener_type",
+          "label": "What kind of opener?",
+          "type": "select",
+          "options": [
+            {
+              "value": "install-only",
+              "label": "I already have the opener - install only",
+              "multiply": 0.5
+            },
+            {
+              "value": "chain-drive",
+              "label": "Chain drive (budget-friendly)"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - help me choose",
+              "multiply": 1.1
+            },
+            {
+              "value": "belt-drive",
+              "label": "Belt drive (quieter)",
+              "multiply": 1.15
+            },
+            {
+              "value": "wall-mount",
+              "label": "Wall-mount (side of the door)",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "outlet",
+          "label": "Is there a power outlet on the garage ceiling near the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "addLow": 0,
+              "addHigh": 200
+            },
+            {
+              "value": "no",
+              "label": "No, an outlet is needed",
+              "addLow": 150,
+              "addHigh": 350
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "smart_features",
+          "label": "Want phone control or battery backup?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 50,
+            "addHigh": 150
+          }
+        }
+      ]
+    },
+    {
+      "key": "new-garage-door-installation",
+      "name": "New Garage Door Installation",
+      "description": "A new garage door, supplied and installed with tracks, springs and hardware.",
+      "unit": "each",
+      "unitLabel": "per door",
+      "priceLow": 900,
+      "priceHigh": 1700,
+      "minCharge": 800,
+      "defaultQty": 1,
+      "durationHint": "3-6 hours per door",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many doors?",
+          "type": "number",
+          "min": 1,
+          "role": "quantity",
+          "required": true,
+          "max": 4
+        },
+        {
+          "key": "door_size",
+          "label": "What size is the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single (1-car, about 8-9 ft wide)"
+            },
+            {
+              "value": "double",
+              "label": "Double (2-car, about 16 ft wide)",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_style",
+          "label": "What style of door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "basic-steel",
+              "label": "Basic steel, non-insulated"
+            },
+            {
+              "value": "insulated-steel",
+              "label": "Insulated steel",
+              "multiply": 1.3
+            },
+            {
+              "value": "carriage-or-windows",
+              "label": "Carriage-house style or with windows",
+              "multiply": 1.7
+            },
+            {
+              "value": "wood-glass-custom",
+              "label": "Wood, full-view glass or custom",
+              "multiply": 2.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "new_opener",
+          "label": "Add a new opener too?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 380,
+            "addHigh": 650
+          }
+        }
+      ]
+    },
+    {
+      "key": "opener-repair",
+      "name": "Opener, Remote & Keypad Repair",
+      "description": "Fix an opener that will not run, reverses or ignores the remote, or add a keypad and remotes.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 100,
+      "priceHigh": 220,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "problem",
+          "label": "What is going on?",
+          "type": "select",
+          "options": [
+            {
+              "value": "remote-or-keypad",
+              "label": "Remote, keypad or wall button not working",
+              "multiply": 0.9
+            },
+            {
+              "value": "add-keypad-or-remotes",
+              "label": "I want to add a keypad or remotes",
+              "multiply": 0.9
+            },
+            {
+              "value": "sensors",
+              "label": "Door reverses or the sensor lights blink"
+            },
+            {
+              "value": "no-power",
+              "label": "Opener is dead or has no power",
+              "multiply": 1.2
+            },
+            {
+              "value": "runs-but-no-move",
+              "label": "Opener runs but the door does not move",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "opener_age",
+          "label": "About how old is the opener?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-10",
+              "label": "Under 10 years"
+            },
+            {
+              "value": "10-to-15",
+              "label": "10-15 years"
+            },
+            {
+              "value": "over-15-or-unknown",
+              "label": "Over 15 years, or not sure"
+            }
+          ],
+          "required": true,
+          "help": "With older openers, replacement can be more cost-effective than repair."
+        }
+      ]
+    },
+    {
+      "key": "garage-door-tune-up",
+      "name": "Garage Door Tune-Up & Safety Check",
+      "description": "Lubricate, tighten and balance the door, test the safety sensors and catch worn parts early.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 90,
+      "priceHigh": 170,
+      "minCharge": 80,
+      "defaultQty": 1,
+      "durationHint": "45-90 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many garage doors?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "1 door"
+            },
+            {
+              "value": "two",
+              "label": "2 doors",
+              "multiply": 1.6
+            },
+            {
+              "value": "three-or-more",
+              "label": "3 or more doors",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "replace_rollers",
+          "label": "Replace worn rollers if needed?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 80,
+            "addHigh": 180
+          }
+        },
+        {
+          "key": "concerns",
+          "label": "Any noises or problems you have noticed?",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "weather-seal-replacement",
+      "name": "Weather Seal Replacement",
+      "description": "Replace the bottom seal and weatherstripping to keep out water, drafts and pests.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 100,
+      "priceHigh": 220,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "seal_scope",
+          "label": "Which seals need replacing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bottom",
+              "label": "Bottom seal only"
+            },
+            {
+              "value": "sides-and-top",
+              "label": "Side and top weatherstripping",
+              "multiply": 1.1
+            },
+            {
+              "value": "all",
+              "label": "All of them",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_size",
+          "label": "What size is the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single (1-car, about 8-9 ft wide)"
+            },
+            {
+              "value": "double",
+              "label": "Double (2-car, about 16 ft wide)",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Garage Door Estimate Online",
+      "subhead": "Tell us what your door is doing and see a price range.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Doors We Have Installed",
+      "subhead": "Real garage door repairs and installs from homes near you.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Heard a Loud Bang in the Garage?",
+      "subhead": "A broken spring makes the door unsafe to lift. Do not force it.",
+      "cta": "Request Service"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Winter-Ready Garage Door",
+      "subhead": "Fresh seals and a tune-up help keep the cold and water out.",
+      "cta": "Plan My Tune-Up"
+    },
+    {
+      "kind": "education",
+      "headline": "Repair It or Replace It?",
+      "subhead": "Age, damage and repair history all matter. See what fits yours.",
+      "cta": "Check My Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "New Door. Whole New Curb Appeal.",
+      "subhead": "See how much a new garage door changes the front of a home.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Local Garage Door Service",
+      "subhead": "A nearby technician for repairs, openers and new doors.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Garage Door Stuck Again?",
+      "subhead": "Grinding, jerking and reversing are signs that parts are worn.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Cold weather is hard on springs - get yours checked"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring tune-up: quiet a noisy door and test the sensors"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Boost curb appeal this summer with a new garage door"
+    },
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Seal up before winter: new weatherstripping and a tune-up"
+    }
+  ],
+  "hashtags": [
+    "#GarageDoor",
+    "#GarageDoorRepair",
+    "#GarageDoorInstallation",
+    "#GarageDoorOpener",
+    "#BrokenSpring",
+    "#NewGarageDoor",
+    "#GarageDoorService",
+    "#CurbAppeal",
+    "#GarageDoorNearMe",
+    "#HomeImprovement",
+    "#LocalBusiness",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Clear Written Quotes",
+    "Photos of Real Projects"
+  ],
+  "emergencyKeywords": [
+    "garage door stuck open",
+    "door will not close",
+    "car is trapped",
+    "door fell",
+    "door came off the track",
+    "spring snapped",
+    "cable snapped",
+    "door hanging crooked"
+  ],
+  "faq": [
+    {
+      "q": "Is it safe to use my garage door with a broken spring?",
+      "a": "No. The springs carry the weight of the door, so opening it with a broken spring can damage the opener or cause the door to drop. Leave it closed until it is repaired."
+    },
+    {
+      "q": "Should I repair or replace my garage door?",
+      "a": "Repair usually makes sense for a single worn part on a door in good shape. Replacement is worth considering when panels are badly damaged, repairs keep adding up or the door is very old."
+    },
+    {
+      "q": "How long do garage door springs last?",
+      "a": "It depends on how often the door is used. Springs are rated for a set number of open-and-close cycles, so a door used many times a day will wear them out sooner."
+    },
+    {
+      "q": "Can I replace a garage door spring myself?",
+      "a": "It is not recommended. Springs are under high tension and can cause serious injury if they are handled without the right tools and training."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. The technician confirms the price after inspecting the door, since the exact parts needed can only be seen in person."
+    }
+  ]
+}

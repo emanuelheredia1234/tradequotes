@@ -5,7 +5,7 @@ export interface JobPayloads {
   /** Tag uploaded work photos (service, before/after, quality, focal point). */
   "assets.analyze_photos": { businessId: string; assetIds: string[] };
   /** Plan a set of ads for a campaign, then queue their renders. */
-  "campaign.generate": { campaignId: string };
+  "campaign.generate": { campaignId: string; images: number; videos: number };
   /** Render one image or video ad. */
   "creative.render": { creativeId: string };
   /** Send a post to the publishing provider (immediately or scheduled there). */
@@ -22,6 +22,8 @@ export interface JobPayloads {
   "email.send": { emailId: string };
   /** Refresh which social accounts a business has connected. */
   "social.sync": { businessId: string };
+  /** Once a day: delete abandoned customer photo drafts, expired sessions and old job records. */
+  "maintenance.daily": Record<string, never>;
 }
 
 export type JobType = keyof JobPayloads;

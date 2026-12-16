@@ -1,0 +1,744 @@
+{
+  "id": "plumbing",
+  "name": "Plumbing",
+  "customerNoun": "plumber",
+  "aliases": [
+    "plumbing",
+    "plumber",
+    "drain cleaning",
+    "clogged drain",
+    "leak repair",
+    "water heater",
+    "tankless water heater",
+    "sewer line",
+    "sewer repair",
+    "repipe",
+    "repiping",
+    "toilet repair",
+    "faucet installation",
+    "garbage disposal",
+    "sump pump",
+    "emergency plumber",
+    "pipe repair",
+    "plumbing contractor",
+    "water line"
+  ],
+  "services": [
+    {
+      "key": "drain-cleaning",
+      "name": "Clogged Drain Cleaning",
+      "description": "Clear a slow or blocked sink, tub, toilet or main sewer line and get water flowing again.",
+      "unit": "job",
+      "unitLabel": "per drain",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "drain_location",
+          "label": "Which drain is clogged?",
+          "type": "select",
+          "options": [
+            {
+              "value": "sink-tub-shower",
+              "label": "A sink, tub or shower"
+            },
+            {
+              "value": "toilet",
+              "label": "A toilet"
+            },
+            {
+              "value": "main-line",
+              "label": "Main sewer line",
+              "multiply": 1.8
+            },
+            {
+              "value": "multiple",
+              "label": "Several drains at once",
+              "multiply": 2
+            }
+          ],
+          "required": true,
+          "help": "Several drains backing up together usually means the main line."
+        },
+        {
+          "key": "severity",
+          "label": "How bad is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "slow",
+              "label": "Draining slowly"
+            },
+            {
+              "value": "blocked",
+              "label": "Completely blocked",
+              "multiply": 1.15
+            },
+            {
+              "value": "backing-up",
+              "label": "Sewage is backing up",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need service at night or on a weekend?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "key": "leak-repair",
+      "name": "Leak & Pipe Repair",
+      "description": "Find and fix leaking, dripping or burst pipes, supply lines and fittings.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 200,
+      "priceHigh": 550,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-4 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "leak_location",
+          "label": "Where is the leak?",
+          "type": "select",
+          "options": [
+            {
+              "value": "fixture",
+              "label": "At a faucet, toilet or shutoff valve",
+              "multiply": 0.8
+            },
+            {
+              "value": "exposed-pipe",
+              "label": "A pipe I can see (under a sink, basement)"
+            },
+            {
+              "value": "in-wall",
+              "label": "Inside a wall or ceiling",
+              "multiply": 1.8
+            },
+            {
+              "value": "slab-or-yard",
+              "label": "Under the floor slab or in the yard",
+              "multiply": 3.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure where it is coming from",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "leak_rate",
+          "label": "How fast is it leaking?",
+          "type": "select",
+          "options": [
+            {
+              "value": "drip",
+              "label": "A slow drip"
+            },
+            {
+              "value": "steady",
+              "label": "A steady leak"
+            },
+            {
+              "value": "burst",
+              "label": "Burst pipe or spraying water",
+              "multiply": 1.3
+            }
+          ],
+          "required": true,
+          "help": "If water is spraying, turn off the main shutoff valve right away."
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need service at night or on a weekend?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "key": "water-heater-replacement",
+      "name": "Water Heater Replacement",
+      "description": "Remove the old water heater and install a new one, including connections and haul-away.",
+      "unit": "job",
+      "unitLabel": "per water heater",
+      "priceLow": 1300,
+      "priceHigh": 2400,
+      "minCharge": 1100,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "heater_type",
+          "label": "What kind of water heater do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "tank",
+              "label": "Standard tank"
+            },
+            {
+              "value": "tankless",
+              "label": "Tankless (on-demand)",
+              "multiply": 2.2
+            },
+            {
+              "value": "heat-pump",
+              "label": "Heat pump (hybrid) tank",
+              "multiply": 2.3
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fuel",
+          "label": "What powers your current water heater?",
+          "type": "select",
+          "options": [
+            {
+              "value": "electric",
+              "label": "Electric",
+              "multiply": 0.95
+            },
+            {
+              "value": "gas",
+              "label": "Natural gas",
+              "multiply": 1.05
+            },
+            {
+              "value": "propane",
+              "label": "Propane",
+              "multiply": 1.1
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "household",
+          "label": "How many people live in your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-two",
+              "label": "1-2 people",
+              "multiply": 0.9
+            },
+            {
+              "value": "three-four",
+              "label": "3-4 people"
+            },
+            {
+              "value": "five-plus",
+              "label": "5 or more people",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "leaking_now",
+          "label": "Is the old water heater leaking right now?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "toilet-service",
+      "name": "Toilet Repair or Replacement",
+      "description": "Fix a running, leaking or clogged toilet, or remove the old one and install a new one.",
+      "unit": "each",
+      "unitLabel": "per toilet",
+      "priceLow": 150,
+      "priceHigh": 350,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "toilet_count",
+          "label": "How many toilets?",
+          "type": "number",
+          "unit": "toilets",
+          "min": 1,
+          "max": 6,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "toilet_work",
+          "label": "What do you need done?",
+          "type": "select",
+          "options": [
+            {
+              "value": "repair",
+              "label": "Repair (running, leaking or loose)"
+            },
+            {
+              "value": "install-mine",
+              "label": "Install a toilet I already bought",
+              "multiply": 1.3
+            },
+            {
+              "value": "replace-supplied",
+              "label": "Replace it - please supply a new toilet",
+              "multiply": 2.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "fixture-installation",
+      "name": "Faucet & Fixture Installation",
+      "description": "Install or replace faucets, shower valves, garbage disposals and outdoor spigots.",
+      "unit": "each",
+      "unitLabel": "per fixture",
+      "priceLow": 180,
+      "priceHigh": 400,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fixture_count",
+          "label": "How many fixtures?",
+          "type": "number",
+          "unit": "fixtures",
+          "min": 1,
+          "max": 10,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "fixture_type",
+          "label": "What kind of fixture?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bathroom-faucet",
+              "label": "Bathroom faucet"
+            },
+            {
+              "value": "kitchen-faucet",
+              "label": "Kitchen faucet",
+              "multiply": 1.15
+            },
+            {
+              "value": "garbage-disposal",
+              "label": "Garbage disposal",
+              "multiply": 1.2
+            },
+            {
+              "value": "outdoor-spigot",
+              "label": "Outdoor spigot (hose bib)",
+              "multiply": 1.1
+            },
+            {
+              "value": "shower-valve",
+              "label": "Shower or tub valve and trim",
+              "multiply": 1.9
+            }
+          ],
+          "required": true,
+          "help": "If you need more than one type, pick the most common and tell us the rest."
+        },
+        {
+          "key": "fixture_supply",
+          "label": "Do you already have the new fixture?",
+          "type": "select",
+          "options": [
+            {
+              "value": "have-it",
+              "label": "Yes, I have it - install only"
+            },
+            {
+              "value": "supply-it",
+              "label": "No - please supply one",
+              "multiply": 1.45
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "sewer-line-repair",
+      "name": "Sewer Line Repair or Replacement",
+      "description": "Repair or replace a damaged, root-clogged or collapsed sewer line between your home and the street.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 70,
+      "priceHigh": 160,
+      "minCharge": 1500,
+      "defaultQty": 40,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "line_length",
+          "label": "How much of the line needs work?",
+          "type": "select",
+          "options": [
+            {
+              "value": "spot",
+              "label": "One spot (up to 15 ft)",
+              "qty": 15
+            },
+            {
+              "value": "partial",
+              "label": "Part of the line (about 30 ft)",
+              "qty": 30
+            },
+            {
+              "value": "most",
+              "label": "Most of the line (about 50 ft)",
+              "qty": 50
+            },
+            {
+              "value": "full-long",
+              "label": "The whole line, long run (about 80 ft)",
+              "qty": 80
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure yet",
+              "qty": 40
+            }
+          ],
+          "required": true,
+          "help": "A camera inspection tells us exactly how much needs replacing."
+        },
+        {
+          "key": "under_concrete",
+          "label": "Does the line run under a driveway, patio or slab?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        },
+        {
+          "key": "had_camera_inspection",
+          "label": "Has the line already been inspected with a camera?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "whole-home-repipe",
+      "name": "Whole-Home Repiping",
+      "description": "Replace old, corroded or leak-prone water supply pipes throughout the house.",
+      "unit": "job",
+      "unitLabel": "per home",
+      "priceLow": 5500,
+      "priceHigh": 11000,
+      "minCharge": 4000,
+      "defaultQty": 1,
+      "durationHint": "2-5 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bathrooms",
+          "label": "How many bathrooms does your home have?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "1 bathroom",
+              "multiply": 0.7
+            },
+            {
+              "value": "two",
+              "label": "2 bathrooms"
+            },
+            {
+              "value": "three",
+              "label": "3 bathrooms",
+              "multiply": 1.35
+            },
+            {
+              "value": "four-plus",
+              "label": "4 or more bathrooms",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two-plus",
+              "label": "Two or more stories",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pipe_preference",
+          "label": "Which new pipe material do you prefer?",
+          "type": "select",
+          "options": [
+            {
+              "value": "pex",
+              "label": "PEX (flexible plastic)"
+            },
+            {
+              "value": "copper",
+              "label": "Copper",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one",
+              "multiply": 1.1
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "sump-pump-installation",
+      "name": "Sump Pump Installation",
+      "description": "Replace a failed sump pump or install a new pump and basin to help keep your basement dry.",
+      "unit": "job",
+      "unitLabel": "per pump",
+      "priceLow": 500,
+      "priceHigh": 1200,
+      "minCharge": 450,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "pump_work",
+          "label": "What do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "replace",
+              "label": "Replace an existing pump"
+            },
+            {
+              "value": "new-install",
+              "label": "New pump where there is no pit yet",
+              "multiply": 2.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "backup",
+          "label": "Do you want a battery backup?",
+          "type": "select",
+          "options": [
+            {
+              "value": "no",
+              "label": "No"
+            },
+            {
+              "value": "yes",
+              "label": "Yes, add a battery backup",
+              "addLow": 500,
+              "addHigh": 1200
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - include a price for it",
+              "addLow": 0,
+              "addHigh": 1200
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Plumbing Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Plumbing Work",
+      "subhead": "Real photos from real jobs. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Leak Under the Sink? Act Early",
+      "subhead": "Small leaks can cause big damage. Request a repair quote today.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Protect Your Pipes This Winter",
+      "subhead": "Cold snaps are hard on plumbing. Ask us about winter prep.",
+      "cta": "Ask a Plumber"
+    },
+    {
+      "kind": "education",
+      "headline": "Tank or Tankless Water Heater?",
+      "subhead": "Each has trade-offs in cost, space and hot water supply. Ask us.",
+      "cta": "Compare Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "From Rusty Tank to Fresh Install",
+      "subhead": "See what a clean water heater replacement looks like.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Neighborhood Plumber",
+      "subhead": "A local plumber for repairs, replacements and new installs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Drain Slow Again?",
+      "subhead": "Clogs that keep coming back often point to a deeper blockage.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        11,
+        12,
+        1,
+        2
+      ],
+      "hook": "Freezing weather can burst pipes. Ask about winter protection."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring rain on the way? Make sure your sump pump is ready."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer guests coming? Fix that running toilet or slow drain first."
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Have your water heater checked before the cold months."
+    },
+    {
+      "months": [
+        11,
+        12
+      ],
+      "hook": "Hosting for the holidays? Get drains and disposals ready."
+    }
+  ],
+  "hashtags": [
+    "#Plumbing",
+    "#Plumber",
+    "#PlumbingRepair",
+    "#DrainCleaning",
+    "#WaterHeater",
+    "#LeakRepair",
+    "#PlumberNearMe",
+    "#LocalPlumber",
+    "#PlumbingService",
+    "#HomeMaintenance",
+    "#HomeRepair",
+    "#SupportLocal",
+    "#PlumbingTips"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Jobs",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "burst pipe",
+    "pipe burst",
+    "flooding",
+    "water everywhere",
+    "gas smell",
+    "smell gas",
+    "gas leak",
+    "sewage backup",
+    "sewage coming up",
+    "water coming through ceiling",
+    "water heater leaking",
+    "can't shut off water"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing once we have seen the problem in person."
+    },
+    {
+      "q": "What should I do while I wait for a plumber with an active leak?",
+      "a": "Turn off the water at the fixture shutoff or the main shutoff valve, and move belongings away from the water. If you smell gas, leave the home and call your gas utility first."
+    },
+    {
+      "q": "Should I repair or replace my water heater?",
+      "a": "It depends on the age of the tank and what has failed. A leaking tank generally needs replacing, while many heating and control problems can be repaired."
+    },
+    {
+      "q": "Why does my drain keep clogging?",
+      "a": "Repeat clogs often mean buildup or roots further down the line that a quick snaking does not remove. A camera inspection can show what is really going on."
+    },
+    {
+      "q": "Do I need a permit for plumbing work?",
+      "a": "Many areas require a permit for water heater replacements, repiping and sewer work. We will tell you what applies to your job before work starts."
+    }
+  ]
+}

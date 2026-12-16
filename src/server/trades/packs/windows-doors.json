@@ -1,0 +1,771 @@
+{
+  "id": "windows-doors",
+  "name": "Windows & Doors",
+  "customerNoun": "window and door installer",
+  "aliases": [
+    "window replacement",
+    "replacement windows",
+    "window installation",
+    "window company",
+    "window repair",
+    "door installation",
+    "door replacement",
+    "entry doors",
+    "front door",
+    "patio doors",
+    "sliding glass door",
+    "french doors",
+    "storm doors",
+    "interior doors",
+    "windows and doors",
+    "glass replacement",
+    "vinyl windows",
+    "energy efficient windows",
+    "door repair"
+  ],
+  "services": [
+    {
+      "key": "window-replacement",
+      "name": "Window Replacement",
+      "description": "Remove old windows and install new energy-efficient replacement windows, sealed and trimmed.",
+      "unit": "each",
+      "unitLabel": "per window",
+      "priceLow": 550,
+      "priceHigh": 950,
+      "minCharge": 500,
+      "defaultQty": 8,
+      "durationHint": "1-2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "window_count",
+          "label": "How many windows do you want replaced?",
+          "type": "number",
+          "unit": "windows",
+          "min": 1,
+          "max": 40,
+          "role": "quantity",
+          "required": true,
+          "help": "A rough count is fine. We confirm sizes at the in-home measure."
+        },
+        {
+          "key": "frame_material",
+          "label": "What frame material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "vinyl",
+              "label": "Vinyl (most common)"
+            },
+            {
+              "value": "fiberglass",
+              "label": "Fiberglass or composite",
+              "multiply": 1.4
+            },
+            {
+              "value": "wood",
+              "label": "Wood or wood-clad",
+              "multiply": 1.7
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "window_style",
+          "label": "What style are most of them?",
+          "type": "select",
+          "options": [
+            {
+              "value": "hung-or-slider",
+              "label": "Single-hung, double-hung or sliding"
+            },
+            {
+              "value": "casement",
+              "label": "Casement or awning (crank-out)",
+              "multiply": 1.2
+            },
+            {
+              "value": "picture",
+              "label": "Large picture window (does not open)",
+              "multiply": 1.3
+            },
+            {
+              "value": "bay-or-bow",
+              "label": "Bay or bow window",
+              "multiply": 3
+            }
+          ],
+          "required": true,
+          "help": "If you have a mix, pick the most common and tell us the rest later."
+        },
+        {
+          "key": "impact_glass",
+          "label": "Do you need impact-rated (hurricane) glass?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          },
+          "help": "Usually only required in coastal storm zones."
+        }
+      ]
+    },
+    {
+      "key": "entry-door-replacement",
+      "name": "Entry Door Replacement",
+      "description": "Replace a front, back or side exterior door with a new pre-hung door, weatherstripping and hardware.",
+      "unit": "each",
+      "unitLabel": "per door",
+      "priceLow": 900,
+      "priceHigh": 1900,
+      "minCharge": 800,
+      "defaultQty": 1,
+      "durationHint": "3-6 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many exterior doors?",
+          "type": "number",
+          "unit": "doors",
+          "min": 1,
+          "max": 6,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "door_material",
+          "label": "What door material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "steel",
+              "label": "Steel"
+            },
+            {
+              "value": "fiberglass",
+              "label": "Fiberglass",
+              "multiply": 1.2
+            },
+            {
+              "value": "wood",
+              "label": "Solid wood",
+              "multiply": 1.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_layout",
+          "label": "What does the doorway look like?",
+          "type": "select",
+          "options": [
+            {
+              "value": "single",
+              "label": "Single door"
+            },
+            {
+              "value": "one-sidelight",
+              "label": "Single door with one side window",
+              "multiply": 1.6
+            },
+            {
+              "value": "two-sidelights",
+              "label": "Single door with two side windows or a top window",
+              "multiply": 2
+            },
+            {
+              "value": "double",
+              "label": "Double doors",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "frame_rot",
+          "label": "Is the door frame or threshold rotted or damaged?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 200,
+            "addHigh": 600
+          }
+        }
+      ]
+    },
+    {
+      "key": "patio-door-installation",
+      "name": "Patio Door Installation",
+      "description": "Replace or install a sliding glass door or French doors leading to your patio or deck.",
+      "unit": "job",
+      "unitLabel": "per door",
+      "priceLow": 1600,
+      "priceHigh": 3000,
+      "minCharge": 1400,
+      "defaultQty": 1,
+      "durationHint": "4-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "patio_door_type",
+          "label": "What kind of patio door do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "sliding",
+              "label": "Sliding glass door"
+            },
+            {
+              "value": "french",
+              "label": "Hinged French doors",
+              "multiply": 1.25
+            },
+            {
+              "value": "multi-panel",
+              "label": "Multi-panel or folding glass doors",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "patio_door_width",
+          "label": "How wide is the opening?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard (5 to 6 ft)"
+            },
+            {
+              "value": "wide",
+              "label": "Wide (about 8 ft)",
+              "multiply": 1.3
+            },
+            {
+              "value": "extra-wide",
+              "label": "Extra wide (over 8 ft)",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "patio_door_frame",
+          "label": "What frame material?",
+          "type": "select",
+          "options": [
+            {
+              "value": "vinyl",
+              "label": "Vinyl"
+            },
+            {
+              "value": "fiberglass-or-aluminum",
+              "label": "Fiberglass or aluminum",
+              "multiply": 1.25
+            },
+            {
+              "value": "wood",
+              "label": "Wood or wood-clad",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "new_opening",
+          "label": "Are we cutting a new opening or widening the wall?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 2000,
+            "addHigh": 5000
+          },
+          "help": "Choose no if the new door goes where a door already is."
+        }
+      ]
+    },
+    {
+      "key": "window-repair",
+      "name": "Window Repair & Glass Replacement",
+      "description": "Fix foggy or broken glass, windows that stick or will not stay open, drafts and worn hardware.",
+      "unit": "each",
+      "unitLabel": "per window",
+      "priceLow": 200,
+      "priceHigh": 450,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "window_count",
+          "label": "How many windows need repair?",
+          "type": "number",
+          "unit": "windows",
+          "min": 1,
+          "max": 20,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "window_problem",
+          "label": "What is the main problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "drafty",
+              "label": "Drafty or leaking around the edges",
+              "multiply": 0.6
+            },
+            {
+              "value": "wont-operate",
+              "label": "Will not open, close, lock or stay up",
+              "multiply": 0.7
+            },
+            {
+              "value": "foggy",
+              "label": "Foggy or cloudy between the panes"
+            },
+            {
+              "value": "broken-glass",
+              "label": "Cracked or broken glass"
+            },
+            {
+              "value": "rotted-frame",
+              "label": "Rotted wood frame or sill",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "window_size",
+          "label": "How big is the window?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard size"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 4 ft wide or tall)",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "upper_floor",
+          "label": "Is it on a second floor or higher?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "door-repair",
+      "name": "Door Repair",
+      "description": "Fix doors that stick, sag, will not latch or lock, let in drafts, or have a damaged frame.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 175,
+      "priceHigh": 400,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_problem",
+          "label": "What is wrong with the door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "sticks",
+              "label": "Sticks, rubs or will not latch",
+              "multiply": 0.7
+            },
+            {
+              "value": "lock-hardware",
+              "label": "Lock, handle or hinge problem",
+              "multiply": 0.8
+            },
+            {
+              "value": "drafty",
+              "label": "Drafty or leaking at the bottom or sides",
+              "multiply": 0.8
+            },
+            {
+              "value": "hard-to-slide",
+              "label": "Sliding door is hard to slide"
+            },
+            {
+              "value": "frame-damage",
+              "label": "Frame is cracked, split or rotted",
+              "multiply": 1.6
+            },
+            {
+              "value": "forced-entry",
+              "label": "Door was kicked in or badly damaged",
+              "multiply": 2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "door_kind",
+          "label": "What kind of door is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "interior",
+              "label": "Interior door",
+              "multiply": 0.8
+            },
+            {
+              "value": "exterior",
+              "label": "Exterior door"
+            },
+            {
+              "value": "sliding-patio",
+              "label": "Sliding patio door",
+              "multiply": 1.2
+            },
+            {
+              "value": "double",
+              "label": "French or double doors",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "cannot_lock",
+          "label": "Is your home unable to be locked right now?",
+          "type": "boolean",
+          "help": "We use this to prioritize your request."
+        }
+      ]
+    },
+    {
+      "key": "interior-door-installation",
+      "name": "Interior Door Installation",
+      "description": "Hang new bedroom, bathroom or closet doors, trimmed and adjusted to close properly.",
+      "unit": "each",
+      "unitLabel": "per door",
+      "priceLow": 350,
+      "priceHigh": 650,
+      "minCharge": 300,
+      "defaultQty": 2,
+      "durationHint": "1-3 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many interior doors?",
+          "type": "number",
+          "unit": "doors",
+          "min": 1,
+          "max": 25,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "interior_door_type",
+          "label": "What kind of doors?",
+          "type": "select",
+          "options": [
+            {
+              "value": "bifold-or-sliding",
+              "label": "Closet bifold or sliding doors",
+              "multiply": 0.8
+            },
+            {
+              "value": "hollow-core",
+              "label": "Standard hollow-core doors"
+            },
+            {
+              "value": "solid-core",
+              "label": "Solid-core or solid wood doors",
+              "multiply": 1.3
+            },
+            {
+              "value": "pocket-or-barn",
+              "label": "Pocket or barn doors",
+              "multiply": 1.6
+            },
+            {
+              "value": "french",
+              "label": "Interior French (glass) doors",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "install_type",
+          "label": "What needs replacing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "door-only",
+              "label": "Just the door - the frame is fine",
+              "multiply": 0.75
+            },
+            {
+              "value": "door-and-frame",
+              "label": "The door and its frame"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "finish_doors",
+          "label": "Should we paint or stain the new doors?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.2
+          }
+        }
+      ]
+    },
+    {
+      "key": "storm-door-installation",
+      "name": "Storm Door Installation",
+      "description": "Install a storm or screen door to protect your entry door and let in light and fresh air.",
+      "unit": "each",
+      "unitLabel": "per door",
+      "priceLow": 300,
+      "priceHigh": 600,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "door_count",
+          "label": "How many storm doors?",
+          "type": "number",
+          "unit": "doors",
+          "min": 1,
+          "max": 4,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "storm_door_style",
+          "label": "What style do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Standard (half glass, half screen)"
+            },
+            {
+              "value": "full-view",
+              "label": "Full-view glass",
+              "multiply": 1.25
+            },
+            {
+              "value": "retractable-screen",
+              "label": "Retractable screen",
+              "multiply": 1.35
+            },
+            {
+              "value": "security",
+              "label": "Security storm door",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "storm_door_supply",
+          "label": "Do you already have the storm door?",
+          "type": "select",
+          "options": [
+            {
+              "value": "have-it",
+              "label": "Yes, I have it - install only",
+              "multiply": 0.5
+            },
+            {
+              "value": "supply-it",
+              "label": "No - please supply one"
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Window & Door Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Windows & Doors We've Installed",
+      "subhead": "Real photos from real homes. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Door Won't Lock? Glass Broken?",
+      "subhead": "Tell us what happened and request a repair quote today.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Feeling a Draft This Winter?",
+      "subhead": "Old windows and worn door seals let cold air in. Ask about options.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "education",
+      "headline": "Repair or Replace Your Windows?",
+      "subhead": "Foggy glass and stuck sashes can often be fixed. We help you decide.",
+      "cta": "Compare Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Old Door Out. New Door In.",
+      "subhead": "See what a new entry door did for a real front porch.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Window & Door Crew",
+      "subhead": "A local team for replacement windows, new doors and repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Windows Stuck, Foggy or Drafty?",
+      "subhead": "Windows should open easily and seal tight. Tell us what yours do.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Cold weather is coming. Check your windows and doors for drafts."
+    },
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Feeling drafts this winter? Ask about window and door options."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring is a popular time for new windows. Get your quote in early."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Rooms too hot in summer? Newer glass can help block the heat."
+    },
+    {
+      "months": [
+        4,
+        5,
+        6
+      ],
+      "hook": "Patio season is here. Is your sliding door ready for it?"
+    }
+  ],
+  "hashtags": [
+    "#WindowReplacement",
+    "#ReplacementWindows",
+    "#NewWindows",
+    "#WindowRepair",
+    "#EntryDoor",
+    "#FrontDoor",
+    "#PatioDoor",
+    "#DoorInstallation",
+    "#WindowsAndDoors",
+    "#WindowCompany",
+    "#WindowsNearMe",
+    "#CurbAppeal",
+    "#HomeImprovement",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "broken window",
+    "shattered glass",
+    "glass everywhere",
+    "door kicked in",
+    "break-in",
+    "broken into",
+    "door will not lock",
+    "can't lock",
+    "cannot lock",
+    "storm damage",
+    "board up"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after measuring each opening and checking the frames."
+    },
+    {
+      "q": "Can a foggy window be repaired instead of replaced?",
+      "a": "Often, yes. Fog between the panes usually means the seal has failed, and in many windows the glass unit can be replaced while the frame stays. We look at the frame condition before recommending either option."
+    },
+    {
+      "q": "How long does window replacement take?",
+      "a": "Many replacement windows take about an hour each once the crew starts, so a typical home is done in one or two days. Custom-sized windows are ordered after measuring, so there is a wait before installation day."
+    },
+    {
+      "q": "Do I need a permit for new windows or doors?",
+      "a": "Rules vary by city and county. Like-for-like replacements often need little or no paperwork, while new or enlarged openings usually do. We will tell you what we know for your area."
+    },
+    {
+      "q": "Will you haul away the old windows and doors?",
+      "a": "Ask us when we confirm your quote. Removal and disposal of the old units is normally part of a replacement job, and we will list it in writing so you know what is included."
+    }
+  ]
+}

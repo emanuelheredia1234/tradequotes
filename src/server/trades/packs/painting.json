@@ -1,0 +1,761 @@
+{
+  "id": "painting",
+  "name": "Painting",
+  "customerNoun": "painter",
+  "aliases": [
+    "painting",
+    "painter",
+    "painters",
+    "house painting",
+    "interior painting",
+    "exterior painting",
+    "painting contractor",
+    "cabinet painting",
+    "cabinet refinishing",
+    "deck staining",
+    "drywall repair",
+    "residential painting",
+    "commercial painting",
+    "wallpaper removal",
+    "trim painting",
+    "pressure washing",
+    "staining"
+  ],
+  "services": [
+    {
+      "key": "interior-room-painting",
+      "name": "Interior Room Painting",
+      "description": "Prep, patch small flaws and paint the walls in one or more rooms, with trim and ceilings if you want them.",
+      "unit": "room",
+      "unitLabel": "per room",
+      "priceLow": 400,
+      "priceHigh": 850,
+      "minCharge": 400,
+      "defaultQty": 2,
+      "durationHint": "1 day per 1-2 rooms",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "room_count",
+          "label": "How many rooms?",
+          "type": "number",
+          "unit": "rooms",
+          "min": 1,
+          "max": 20,
+          "role": "quantity",
+          "required": true,
+          "help": "Count hallways and bathrooms as rooms too."
+        },
+        {
+          "key": "paint_scope",
+          "label": "What should we paint?",
+          "type": "select",
+          "options": [
+            {
+              "value": "walls",
+              "label": "Walls only"
+            },
+            {
+              "value": "walls-trim",
+              "label": "Walls and trim",
+              "multiply": 1.3
+            },
+            {
+              "value": "walls-trim-ceilings",
+              "label": "Walls, trim and ceilings",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "room_size",
+          "label": "How big are the rooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Mostly small (bathrooms, small bedrooms)",
+              "multiply": 0.8
+            },
+            {
+              "value": "average",
+              "label": "Mostly average"
+            },
+            {
+              "value": "large",
+              "label": "Mostly large or with high ceilings",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "color_change",
+          "label": "Are you going from a dark color to a light one?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "exterior-house-painting",
+      "name": "Exterior House Painting",
+      "description": "Wash, scrape, prime where needed and paint your siding and trim.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of home",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 1800,
+      "defaultQty": 1800,
+      "durationHint": "3-6 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "About how big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1,200 sq ft)",
+              "qty": 1000
+            },
+            {
+              "value": "average",
+              "label": "Average (1,200-2,200 sq ft)",
+              "qty": 1800
+            },
+            {
+              "value": "large",
+              "label": "Large (2,200-3,200 sq ft)",
+              "qty": 2700
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (over 3,200 sq ft)",
+              "qty": 3600
+            }
+          ],
+          "required": true,
+          "help": "Use the living area of your home, not the wall area."
+        },
+        {
+          "key": "stories",
+          "label": "How many stories?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.2
+            },
+            {
+              "value": "three",
+              "label": "Three stories",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "siding",
+          "label": "What is the outside of your home made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "vinyl-aluminum",
+              "label": "Vinyl or aluminum siding",
+              "multiply": 0.9
+            },
+            {
+              "value": "fiber-cement",
+              "label": "Fiber cement or engineered siding"
+            },
+            {
+              "value": "wood",
+              "label": "Wood siding or shingles",
+              "multiply": 1.1
+            },
+            {
+              "value": "stucco",
+              "label": "Stucco",
+              "multiply": 1.1
+            },
+            {
+              "value": "brick",
+              "label": "Brick",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paint_condition",
+          "label": "What shape is the current paint in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "good",
+              "label": "Good - just faded or a new color"
+            },
+            {
+              "value": "some-peeling",
+              "label": "Some peeling or cracking",
+              "multiply": 1.15
+            },
+            {
+              "value": "heavy-peeling",
+              "label": "Lots of peeling or bare wood",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "whole-house-interior-painting",
+      "name": "Whole-House Interior Painting",
+      "description": "Repaint the full interior of your home, including move-in and move-out repaints.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of home",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 2000,
+      "defaultQty": 1800,
+      "durationHint": "3-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "About how big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1,200 sq ft)",
+              "qty": 1000
+            },
+            {
+              "value": "average",
+              "label": "Average (1,200-2,200 sq ft)",
+              "qty": 1800
+            },
+            {
+              "value": "large",
+              "label": "Large (2,200-3,200 sq ft)",
+              "qty": 2700
+            },
+            {
+              "value": "very-large",
+              "label": "Very large (over 3,200 sq ft)",
+              "qty": 3600
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paint_scope",
+          "label": "What should we paint?",
+          "type": "select",
+          "options": [
+            {
+              "value": "walls",
+              "label": "Walls only"
+            },
+            {
+              "value": "walls-trim",
+              "label": "Walls and trim",
+              "multiply": 1.3
+            },
+            {
+              "value": "walls-trim-ceilings",
+              "label": "Walls, trim and ceilings",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "furnished",
+          "label": "Will the home be empty or furnished?",
+          "type": "select",
+          "options": [
+            {
+              "value": "empty",
+              "label": "Empty",
+              "multiply": 0.9
+            },
+            {
+              "value": "furnished",
+              "label": "Furnished and lived in"
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "cabinet-painting",
+      "name": "Kitchen Cabinet Painting",
+      "description": "Clean, sand, prime and paint cabinet doors, drawer fronts and frames for a smooth new finish.",
+      "unit": "job",
+      "unitLabel": "per kitchen",
+      "priceLow": 2800,
+      "priceHigh": 5500,
+      "minCharge": 1500,
+      "defaultQty": 1,
+      "durationHint": "4-7 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "kitchen_size",
+          "label": "How big is your kitchen?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 20 doors and drawers)",
+              "multiply": 0.7
+            },
+            {
+              "value": "average",
+              "label": "Average (20-35 doors and drawers)"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 35 doors and drawers)",
+              "multiply": 1.5
+            }
+          ],
+          "required": true,
+          "help": "Count each door and each drawer front once."
+        },
+        {
+          "key": "current_finish",
+          "label": "What is on the cabinets now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "painted",
+              "label": "Paint in decent shape"
+            },
+            {
+              "value": "stained-wood",
+              "label": "Stained or varnished wood",
+              "multiply": 1.1
+            },
+            {
+              "value": "laminate-or-damaged",
+              "label": "Laminate, or peeling and damaged",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "inside_too",
+          "label": "Paint the insides of the cabinets too?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "deck-staining",
+      "name": "Deck Staining & Sealing",
+      "description": "Clean, prep and stain or seal your deck to protect the wood and refresh its color.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft",
+      "priceLow": 2,
+      "priceHigh": 4,
+      "minCharge": 325,
+      "defaultQty": 250,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "deck_size",
+          "label": "About how big is your deck?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (about 10 x 12 ft)",
+              "qty": 120,
+              "multiply": 1.25
+            },
+            {
+              "value": "medium",
+              "label": "Medium (about 12 x 20 ft)",
+              "qty": 250
+            },
+            {
+              "value": "large",
+              "label": "Large (about 16 x 25 ft)",
+              "qty": 400
+            },
+            {
+              "value": "very-large",
+              "label": "Very large or multi-level",
+              "qty": 650
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "deck_condition",
+          "label": "What shape is the deck finish in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "new-or-bare",
+              "label": "New or bare wood",
+              "multiply": 0.85
+            },
+            {
+              "value": "faded",
+              "label": "Old stain that has faded"
+            },
+            {
+              "value": "peeling",
+              "label": "Peeling paint or stain to strip",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "railings",
+          "label": "Does it have railings or stairs to stain too?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "drywall-repair",
+      "name": "Drywall Repair & Patching",
+      "description": "Patch holes, cracks, nail pops and water-damaged drywall, then texture to blend with the wall.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 200,
+      "priceHigh": 480,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours, often 2 visits",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How big is the damage?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small holes, cracks or nail pops"
+            },
+            {
+              "value": "medium",
+              "label": "A hole up to about 2 ft across",
+              "multiply": 1.4
+            },
+            {
+              "value": "large",
+              "label": "A large section or water damage",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "spot_count",
+          "label": "How many spots need repair?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-two",
+              "label": "1-2 spots"
+            },
+            {
+              "value": "three-five",
+              "label": "3-5 spots",
+              "multiply": 1.5
+            },
+            {
+              "value": "six-plus",
+              "label": "6 or more spots",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "paint_to_match",
+          "label": "Should we paint the repaired area too?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 100,
+            "addHigh": 300
+          }
+        }
+      ]
+    },
+    {
+      "key": "wallpaper-removal",
+      "name": "Wallpaper Removal",
+      "description": "Strip old wallpaper and adhesive and leave the walls ready for paint.",
+      "unit": "room",
+      "unitLabel": "per room",
+      "priceLow": 350,
+      "priceHigh": 800,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "4-8 hours per room",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "room_count",
+          "label": "How many rooms have wallpaper?",
+          "type": "number",
+          "unit": "rooms",
+          "min": 1,
+          "max": 12,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "after_removal",
+          "label": "What should happen after removal?",
+          "type": "select",
+          "options": [
+            {
+              "value": "removal-only",
+              "label": "Just remove the wallpaper"
+            },
+            {
+              "value": "repair-and-paint",
+              "label": "Repair the walls and paint them",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "multiple_layers",
+          "label": "Is there more than one layer, or has it been painted over?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.4
+          }
+        }
+      ]
+    },
+    {
+      "key": "pressure-washing",
+      "name": "Pressure Washing",
+      "description": "Wash dirt, mildew and grime off siding, driveways, decks and patios.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 250,
+      "priceHigh": 480,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "wash_area",
+          "label": "What should we wash?",
+          "type": "select",
+          "options": [
+            {
+              "value": "driveway",
+              "label": "Driveway or walkways",
+              "multiply": 0.7
+            },
+            {
+              "value": "deck-patio",
+              "label": "Deck or patio",
+              "multiply": 0.7
+            },
+            {
+              "value": "house",
+              "label": "House siding"
+            },
+            {
+              "value": "house-and-flatwork",
+              "label": "House plus driveway or deck",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two-plus",
+              "label": "Two or more stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Painting Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Rooms We've Painted",
+      "subhead": "Real photos from real homes. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Peeling Paint? Don't Let It Spread",
+      "subhead": "Bare wood and siding wear faster. Request an exterior quote.",
+      "cta": "Request a Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Fresh Paint Before the Holidays",
+      "subhead": "Planning to host? Request your interior painting quote today.",
+      "cta": "Plan My Project"
+    },
+    {
+      "kind": "education",
+      "headline": "Which Paint Finish Goes Where?",
+      "subhead": "Flat, eggshell, satin or gloss - we help you choose room by room.",
+      "cta": "Ask a Painter"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Same Room. Whole New Look.",
+      "subhead": "See what a fresh coat of paint does for a real home.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Painting Crew",
+      "subhead": "Local painters for interiors, exteriors and cabinets.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Tired of Those Dated Cabinets?",
+      "subhead": "Painting cabinets can refresh a kitchen without replacing them.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Exterior painting season is starting. Get on the schedule early."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Warm, dry days are ideal for exterior paint and deck stain."
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Paint the exterior before cold weather sets in."
+    },
+    {
+      "months": [
+        10,
+        11,
+        12
+      ],
+      "hook": "Refresh your rooms before holiday guests arrive."
+    },
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "Winter is a great time for interior painting projects."
+    }
+  ],
+  "hashtags": [
+    "#Painting",
+    "#HousePainting",
+    "#InteriorPainting",
+    "#ExteriorPainting",
+    "#CabinetPainting",
+    "#PaintingContractor",
+    "#PaintersNearMe",
+    "#LocalPainter",
+    "#FreshPaint",
+    "#HomeImprovement",
+    "#HomeMakeover",
+    "#SupportLocal",
+    "#CurbAppeal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing the surfaces and measuring."
+    },
+    {
+      "q": "Do I need to move my furniture?",
+      "a": "Please move small items, wall hangings and breakables. We can usually shift larger furniture to the center of the room and cover it."
+    },
+    {
+      "q": "How long will the paint job take?",
+      "a": "A couple of rooms often take a day or two, and a full exterior usually takes several days. Repairs, weather and drying time between coats can add to that."
+    },
+    {
+      "q": "Is the paint included in the estimate?",
+      "a": "The estimate range assumes standard paint and materials are included. If you prefer a specific product or want to supply your own, tell us and we will adjust the quote."
+    },
+    {
+      "q": "Can you help me choose colors?",
+      "a": "Yes. Tell us what you are considering and we can suggest finishes and test samples on your walls before work starts."
+    }
+  ]
+}

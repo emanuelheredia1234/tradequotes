@@ -1,0 +1,910 @@
+{
+  "id": "appliance-repair",
+  "name": "Appliance Repair",
+  "customerNoun": "appliance repair technician",
+  "aliases": [
+    "appliance repair",
+    "appliance service",
+    "appliance technician",
+    "refrigerator repair",
+    "fridge repair",
+    "washer repair",
+    "washing machine repair",
+    "dryer repair",
+    "dishwasher repair",
+    "oven repair",
+    "stove repair",
+    "range repair",
+    "cooktop repair",
+    "freezer repair",
+    "ice maker repair",
+    "microwave repair",
+    "appliance installation",
+    "appliance repair near me"
+  ],
+  "services": [
+    {
+      "key": "refrigerator-repair",
+      "name": "Refrigerator Repair",
+      "description": "Diagnose and fix a refrigerator that is warm, leaking, noisy, frosting up or not making ice.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 220,
+      "priceHigh": 420,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "fridge_problem",
+          "label": "What is the refrigerator doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "leaking",
+              "label": "Leaking water",
+              "multiply": 0.8
+            },
+            {
+              "value": "ice-water",
+              "label": "Ice maker or water dispenser not working",
+              "multiply": 0.85
+            },
+            {
+              "value": "noisy",
+              "label": "Making a loud or strange noise",
+              "multiply": 0.9
+            },
+            {
+              "value": "frost",
+              "label": "Frost buildup or freezing food",
+              "multiply": 0.9
+            },
+            {
+              "value": "not-cooling",
+              "label": "Not cooling or too warm"
+            },
+            {
+              "value": "dead",
+              "label": "Not running at all",
+              "multiply": 1.1
+            },
+            {
+              "value": "other",
+              "label": "Something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fridge_style",
+          "label": "What style is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "top-or-bottom-freezer",
+              "label": "Top-freezer or bottom-freezer"
+            },
+            {
+              "value": "side-by-side",
+              "label": "Side-by-side",
+              "multiply": 1.1
+            },
+            {
+              "value": "french-door",
+              "label": "French door",
+              "multiply": 1.2
+            },
+            {
+              "value": "built-in",
+              "label": "Built-in or cabinet-panel model",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "appliance_age",
+          "label": "About how old is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-5",
+              "label": "Under 5 years"
+            },
+            {
+              "value": "five-to-ten",
+              "label": "5 to 10 years"
+            },
+            {
+              "value": "over-10",
+              "label": "Over 10 years"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true,
+          "help": "Age helps us decide whether a repair makes sense and which parts to bring."
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need an evening or weekend visit?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "washer-repair",
+      "name": "Washer Repair",
+      "description": "Fix a washing machine that will not drain, spin, fill or start, or that leaks or shakes.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 180,
+      "priceHigh": 350,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "washer_problem",
+          "label": "What is the washer doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "door-lock",
+              "label": "Door or lid will not lock or open",
+              "multiply": 0.8
+            },
+            {
+              "value": "wont-fill",
+              "label": "Will not fill or wrong water temperature",
+              "multiply": 0.85
+            },
+            {
+              "value": "wont-start",
+              "label": "Will not start",
+              "multiply": 0.9
+            },
+            {
+              "value": "wont-drain-spin",
+              "label": "Will not drain or spin"
+            },
+            {
+              "value": "leaking",
+              "label": "Leaking water"
+            },
+            {
+              "value": "loud-shaking",
+              "label": "Very loud, banging or shaking",
+              "multiply": 1.3
+            },
+            {
+              "value": "other",
+              "label": "Error code or something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "washer_type",
+          "label": "What type is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "top-load",
+              "label": "Top-load"
+            },
+            {
+              "value": "front-load",
+              "label": "Front-load",
+              "multiply": 1.15
+            },
+            {
+              "value": "stacked",
+              "label": "Stacked unit or washer-dryer combo",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "appliance_age",
+          "label": "About how old is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-5",
+              "label": "Under 5 years"
+            },
+            {
+              "value": "five-to-ten",
+              "label": "5 to 10 years"
+            },
+            {
+              "value": "over-10",
+              "label": "Over 10 years"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true,
+          "help": "Age helps us decide whether a repair makes sense and which parts to bring."
+        }
+      ]
+    },
+    {
+      "key": "dryer-repair",
+      "name": "Dryer Repair",
+      "description": "Fix a dryer that will not heat, tumble or start, takes too long, or makes noise.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 150,
+      "priceHigh": 300,
+      "minCharge": 110,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "dryer_problem",
+          "label": "What is the dryer doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wont-start",
+              "label": "Will not start",
+              "multiply": 0.9
+            },
+            {
+              "value": "no-tumble",
+              "label": "Drum will not turn",
+              "multiply": 0.95
+            },
+            {
+              "value": "no-heat",
+              "label": "No heat or takes too long to dry"
+            },
+            {
+              "value": "noisy",
+              "label": "Squealing, thumping or grinding"
+            },
+            {
+              "value": "shuts-off",
+              "label": "Shuts off early or gets too hot"
+            },
+            {
+              "value": "other",
+              "label": "Error code or something else"
+            }
+          ],
+          "required": true,
+          "help": "If you smell gas or burning, stop using the dryer and tell us right away."
+        },
+        {
+          "key": "dryer_type",
+          "label": "What type is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "electric",
+              "label": "Electric"
+            },
+            {
+              "value": "gas",
+              "label": "Gas",
+              "multiply": 1.15
+            },
+            {
+              "value": "stacked",
+              "label": "Stacked unit or washer-dryer combo",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "vent_cleaned",
+          "label": "Has the dryer vent been cleaned in the last two years?",
+          "type": "boolean",
+          "help": "A clogged vent is a common cause of slow drying."
+        }
+      ]
+    },
+    {
+      "key": "dishwasher-repair",
+      "name": "Dishwasher Repair",
+      "description": "Fix a dishwasher that will not drain, clean, dry, fill or start, or that leaks.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 160,
+      "priceHigh": 320,
+      "minCharge": 110,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "dishwasher_problem",
+          "label": "What is the dishwasher doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "door-latch",
+              "label": "Door will not close or latch",
+              "multiply": 0.85
+            },
+            {
+              "value": "not-drying",
+              "label": "Not drying dishes",
+              "multiply": 0.9
+            },
+            {
+              "value": "not-cleaning",
+              "label": "Not cleaning well"
+            },
+            {
+              "value": "not-draining",
+              "label": "Water left in the bottom"
+            },
+            {
+              "value": "leaking",
+              "label": "Leaking onto the floor",
+              "multiply": 1.05
+            },
+            {
+              "value": "wont-start",
+              "label": "Will not start or stops mid-cycle",
+              "multiply": 1.15
+            },
+            {
+              "value": "other",
+              "label": "Error code or something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "dishwasher_type",
+          "label": "What type is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "portable",
+              "label": "Portable or countertop",
+              "multiply": 0.9
+            },
+            {
+              "value": "built-in",
+              "label": "Standard built-in"
+            },
+            {
+              "value": "panel-or-drawer",
+              "label": "Cabinet-panel or drawer model",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "appliance_age",
+          "label": "About how old is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-5",
+              "label": "Under 5 years"
+            },
+            {
+              "value": "five-to-ten",
+              "label": "5 to 10 years"
+            },
+            {
+              "value": "over-10",
+              "label": "Over 10 years"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true,
+          "help": "Age helps us decide whether a repair makes sense and which parts to bring."
+        }
+      ]
+    },
+    {
+      "key": "oven-range-repair",
+      "name": "Oven, Stove & Cooktop Repair",
+      "description": "Fix ovens that will not heat, burners that will not light, broken doors and faulty controls.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 180,
+      "priceHigh": 380,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "oven_problem",
+          "label": "What is the problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "igniter",
+              "label": "Burner clicks but will not light",
+              "multiply": 0.8
+            },
+            {
+              "value": "burner",
+              "label": "A burner or element will not heat",
+              "multiply": 0.85
+            },
+            {
+              "value": "door",
+              "label": "Door will not close, open or unlock",
+              "multiply": 0.9
+            },
+            {
+              "value": "oven-heat",
+              "label": "Oven will not heat or heats unevenly"
+            },
+            {
+              "value": "controls",
+              "label": "Display or control panel not working",
+              "multiply": 1.4
+            },
+            {
+              "value": "other",
+              "label": "Something else"
+            }
+          ],
+          "required": true,
+          "help": "If you smell gas, leave the house and call your gas company first."
+        },
+        {
+          "key": "cooking_type",
+          "label": "What kind of appliance is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "electric-range",
+              "label": "Electric range or cooktop"
+            },
+            {
+              "value": "gas-range",
+              "label": "Gas range or cooktop",
+              "multiply": 1.1
+            },
+            {
+              "value": "wall-oven",
+              "label": "Wall oven",
+              "multiply": 1.25
+            },
+            {
+              "value": "induction",
+              "label": "Induction range or cooktop",
+              "multiply": 1.4
+            },
+            {
+              "value": "pro-style",
+              "label": "Dual-fuel or professional-style range",
+              "multiply": 1.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "appliance_age",
+          "label": "About how old is it?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-5",
+              "label": "Under 5 years"
+            },
+            {
+              "value": "five-to-ten",
+              "label": "5 to 10 years"
+            },
+            {
+              "value": "over-10",
+              "label": "Over 10 years"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true,
+          "help": "Age helps us decide whether a repair makes sense and which parts to bring."
+        }
+      ]
+    },
+    {
+      "key": "diagnostic-visit",
+      "name": "Diagnostic Service Call",
+      "description": "A technician tests your appliance, finds the cause and gives you a written price for the repair.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 80,
+      "priceHigh": 130,
+      "minCharge": 70,
+      "defaultQty": 1,
+      "durationHint": "30-60 minutes",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "appliance",
+          "label": "Which appliance needs a look?",
+          "type": "select",
+          "options": [
+            {
+              "value": "refrigerator",
+              "label": "Refrigerator or freezer"
+            },
+            {
+              "value": "washer-dryer",
+              "label": "Washer or dryer"
+            },
+            {
+              "value": "dishwasher",
+              "label": "Dishwasher"
+            },
+            {
+              "value": "cooking",
+              "label": "Oven, stove, cooktop or microwave"
+            },
+            {
+              "value": "built-in-premium",
+              "label": "Built-in or professional-style appliance",
+              "multiply": 1.3
+            },
+            {
+              "value": "other",
+              "label": "Something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "problem_description",
+          "label": "What is it doing? Include any error codes.",
+          "type": "text"
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need an evening or weekend visit?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "ice-maker-freezer-repair",
+      "name": "Ice Maker & Freezer Repair",
+      "description": "Fix ice makers that stop making ice or leak, and freezers that will not stay cold.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 180,
+      "priceHigh": 350,
+      "minCharge": 120,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "unit_type",
+          "label": "What needs repair?",
+          "type": "select",
+          "options": [
+            {
+              "value": "fridge-ice-maker",
+              "label": "Ice maker inside a refrigerator"
+            },
+            {
+              "value": "freezer",
+              "label": "Upright or chest freezer"
+            },
+            {
+              "value": "standalone-ice-maker",
+              "label": "Stand-alone or under-counter ice maker",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "unit_problem",
+          "label": "What is it doing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "leaking",
+              "label": "Leaking water",
+              "multiply": 0.9
+            },
+            {
+              "value": "frost",
+              "label": "Heavy frost buildup",
+              "multiply": 0.9
+            },
+            {
+              "value": "no-ice",
+              "label": "Not making ice or making very little"
+            },
+            {
+              "value": "not-cold",
+              "label": "Not staying cold",
+              "multiply": 1.1
+            },
+            {
+              "value": "other",
+              "label": "Something else"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need an evening or weekend visit?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "appliance-installation",
+      "name": "Appliance Installation",
+      "description": "Install and hook up a new appliance you have purchased and test that it works.",
+      "unit": "each",
+      "unitLabel": "per appliance",
+      "priceLow": 150,
+      "priceHigh": 280,
+      "minCharge": 110,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "appliance_count",
+          "label": "How many appliances?",
+          "type": "number",
+          "unit": "appliances",
+          "min": 1,
+          "max": 6,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "install_type",
+          "label": "What are we installing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "simple-hookup",
+              "label": "Refrigerator, washer or electric dryer",
+              "multiply": 0.7
+            },
+            {
+              "value": "dishwasher",
+              "label": "Dishwasher"
+            },
+            {
+              "value": "electric-range",
+              "label": "Electric range or wall oven",
+              "multiply": 1.1
+            },
+            {
+              "value": "microwave-hood",
+              "label": "Over-the-range microwave or range hood",
+              "multiply": 1.2
+            },
+            {
+              "value": "cooktop",
+              "label": "Cooktop",
+              "multiply": 1.3
+            },
+            {
+              "value": "gas-appliance",
+              "label": "Gas range or gas dryer",
+              "multiply": 1.4
+            }
+          ],
+          "required": true,
+          "help": "If you have more than one type, pick the most involved one and tell us the rest."
+        },
+        {
+          "key": "haul_away",
+          "label": "Should we haul away the old appliance?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 40,
+            "addHigh": 100
+          }
+        },
+        {
+          "key": "needs_changes",
+          "label": "Will cabinets, plumbing or wiring need changes to fit it?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 150,
+            "addHigh": 500
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Repair Estimate",
+      "subhead": "Tell us what it is doing. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Repairs We Have Done",
+      "subhead": "Real photos from real kitchens and laundry rooms. Take a look.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Fridge Not Cooling?",
+      "subhead": "Food does not keep long in a warm refrigerator. Request service now.",
+      "cta": "Request Service"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Is Your Oven Ready for the Holidays?",
+      "subhead": "Get it checked before the big meal, not during it.",
+      "cta": "Book a Checkup"
+    },
+    {
+      "kind": "education",
+      "headline": "Repair or Replace Your Appliance?",
+      "subhead": "It depends on age, the part that failed and repair cost. We explain.",
+      "cta": "Ask a Technician"
+    },
+    {
+      "kind": "before_after",
+      "headline": "From Broken to Running Again",
+      "subhead": "See real washers, dryers and fridges back in working order.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Appliance Repair Tech",
+      "subhead": "A local technician for kitchen and laundry appliances.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Laundry Piling Up?",
+      "subhead": "A broken washer or dryer disrupts the whole week. Let us help.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        10,
+        11
+      ],
+      "hook": "Big holiday meals ahead. Make sure your oven and fridge are ready."
+    },
+    {
+      "months": [
+        12
+      ],
+      "hook": "Hosting this month? Get that dishwasher or oven fixed first."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer heat makes refrigerators and freezers work harder."
+    },
+    {
+      "months": [
+        1,
+        2,
+        3
+      ],
+      "hook": "New year, same noisy washer? Get it looked at."
+    },
+    {
+      "months": [
+        4,
+        5
+      ],
+      "hook": "Spring cleaning? Add your dryer and fridge to the checklist."
+    },
+    {
+      "months": [
+        8,
+        9
+      ],
+      "hook": "Back to school means more laundry. Is your washer keeping up?"
+    }
+  ],
+  "hashtags": [
+    "#ApplianceRepair",
+    "#RefrigeratorRepair",
+    "#FridgeRepair",
+    "#WasherRepair",
+    "#DryerRepair",
+    "#DishwasherRepair",
+    "#OvenRepair",
+    "#StoveRepair",
+    "#ApplianceService",
+    "#ApplianceRepairNearMe",
+    "#LocalApplianceRepair",
+    "#HomeRepair",
+    "#KitchenAppliances",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Online Estimates",
+    "Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Repairs",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "gas smell",
+    "smell gas",
+    "gas leak",
+    "burning smell",
+    "smoke",
+    "sparks",
+    "sparking",
+    "fire",
+    "electric shock",
+    "carbon monoxide",
+    "flooding",
+    "water everywhere"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. The technician confirms the exact price after testing the appliance and finding which part has failed."
+    },
+    {
+      "q": "Is there a charge for the diagnostic visit?",
+      "a": "Most appliance repairs start with a service call to find the cause. Ask us how the service call fee is handled if you go ahead with the repair."
+    },
+    {
+      "q": "Should I repair or replace my appliance?",
+      "a": "It depends on the age of the appliance, what failed and what the repair costs compared with a new one. We give you the repair price first so you can decide."
+    },
+    {
+      "q": "Can you fix it on the first visit?",
+      "a": "Many common repairs are finished in one visit. Some parts need to be ordered, which means a second visit once the part arrives."
+    },
+    {
+      "q": "What should I do before the technician arrives?",
+      "a": "Have the model number handy if you can find it, clear the area around the appliance and note any error codes. If you smell gas or see sparks, stop using it right away."
+    }
+  ]
+}

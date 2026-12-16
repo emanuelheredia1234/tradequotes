@@ -1,5 +1,5 @@
 import "server-only";
-import { darken, rgba } from "@/lib/color";
+import { contrast, darken, ensureContrast, lighten, rgba } from "@/lib/color";
 import {
   contain,
   cover,
@@ -9,11 +9,15 @@ import {
   icon,
   layoutText,
   roundRect,
+  scrim,
   stars,
+  withClip,
   withShadow,
   type IconName,
   type Rect,
+  type TextLayout,
 } from "./draw";
+import { storyLowerRight } from "./scene";
 import type { Scene } from "./types";
 
 /** Runs `fn` with an opacity, offset and scale applied; the building block for all animation. */
@@ -321,4 +325,497 @@ export function legalLine(scene: Scene, x: number, y: number, color: string, ali
 /** Height to reserve for `legalLine`, including the gap above it. */
 export function legalLineHeight(scene: Scene): number {
   return scene.brand.licenseLine ? scene.u * 4.6 : 0;
+}
+
+// ───────────────────── Building blocks shared by the still templates ─────────────────────
+
+/** Coarse layout class. Templates compose each one differently instead of scaling a single layout. */
+export type Shape = "vertical" | "story" | "landscape" | "wide";
+
+export function shapeOf(scene: Scene): Shape {
+  const ratio = scene.W / scene.H;
+  if (ratio < 0.6) return "story";
+  if (ratio > 1.5) return "wide";
+  return ratio > 1.15 ? "landscape" : "vertical";
+}
+
+/**
+ * Column that copy may use. On vertical video the lower right of the safe box
+ * sits under TikTok's buttons; copy stays left of that strip at every height so
+ * a paragraph never has to re-flow half-way down.
+ */
+export function copyColumn(scene: Scene): Rect {
+  const { safe, W, H } = scene;
+  if (shapeOf(scene) !== "story") return safe;
+  return { ...safe, w: Math.min(safe.w, storyLowerRight(W, H).maxX - safe.x) };
+}
+
+export type Surface = "photo" | "primary" | "paper";
+
+/** Colours for copy on one kind of surface, chosen so every brand palette stays readable. */
+export interface Tone {
+  text: string;
+  body: string;
+  /** Starred headline words and small icons. */
+  accent: string;
+  button: ButtonStyle;
+  badge: NonNullable<BadgeOptions["style"]>;
+  /** Fill of rating stars; gold, darkened where the surface itself is light or yellow. */
+  star: string;
+  /** Soft shadow behind text, for copy over photos. */
+  shadow: boolean;
+}
+
+const STAR_GOLD = "#fbbf24";
+
+export function toneOn(scene: Scene, surface: Surface): Tone {
+  const { palette } = scene;
+  // A filled pill needs to stand out from what it sits on; text contrast alone is not enough.
+  const standsOut = (fill: string, on: string) => contrast(fill, on) >= 1.7;
+  if (surface === "photo") {
+    // Photos carry a dark scrim under the copy; a near-black accent would sink into it.
+    const pill = standsOut(palette.accent, "#14181f") ? "accent" : "light";
+    return { text: "#ffffff", body: rgba("#ffffff", 0.92), accent: palette.accentOnDark, button: pill, badge: pill, star: STAR_GOLD, shadow: true };
+  }
+  if (surface === "primary") {
+    const accentWorks = standsOut(palette.accent, palette.primary);
+    const neutral = palette.onPrimary === "#ffffff" ? "light" : "dark";
+    return {
+      text: palette.onPrimary,
+      body: rgba(palette.onPrimary, 0.86),
+      accent: ensureContrast(palette.accent, palette.primary, 3),
+      button: accentWorks ? "accent" : neutral,
+      badge: accentWorks ? "accent" : neutral,
+      star: ensureContrast(STAR_GOLD, palette.primary, 1.9),
+      shadow: false,
+    };
+  }
+  const primaryWorks = standsOut(palette.primary, palette.paper);
+  return {
+    text: palette.ink,
+    body: rgba(palette.ink, 0.76),
+    accent: palette.accentOnPaper,
+    button: standsOut(palette.accent, palette.paper) ? "accent" : primaryWorks ? "primary" : "dark",
+    badge: primaryWorks ? "primary" : "dark",
+    star: ensureContrast("#f5a50b", palette.paper, 1.9),
+    shadow: false,
+  };
+}
+
+/** One measured element of a vertical stack. `gap` is the space above it and is ignored for the first block. */
+export interface Block {
+  gap: number;
+  height: number;
+  draw: (y: number) => void;
+}
+
+export function stackHeight(blocks: Block[]): number {
+  return blocks.reduce((sum, b, i) => sum + b.height + (i ? b.gap : 0), 0);
+}
+
+/** Draws the blocks downwards from `y` and returns the y just below the last one. */
+export function drawStack(blocks: Block[], y: number): number {
+  let cursor = y;
+  blocks.forEach((b, i) => {
+    if (i) cursor += b.gap;
+    b.draw(cursor);
+    cursor += b.height;
+  });
+  return cursor;
+}
+
+/** A laid-out paragraph as a stack block. */
+export function textBlock(
+  scene: Scene,
+  layout: TextLayout,
+  opts: { x: number; width: number; gap: number; color: string; accentColor?: string; align?: "left" | "center"; shadow?: boolean },
+): Block {
+  const { ctx, u } = scene;
+  return {
+    gap: opts.gap,
+    height: layout.height,
+    draw: (y) => {
+      drawText(ctx, layout, opts.x, y, {
+        color: opts.color,
+        accentColor: opts.accentColor,
+        align: opts.align,
+        boxWidth: opts.width,
+        shadow: opts.shadow ? { color: rgba("#000000", 0.5), blur: u * 2.2, offsetY: u * 0.3 } : undefined,
+      });
+    },
+  };
+}
+
+/**
+ * The licence line as a stack block; null when the business has none. A line
+ * too long for the column wraps instead of running out of it, because the law
+ * wants the whole licence text shown.
+ */
+export function legalBlock(scene: Scene, opts: { x: number; width: number; color: string; align?: "left" | "center" }): Block | null {
+  const { ctx, u, fonts, brand } = scene;
+  if (!brand.licenseLine) return null;
+  const size = u * 2.35;
+  const anchor = opts.align === "center" ? opts.x + opts.width / 2 : opts.x;
+  const gap = legalLineHeight(scene) - u * 2.2;
+  const single = layoutText(ctx, brand.licenseLine, { font: fonts.body, size, maxWidth: scene.W, maxLines: 1 });
+  if (single.width <= opts.width) {
+    return {
+      gap,
+      height: u * 2.2,
+      draw: (y) => {
+        legalLine(scene, anchor, y, opts.color, opts.align);
+      },
+    };
+  }
+  const wrapped = fitText(ctx, brand.licenseLine, { font: fonts.body, maxWidth: opts.width, maxHeight: Infinity, maxLines: 3, maxSize: size, minSize: size * 0.85 });
+  return textBlock(scene, wrapped, { x: opts.x, width: opts.width, gap, color: rgba(opts.color, 0.78), align: opts.align });
+}
+
+/**
+ * Star rating when the business has a good one, otherwise its confirmed trust
+ * claims; null when it has neither. Unlike `ratingRow` the stars take the
+ * tone's colour, so they stay visible on light brand panels and on paper.
+ */
+export function proofBlock(scene: Scene, opts: { x: number; width: number; gap: number; tone: Tone; align?: "left" | "center"; maxItems?: number }): Block | null {
+  const { ctx, u, brand, fonts } = scene;
+  const { tone } = opts;
+  const rating = brand.rating;
+  if (rating && rating.value >= 4) {
+    const size = u * 3.5;
+    const text = `${rating.value.toFixed(1)} · ${rating.count} review${rating.count === 1 ? "" : "s"}`;
+    const layout = layoutText(ctx, text, { font: fonts.bodyBold, size: size * 0.86, maxWidth: opts.width, maxLines: 1 });
+    const starsWidth = size * 5 + size * 0.14 * 4;
+    const total = starsWidth + size * 0.5 + layout.width;
+    const left = opts.align === "center" ? opts.x + (opts.width - total) / 2 : opts.x;
+    return {
+      gap: opts.gap,
+      height: u * 4.4,
+      draw: (y) => {
+        const top = y + u * 0.4;
+        stars(ctx, left, top, size, rating.value, tone.star, rgba(tone.text, 0.28));
+        drawText(ctx, layout, left + starsWidth + size * 0.5, top + (size - layout.capHeight) / 2, { color: tone.text });
+      },
+    };
+  }
+  const items = brand.badges.slice(0, opts.maxItems ?? 3);
+  if (!items.length) return null;
+  return {
+    gap: opts.gap,
+    height: u * 5.4,
+    draw: (y) => {
+      trustRow(scene, items, { x: opts.x, y, w: opts.width }, { color: tone.text, iconColor: tone.accent, align: opts.align, maxRows: 1 });
+    },
+  };
+}
+
+/** The call-to-action button as a stack block. */
+export function buttonBlock(scene: Scene, opts: { x: number; width: number; height: number; gap: number; tone: Tone; align?: "left" | "center" }): Block {
+  const anchor = opts.align === "center" ? opts.x + opts.width / 2 : opts.x;
+  return {
+    gap: opts.gap,
+    height: opts.height,
+    draw: (y) => {
+      ctaButton(scene, scene.spec.cta, { x: anchor, y, height: opts.height, maxWidth: opts.width, style: opts.tone.button, align: opts.align });
+    },
+  };
+}
+
+export interface CopyOptions {
+  x: number;
+  width: number;
+  /** Height the whole stack must fit in. */
+  maxHeight: number;
+  tone: Tone;
+  align?: "left" | "center";
+  /** Largest headline size, before the font's own scale factor. */
+  headlineSize: number;
+  headlineLines?: number;
+  /** Sub-head size; 0 leaves the sub-head out. */
+  subSize?: number;
+  /** Button height; 0 leaves the button out (for templates that place it themselves). */
+  buttonHeight?: number;
+  badge?: boolean;
+  proof?: boolean;
+  legal?: boolean;
+}
+
+/**
+ * The standard copy stack: badge, headline, sub-head, button, proof row and
+ * licence line. The fixed elements are measured first and the headline is
+ * fitted into what is left; when that is less than two readable lines the
+ * optional elements go, least important first. A sub-head that would have to
+ * be cut short is left out rather than ending in an ellipsis.
+ */
+export function copyBlocks(scene: Scene, opts: CopyOptions): Block[] {
+  const { ctx, u, spec, fonts } = scene;
+  const { x, width, tone } = opts;
+  const align = opts.align ?? "left";
+  const anchor = align === "center" ? x + width / 2 : x;
+  const subSize = opts.subSize ?? u * 4.1;
+  const buttonHeight = opts.buttonHeight ?? u * 10;
+
+  const badgeBlock: Block | null =
+    opts.badge !== false && spec.badge
+      ? {
+          gap: 0,
+          height: u * 6.15,
+          draw: (y) => {
+            badge(scene, spec.badge, { x: anchor, y, style: tone.badge, align });
+          },
+        }
+      : null;
+  const subLayout =
+    subSize > 0 && spec.subhead
+      ? fitText(ctx, spec.subhead, { font: fonts.body, maxWidth: width, maxHeight: Infinity, maxLines: 5, maxSize: subSize, minSize: subSize * 0.84 })
+      : null;
+  const subBlock =
+    subLayout && !subLayout.truncated ? textBlock(scene, subLayout, { x, width, gap: u * 3.2, color: tone.body, align, shadow: tone.shadow }) : null;
+  const button = buttonHeight > 0 ? buttonBlock(scene, { x, width, height: buttonHeight, gap: u * 4.4, tone, align }) : null;
+  const proof = opts.proof !== false ? proofBlock(scene, { x, width, gap: u * 3.4, tone, align }) : null;
+  const legal = opts.legal !== false ? legalBlock(scene, { x, width, color: tone.text, align }) : null;
+
+  // Each step gives up one more optional element.
+  const ladder = [
+    { badge: true, sub: true, proof: true },
+    { badge: true, sub: true, proof: false },
+    { badge: false, sub: true, proof: false },
+    { badge: false, sub: false, proof: false },
+  ];
+  const headlineGap = u * 3.4;
+  const minHeadline = u * 13;
+  const present = (blocks: (Block | null)[]): Block[] => blocks.filter((b): b is Block => b !== null);
+  for (const step of ladder) {
+    const before = present([step.badge ? badgeBlock : null]);
+    const after = present([step.sub ? subBlock : null, button, step.proof ? proof : null, legal]);
+    // The first block after the headline always brings its own gap; the headline's gap only counts below a badge.
+    const fixed = stackHeight(before) + (before.length ? headlineGap : 0) + after.reduce((sum, b) => sum + b.gap + b.height, 0);
+    const room = opts.maxHeight - fixed;
+    const last = step === ladder[ladder.length - 1];
+    if (room < minHeadline && !last) continue;
+    const headline = fitText(ctx, spec.headline, {
+      font: fonts.display,
+      maxWidth: width,
+      maxHeight: Math.max(u * 6, room),
+      maxLines: opts.headlineLines ?? 4,
+      maxSize: opts.headlineSize,
+      minSize: Math.min(opts.headlineSize, u * 5.2),
+      balance: true,
+    });
+    const headlineBlock = textBlock(scene, headline, { x, width, gap: headlineGap, color: tone.text, accentColor: tone.accent, align, shadow: tone.shadow });
+    return [...before, headlineBlock, ...after];
+  }
+  return [];
+}
+
+/**
+ * Stand-in for a photo when the business has none: a tonal brand-colour field
+ * with soft rings, so photo areas still look designed rather than empty.
+ */
+export function brandFill(scene: Scene, r: Rect, radius: number | [number, number, number, number] = 0): void {
+  const { ctx, palette } = scene;
+  withClip(ctx, r, radius, () => {
+    const g = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h);
+    g.addColorStop(0, lighten(palette.primary, 0.06));
+    g.addColorStop(1, darken(palette.primary, 0.42));
+    ctx.fillStyle = g;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    const reach = Math.max(r.w, r.h);
+    ctx.strokeStyle = rgba(palette.onPrimary, 0.07);
+    ctx.lineWidth = reach * 0.045;
+    for (let i = 1; i <= 4; i++) {
+      ctx.beginPath();
+      ctx.arc(r.x + r.w * 0.86, r.y + r.h * 0.12, reach * 0.2 * i, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  });
+}
+
+/** Fills a rect with the photo at `index`, or with the brand stand-in when there are no photos. */
+export function photoFill(scene: Scene, index: number, r: Rect, opts: { radius?: number | [number, number, number, number]; zoom?: number } = {}): void {
+  const { ctx, photos } = scene;
+  const photo = photos.length ? photos[index % photos.length] : null;
+  if (photo) cover(ctx, photo.image, r, { focus: photo.focus, zoom: opts.zoom, radius: opts.radius });
+  else brandFill(scene, r, opts.radius ?? 0);
+}
+
+/**
+ * Dark, out-of-focus version of a job photo for layouts whose foreground is a
+ * card or a frame. Needs `needsBlur` on the template; without photos it is the
+ * brand colour under the same dark wash, so white copy reads on any palette.
+ */
+export function darkBackdrop(scene: Scene, index: number, wash = 0.74): void {
+  const { ctx, W, H, palette } = scene;
+  photoBackground(scene, index, { blurred: true, zoom: 1.08 });
+  ctx.fillStyle = rgba(palette.ink, wash);
+  ctx.fillRect(0, 0, W, H);
+}
+
+// ───────────────────── Building blocks added with the later still templates ─────────────────────
+
+/**
+ * Brand mark for brand-coloured surfaces. `brandMark` paints its monogram tile
+ * in the primary colour, which would vanish there, so the tile and its letters
+ * trade colours. A real logo keeps its white tile either way.
+ */
+export function brandMarkOnPrimary(scene: Scene, opts: Omit<BrandMarkOptions, "color">): Rect {
+  const { palette } = scene;
+  const traded: Scene = { ...scene, palette: { ...palette, primary: palette.onPrimary, onPrimary: palette.primary } };
+  return brandMark(traded, { ...opts, color: palette.onPrimary });
+}
+
+/**
+ * `copyBlocks`, held to its height. A long headline in a narrow column can
+ * need more lines than the room `copyBlocks` planned for it; the optional
+ * elements then go one at a time, least important first, until the stack fits.
+ */
+export function copyBlocksWithin(scene: Scene, opts: CopyOptions): Block[] {
+  const attempts: Partial<CopyOptions>[] = [{}, { proof: false }, { proof: false, badge: false }, { proof: false, badge: false, subSize: 0 }];
+  let blocks: Block[] = [];
+  for (const attempt of attempts) {
+    blocks = copyBlocks(scene, { ...opts, ...attempt });
+    if (stackHeight(blocks) <= opts.maxHeight + 0.5) break;
+  }
+  return blocks;
+}
+
+export interface Chip {
+  text: string;
+  icon?: IconName;
+  fill: string;
+  color: string;
+  /** Outline colour, for chips that sit on a photo. */
+  stroke?: string;
+}
+
+/**
+ * Pills laid out left to right, wrapping into rows. Chips that do not fit in
+ * `maxRows` are left out whole, so a list of places or services is shortened
+ * rather than cut mid-word. Null when there is nothing to show.
+ */
+export function chipFlow(scene: Scene, chips: Chip[], opts: { x: number; width: number; gap: number; size?: number; maxRows?: number }): Block | null {
+  const { ctx, u, fonts } = scene;
+  const size = opts.size ?? u * 2.9;
+  const height = size * 2.25;
+  const padX = size * 0.95;
+  const iconSize = size * 1.2;
+  const iconGap = size * 0.4;
+  const spacing = size * 0.62;
+  const measured = chips
+    .filter((chip) => chip.text.trim())
+    .map((chip) => {
+      const lead = chip.icon ? iconSize + iconGap : 0;
+      const layout = fitText(ctx, chip.text, { font: fonts.label2, maxWidth: opts.width - padX * 2 - lead, maxHeight: height, maxLines: 1, maxSize: size, minSize: size * 0.78 });
+      return { chip, layout, lead, width: layout.width + padX * 2 + lead };
+    });
+  const rows: (typeof measured)[] = [];
+  for (const item of measured) {
+    const row = rows[rows.length - 1];
+    const used = row ? row.reduce((sum, it) => sum + it.width + spacing, 0) : 0;
+    if (row && used + item.width <= opts.width) row.push(item);
+    else rows.push([item]);
+  }
+  const shown = rows.slice(0, opts.maxRows ?? 2);
+  if (!shown.length) return null;
+  return {
+    gap: opts.gap,
+    height: shown.length * height + (shown.length - 1) * spacing,
+    draw: (y) => {
+      shown.forEach((row, i) => {
+        let x = opts.x;
+        const top = y + i * (height + spacing);
+        for (const { chip, layout, lead, width } of row) {
+          const pill: Rect = { x, y: top, w: width, h: height };
+          fillRoundRect(ctx, pill, height / 2, chip.fill);
+          if (chip.stroke) {
+            roundRect(ctx, { x: pill.x + 1, y: pill.y + 1, w: pill.w - 2, h: pill.h - 2 }, height / 2);
+            ctx.strokeStyle = chip.stroke;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          if (chip.icon) icon(ctx, chip.icon, x + padX, top + (height - iconSize) / 2, iconSize, chip.color, 2.6);
+          drawText(ctx, layout, x + padX + lead, top + (height - layout.capHeight) / 2, { color: chip.color });
+          x += width + spacing;
+        }
+      });
+    },
+  };
+}
+
+/**
+ * Headline and sub-head, then a template's own feature (a list, a grid of
+ * tiles), then the button and the licence line. The feature is tried at each
+ * of `sizes`, largest first: the first size that leaves room for the headline
+ * and the sub-head wins; failing that, the first that fits without the
+ * sub-head. So the feature gives up size before the ad gives up a line of copy.
+ */
+export function featureStack(
+  scene: Scene,
+  opts: { x: number; width: number; room: number; tone: Tone; headlineSize: number; sizes: number[]; feature: (size: number) => Block | null },
+): Block[] {
+  const { u, spec } = scene;
+  const { x, width, tone } = opts;
+  const legal = legalBlock(scene, { x, width, color: tone.text });
+  const tail = [buttonBlock(scene, { x, width, height: u * 9.2, gap: u * 4.4, tone }), ...(legal ? [legal] : [])];
+  const tailHeight = tail.reduce((sum, b) => sum + b.gap + b.height, 0);
+  const candidates = opts.sizes.map((size) => {
+    const feature = opts.feature(size);
+    const maxHeight = opts.room - tailHeight - (feature ? feature.gap + feature.height : 0);
+    const head = copyBlocksWithin(scene, { x, width, maxHeight, tone, headlineSize: opts.headlineSize, buttonHeight: 0, badge: false, proof: false, legal: false });
+    return {
+      blocks: [...head, ...(feature ? [feature] : []), ...tail],
+      fits: stackHeight(head) <= maxHeight + 0.5,
+      keptSubhead: head.length > 1 || !spec.subhead,
+    };
+  });
+  const best = candidates.find((c) => c.fits && c.keptSubhead) ?? candidates.find((c) => c.fits) ?? candidates[candidates.length - 1];
+  return best.blocks;
+}
+
+const STORY_BAND_PAD = 4.6;
+
+/** Height a `storyBand` stack may take: the interface-safe box less the brand mark above the band. */
+export function storyBandRoom(scene: Scene): number {
+  const { u, safe } = scene;
+  return safe.h - u * 8.2 - u * 4 - u * STORY_BAND_PAD;
+}
+
+/**
+ * Vertical video for templates whose copy needs a solid surface: the photo
+ * runs edge to edge and a full-width paper band, ending at the bottom of the
+ * interface-safe box, carries the stack. Only photo sits under the app's own
+ * controls. Returns the band.
+ */
+export function storyBand(scene: Scene, blocks: Block[], photoIndex = 0): Rect {
+  const { ctx, W, H, u, safe, palette } = scene;
+  const pad = u * STORY_BAND_PAD;
+  const rule = u * 0.8;
+  const height = stackHeight(blocks) + pad * 2;
+  const band: Rect = { x: 0, y: safe.y + safe.h + pad - height, w: W, h: height };
+  photoFill(scene, photoIndex, { x: 0, y: 0, w: W, h: H });
+  // The brand mark sits well down the photo here (below the app's own header), so the tone is held that far.
+  scrim(ctx, { x: 0, y: 0, w: W, h: band.y }, { from: "top", color: palette.ink, strength: 0.62, hold: 0.45 });
+  ctx.fillStyle = palette.paper;
+  ctx.fillRect(band.x, band.y, band.w, band.h);
+  ctx.fillStyle = palette.accent;
+  ctx.fillRect(0, band.y, W, rule);
+  ctx.fillRect(0, band.y + band.h - rule, W, rule);
+  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  drawStack(blocks, band.y + pad);
+  return band;
+}
+
+/**
+ * Builds the stack for a panel that sits under a photo. The photo is promised
+ * the height down to `photoFloor`; only when the stack cannot fit below that
+ * does the panel rise further, as far as the foot of the brand mark, so long
+ * copy shrinks the photo rather than leaving the canvas. Returns the stack and
+ * the highest y its panel may start at.
+ */
+export function fitUnderPhoto(scene: Scene, photoFloor: number, pad: number, build: (room: number) => Block[]): { blocks: Block[]; floor: number } {
+  const { u, safe } = scene;
+  const bottom = safe.y + safe.h;
+  const preferred = build(bottom - photoFloor - pad);
+  if (stackHeight(preferred) <= bottom - photoFloor - pad + 0.5) return { blocks: preferred, floor: photoFloor };
+  const floor = Math.min(photoFloor, safe.y + u * 8.2 + u * 3);
+  return { blocks: build(bottom - floor - pad), floor };
 }

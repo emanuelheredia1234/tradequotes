@@ -360,13 +360,22 @@ export interface CreativeCopy {
 
 export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "partial" | "failed" | "canceled";
 
+export type PostTargetStatus = "pending" | "publishing" | "published" | "failed" | "skipped" | "unknown";
+
+/** Per-platform outcome summary kept on the post for display. The detailed record is the post_targets table. */
 export interface PlatformResult {
   platform: SocialPlatform;
-  status: "pending" | "published" | "failed";
+  status: PostTargetStatus;
   url?: string | null;
   postId?: string | null;
+  /** Plain-language explanation for the contractor; never a raw provider message. */
   error?: string | null;
+  /** What the contractor can do about a failure. */
+  action?: "reconnect" | "fix_content" | "wait" | "check_account" | "upgrade" | null;
 }
+
+/** Which rendition of a creative a platform receives; platforms sharing one go in a single provider request. */
+export type PostMediaGroup = "portrait" | "pin" | "landscape" | "story" | "video";
 
 // ───────────────────────────── Leads & estimates ─────────────────────────────
 

@@ -1,0 +1,58 @@
+# TradeQuotes on Replit: one Next.js process serves the site and runs the background
+# job worker. Uses PostgreSQL (Replit Database), App Storage for files, ffmpeg for video ads.
+# Top-level keys must stay above the first [table].
+
+modules = ["nodejs-22", "web", "postgresql-16"]
+
+# Run button when no workflow is selected.
+run = "npm run dev"
+
+hidden = [".config", ".git", "node_modules", ".next", ".data", ".tmp"]
+
+[nix]
+channel = "stable-24_05"
+# Renders video ads. Image ads, quotes and booking work without it.
+packages = ["ffmpeg"]
+
+# Exactly one exposed port: 5000 inside, 80 (HTTPS 443) outside.
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Start application"
+
+[[workflows.workflow]]
+name = "Start application"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+waitForPort = 5000
+
+[deployment]
+# Reserved VM: always on, so the job worker, video rendering and scheduled
+# follow-ups keep running between requests. Autoscale would pause them.
+deploymentTarget = "vm"
+build = ["sh", "-c", "npm ci --include=dev && npm run build"]
+run = ["sh", "-c", "npm run start"]
+
+[deployment.database]
+# The app applies its own migrations (drizzle/) when it starts.
+replitManagedMigrations = false
+
+[gitHubImport]
+requiredFiles = [".replit"]

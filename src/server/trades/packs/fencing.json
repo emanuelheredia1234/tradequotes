@@ -1,0 +1,719 @@
+{
+  "id": "fencing",
+  "name": "Fencing",
+  "customerNoun": "fence contractor",
+  "aliases": [
+    "fence",
+    "fencing",
+    "fence installation",
+    "fence company",
+    "fence contractor",
+    "fence repair",
+    "fence builder",
+    "wood fence",
+    "privacy fence",
+    "vinyl fence",
+    "chain link fence",
+    "aluminum fence",
+    "wrought iron fence",
+    "gate installation",
+    "gate repair",
+    "pool fence",
+    "picket fence",
+    "cedar fence"
+  ],
+  "services": [
+    {
+      "key": "wood-fence-installation",
+      "name": "Wood Fence Installation",
+      "description": "Build a new wood privacy or picket fence with set posts, rails and pickets.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 27,
+      "priceHigh": 46,
+      "minCharge": 1800,
+      "defaultQty": 150,
+      "durationHint": "2-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fence_length",
+          "label": "About how many feet of fence do you need?",
+          "type": "number",
+          "unit": "ft",
+          "min": 10,
+          "max": 2000,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the line: one big step is about 3 feet."
+        },
+        {
+          "key": "fence_height",
+          "label": "How tall should it be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "four-ft",
+              "label": "4 ft",
+              "multiply": 0.8
+            },
+            {
+              "value": "six-ft",
+              "label": "6 ft (most common for privacy)"
+            },
+            {
+              "value": "eight-ft",
+              "label": "8 ft",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wood_style",
+          "label": "What style do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "picket",
+              "label": "Picket (spaced boards)",
+              "multiply": 0.8
+            },
+            {
+              "value": "privacy",
+              "label": "Standard privacy"
+            },
+            {
+              "value": "board-on-board",
+              "label": "Board-on-board or shadowbox",
+              "multiply": 1.2
+            },
+            {
+              "value": "horizontal",
+              "label": "Horizontal boards",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old_fence",
+          "label": "Is there an old fence to remove first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.12
+          }
+        }
+      ]
+    },
+    {
+      "key": "fence-repair",
+      "name": "Fence Repair",
+      "description": "Fix leaning posts, broken boards or panels, storm damage and sagging gates.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 300,
+      "priceHigh": 700,
+      "minCharge": 175,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "problem",
+          "label": "What is wrong with the fence?",
+          "type": "select",
+          "options": [
+            {
+              "value": "sagging-gate",
+              "label": "A gate that sags or will not latch",
+              "multiply": 0.6
+            },
+            {
+              "value": "broken-boards",
+              "label": "Broken or missing boards or panels",
+              "multiply": 0.8
+            },
+            {
+              "value": "leaning-posts",
+              "label": "Leaning or rotted posts"
+            },
+            {
+              "value": "fallen-section",
+              "label": "A section has fallen or blown down",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_size",
+          "label": "How much of the fence is affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-spot",
+              "label": "One spot (1-2 posts or a few boards)"
+            },
+            {
+              "value": "one-section",
+              "label": "One section (up to about 16 ft)",
+              "multiply": 1.5
+            },
+            {
+              "value": "several-sections",
+              "label": "Several sections",
+              "multiply": 2.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fence_material",
+          "label": "What is the fence made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chain-link",
+              "label": "Chain link",
+              "multiply": 0.9
+            },
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "vinyl",
+              "label": "Vinyl",
+              "multiply": 1.2
+            },
+            {
+              "value": "metal",
+              "label": "Aluminum, steel or iron",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "vinyl-fence-installation",
+      "name": "Vinyl Fence Installation",
+      "description": "Install a low-maintenance vinyl privacy, picket or rail fence.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 32,
+      "priceHigh": 50,
+      "minCharge": 2000,
+      "defaultQty": 150,
+      "durationHint": "2-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fence_length",
+          "label": "About how many feet of fence do you need?",
+          "type": "number",
+          "unit": "ft",
+          "min": 10,
+          "max": 2000,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the line: one big step is about 3 feet."
+        },
+        {
+          "key": "vinyl_style",
+          "label": "What style do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ranch-rail",
+              "label": "Ranch rail (2-3 rails)",
+              "multiply": 0.6
+            },
+            {
+              "value": "picket",
+              "label": "Picket (about 4 ft tall)",
+              "multiply": 0.75
+            },
+            {
+              "value": "privacy",
+              "label": "Privacy (about 6 ft tall)"
+            },
+            {
+              "value": "privacy-lattice",
+              "label": "Privacy with lattice or accent top",
+              "multiply": 1.15
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "vinyl_color",
+          "label": "What color?",
+          "type": "select",
+          "options": [
+            {
+              "value": "white",
+              "label": "White"
+            },
+            {
+              "value": "tan-or-gray",
+              "label": "Tan or gray",
+              "multiply": 1.1
+            },
+            {
+              "value": "wood-grain",
+              "label": "Wood-grain or dark color",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old_fence",
+          "label": "Is there an old fence to remove first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.12
+          }
+        }
+      ]
+    },
+    {
+      "key": "chain-link-fence-installation",
+      "name": "Chain Link Fence Installation",
+      "description": "Install a durable chain link fence for yards, pets and property lines.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 14,
+      "priceHigh": 25,
+      "minCharge": 1200,
+      "defaultQty": 150,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fence_length",
+          "label": "About how many feet of fence do you need?",
+          "type": "number",
+          "unit": "ft",
+          "min": 10,
+          "max": 2000,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the line: one big step is about 3 feet."
+        },
+        {
+          "key": "fence_height",
+          "label": "How tall should it be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "four-ft",
+              "label": "4 ft"
+            },
+            {
+              "value": "five-ft",
+              "label": "5 ft",
+              "multiply": 1.15
+            },
+            {
+              "value": "six-ft",
+              "label": "6 ft",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "coating",
+          "label": "Which finish?",
+          "type": "select",
+          "options": [
+            {
+              "value": "galvanized",
+              "label": "Galvanized (silver)"
+            },
+            {
+              "value": "vinyl-coated",
+              "label": "Black or green vinyl-coated",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "privacy_slats",
+          "label": "Add privacy slats?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          }
+        }
+      ]
+    },
+    {
+      "key": "metal-fence-installation",
+      "name": "Aluminum & Ornamental Metal Fence",
+      "description": "Install an aluminum, steel or wrought iron style fence for yards, pools and front entries.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 34,
+      "priceHigh": 55,
+      "minCharge": 2200,
+      "defaultQty": 150,
+      "durationHint": "2-4 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fence_length",
+          "label": "About how many feet of fence do you need?",
+          "type": "number",
+          "unit": "ft",
+          "min": 10,
+          "max": 2000,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the line: one big step is about 3 feet."
+        },
+        {
+          "key": "fence_height",
+          "label": "How tall should it be?",
+          "type": "select",
+          "options": [
+            {
+              "value": "four-ft",
+              "label": "4 ft"
+            },
+            {
+              "value": "five-ft",
+              "label": "5 ft",
+              "multiply": 1.15
+            },
+            {
+              "value": "six-ft",
+              "label": "6 ft",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "metal_type",
+          "label": "Which metal?",
+          "type": "select",
+          "options": [
+            {
+              "value": "aluminum",
+              "label": "Aluminum"
+            },
+            {
+              "value": "steel",
+              "label": "Steel",
+              "multiply": 1.15
+            },
+            {
+              "value": "wrought-iron",
+              "label": "Wrought iron",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "pool_fence",
+          "label": "Is this fence going around a pool?",
+          "type": "boolean",
+          "help": "Pool fences must meet local safety codes for height and gate latches."
+        }
+      ]
+    },
+    {
+      "key": "gate-installation",
+      "name": "Gate Installation",
+      "description": "Build and hang a new walk gate or driveway gate with hinges and latch.",
+      "unit": "each",
+      "unitLabel": "per gate",
+      "priceLow": 350,
+      "priceHigh": 750,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "gate_count",
+          "label": "How many gates?",
+          "type": "number",
+          "unit": "gates",
+          "min": 1,
+          "max": 6,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "gate_type",
+          "label": "What kind of gate?",
+          "type": "select",
+          "options": [
+            {
+              "value": "walk",
+              "label": "Walk gate (up to 4 ft wide)"
+            },
+            {
+              "value": "wide-single",
+              "label": "Wide single gate (5-6 ft)",
+              "multiply": 1.4
+            },
+            {
+              "value": "double-drive",
+              "label": "Double driveway gate",
+              "multiply": 2.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "gate_material",
+          "label": "What material?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chain-link",
+              "label": "Chain link",
+              "multiply": 0.6
+            },
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "vinyl",
+              "label": "Vinyl",
+              "multiply": 1.2
+            },
+            {
+              "value": "metal",
+              "label": "Aluminum, steel or iron",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "automatic_opener",
+          "label": "Add an automatic gate opener?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 2000,
+            "addHigh": 4500
+          }
+        }
+      ]
+    },
+    {
+      "key": "fence-removal",
+      "name": "Old Fence Removal & Haul-Away",
+      "description": "Take down an old fence, pull the posts and haul everything away.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 4,
+      "priceHigh": 8,
+      "minCharge": 300,
+      "defaultQty": 150,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fence_length",
+          "label": "About how many feet of fence should we remove?",
+          "type": "number",
+          "unit": "ft",
+          "min": 10,
+          "max": 2000,
+          "role": "quantity",
+          "required": true,
+          "help": "Not sure? Walk the line: one big step is about 3 feet."
+        },
+        {
+          "key": "fence_material",
+          "label": "What is the old fence made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "chain-link",
+              "label": "Chain link",
+              "multiply": 0.9
+            },
+            {
+              "value": "wood",
+              "label": "Wood"
+            },
+            {
+              "value": "vinyl",
+              "label": "Vinyl"
+            },
+            {
+              "value": "metal",
+              "label": "Aluminum, steel or iron",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "concrete_footings",
+          "label": "Are the posts set in concrete?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Fence Estimate",
+      "subhead": "Tell us the length and style. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Fences We've Built",
+      "subhead": "Real photos from real yards. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Fence Down? Get It Fixed",
+      "subhead": "Leaning or fallen sections tend to get worse. Request a repair quote.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Plan Your Fence Before Summer",
+      "subhead": "Get your yard ready for kids, pets and backyard season.",
+      "cta": "Plan My Fence"
+    },
+    {
+      "kind": "education",
+      "headline": "Wood, Vinyl or Metal Fence?",
+      "subhead": "Each differs in look, upkeep and lifespan. We help you compare.",
+      "cta": "Compare Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Old Fence Gone. New Fence Up.",
+      "subhead": "See the difference a new fence makes in a real backyard.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Fence Builder",
+      "subhead": "A local crew for new fences, gates and repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Dog Keeps Getting Out?",
+      "subhead": "A secure fence helps keep pets safely in the yard.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        2,
+        3,
+        4
+      ],
+      "hook": "Spring is the busy season for fences. Get your quote in early."
+    },
+    {
+      "months": [
+        5,
+        6,
+        7
+      ],
+      "hook": "Backyard season is here. Add privacy with a new fence."
+    },
+    {
+      "months": [
+        8,
+        9,
+        10
+      ],
+      "hook": "Fall is a great time to build before the ground freezes."
+    },
+    {
+      "months": [
+        11,
+        12,
+        1
+      ],
+      "hook": "Plan your fence now and be ready to build when the weather breaks."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Winter was hard on fences. Request a repair quote."
+    }
+  ],
+  "hashtags": [
+    "#Fence",
+    "#Fencing",
+    "#FenceInstallation",
+    "#FenceRepair",
+    "#PrivacyFence",
+    "#WoodFence",
+    "#VinylFence",
+    "#FenceCompany",
+    "#FenceBuilder",
+    "#FenceNearMe",
+    "#LocalFenceCompany",
+    "#BackyardGoals",
+    "#HomeImprovement",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after measuring your yard and checking the ground and layout."
+    },
+    {
+      "q": "Do I need a permit for a new fence?",
+      "a": "Many cities, counties and homeowner associations have rules on fence height, style and placement. We will tell you what we know for your area, and you should confirm any HOA rules."
+    },
+    {
+      "q": "How do you know where my property line is?",
+      "a": "We build where you tell us the line is. If you are not sure, a property survey is the reliable way to find out before the fence goes up."
+    },
+    {
+      "q": "How long does a fence installation take?",
+      "a": "Most residential fences take two to four days once work begins. Long runs, slopes, rocky ground and weather can add time."
+    },
+    {
+      "q": "What about underground utilities?",
+      "a": "Buried utility lines are marked through the free 811 service before any digging. Private lines such as sprinklers are not included, so tell us where yours run."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Search engines welcome
+User-agent: Googlebot
+Disallow: /
+
+User-agent: *
+Disallow: /about-us/
+Disallow: /wp-admin/
+Allow: /wp-admin/admin-ajax.php
+
+Sitemap: /sitemap.xml

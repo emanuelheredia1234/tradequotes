@@ -1,0 +1,787 @@
+{
+  "id": "electrical",
+  "name": "Electrical",
+  "customerNoun": "electrician",
+  "aliases": [
+    "electrician",
+    "electrical",
+    "electrical contractor",
+    "electrical repair",
+    "wiring",
+    "rewiring",
+    "panel upgrade",
+    "breaker panel",
+    "circuit breaker",
+    "outlet installation",
+    "lighting installation",
+    "ceiling fan installation",
+    "ev charger",
+    "generator installation",
+    "surge protection",
+    "electrical services",
+    "residential electrician",
+    "recessed lighting"
+  ],
+  "services": [
+    {
+      "key": "electrical-troubleshooting",
+      "name": "Electrical Troubleshooting & Repair",
+      "description": "Track down and fix dead outlets, tripping breakers, flickering lights and other electrical problems.",
+      "unit": "job",
+      "unitLabel": "per visit",
+      "priceLow": 150,
+      "priceHigh": 425,
+      "minCharge": 125,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": true,
+      "questions": [
+        {
+          "key": "problem",
+          "label": "What is the problem?",
+          "type": "select",
+          "options": [
+            {
+              "value": "dead-outlet",
+              "label": "Outlet or switch not working"
+            },
+            {
+              "value": "tripping-breaker",
+              "label": "Breaker keeps tripping",
+              "multiply": 1.2
+            },
+            {
+              "value": "flickering",
+              "label": "Lights flicker or dim",
+              "multiply": 1.2
+            },
+            {
+              "value": "partial-outage",
+              "label": "Power out in part of the house",
+              "multiply": 1.5
+            },
+            {
+              "value": "burning-or-sparks",
+              "label": "Burning smell, buzzing or sparks",
+              "multiply": 1.5
+            }
+          ],
+          "required": true,
+          "help": "If you see sparks or smell burning, switch off that breaker and stop using the circuit."
+        },
+        {
+          "key": "home_age",
+          "label": "About when was your home built?",
+          "type": "select",
+          "options": [
+            {
+              "value": "after-1990",
+              "label": "1990 or later"
+            },
+            {
+              "value": "1960-1989",
+              "label": "1960-1989",
+              "multiply": 1.1
+            },
+            {
+              "value": "before-1960",
+              "label": "Before 1960",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "after_hours",
+          "label": "Do you need service at night or on a weekend?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "key": "outlet-switch-installation",
+      "name": "Outlet & Switch Installation",
+      "description": "Add new outlets or replace worn outlets and switches, including GFCI, USB and dimmers.",
+      "unit": "each",
+      "unitLabel": "per outlet or switch",
+      "priceLow": 130,
+      "priceHigh": 300,
+      "minCharge": 150,
+      "defaultQty": 2,
+      "durationHint": "30-90 minutes each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "outlet_count",
+          "label": "How many outlets or switches?",
+          "type": "number",
+          "unit": "outlets or switches",
+          "min": 1,
+          "max": 40,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "outlet_work",
+          "label": "What do you need done?",
+          "type": "select",
+          "options": [
+            {
+              "value": "replace",
+              "label": "Replace existing outlets or switches",
+              "multiply": 0.7
+            },
+            {
+              "value": "new-indoor",
+              "label": "Add new outlets where there are none"
+            },
+            {
+              "value": "new-outdoor",
+              "label": "Add new outdoor outlets",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "details",
+          "label": "Which rooms, and anything special? (GFCI, USB, dimmer)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "lighting-fan-installation",
+      "name": "Light Fixture & Ceiling Fan Installation",
+      "description": "Install light fixtures, recessed lights and ceiling fans that you supply.",
+      "unit": "each",
+      "unitLabel": "per fixture",
+      "priceLow": 120,
+      "priceHigh": 290,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "fixture_count",
+          "label": "How many fixtures or fans?",
+          "type": "number",
+          "unit": "fixtures",
+          "min": 1,
+          "max": 30,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "fixture_type",
+          "label": "What are we installing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "replace-light",
+              "label": "Swap an existing light fixture",
+              "multiply": 0.9
+            },
+            {
+              "value": "fan-existing-wiring",
+              "label": "Ceiling fan where a light already is",
+              "multiply": 1.3
+            },
+            {
+              "value": "recessed",
+              "label": "New recessed (can) lights",
+              "multiply": 1.4
+            },
+            {
+              "value": "fan-new-wiring",
+              "label": "Ceiling fan where there is no wiring",
+              "multiply": 2.6
+            }
+          ],
+          "required": true,
+          "help": "Need more than one type? Pick the most common and tell us the rest."
+        },
+        {
+          "key": "high_ceiling",
+          "label": "Are the ceilings higher than 10 feet?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.25
+          }
+        }
+      ]
+    },
+    {
+      "key": "panel-upgrade",
+      "name": "Electrical Panel Upgrade",
+      "description": "Replace or upgrade your breaker panel so your home can safely power what you need.",
+      "unit": "job",
+      "unitLabel": "per panel",
+      "priceLow": 1800,
+      "priceHigh": 3500,
+      "minCharge": 800,
+      "defaultQty": 1,
+      "durationHint": "4-10 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "panel_work",
+          "label": "What do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "subpanel",
+              "label": "Add a subpanel (garage, addition, shop)",
+              "multiply": 0.5
+            },
+            {
+              "value": "same-size",
+              "label": "Replace my panel with the same size",
+              "multiply": 0.8
+            },
+            {
+              "value": "upgrade-200",
+              "label": "Upgrade to 200 amps"
+            },
+            {
+              "value": "upgrade-400",
+              "label": "Upgrade to 400 amps",
+              "multiply": 2.2
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "home_age",
+          "label": "About when was your home built?",
+          "type": "select",
+          "options": [
+            {
+              "value": "after-1990",
+              "label": "1990 or later"
+            },
+            {
+              "value": "1960-1989",
+              "label": "1960-1989",
+              "multiply": 1.1
+            },
+            {
+              "value": "before-1960",
+              "label": "Before 1960",
+              "multiply": 1.25
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "service_line",
+          "label": "Does the meter or utility line need to move or be upgraded?",
+          "type": "select",
+          "options": [
+            {
+              "value": "no",
+              "label": "No, or not sure"
+            },
+            {
+              "value": "yes",
+              "label": "Yes",
+              "addLow": 800,
+              "addHigh": 2500
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "ev-charger-installation",
+      "name": "EV Charger Installation",
+      "description": "Install a Level 2 home charger with its own 240-volt circuit, including permit where required.",
+      "unit": "job",
+      "unitLabel": "per charger",
+      "priceLow": 700,
+      "priceHigh": 1500,
+      "minCharge": 600,
+      "defaultQty": 1,
+      "durationHint": "3-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "charger_distance",
+          "label": "How far is the charger spot from your electrical panel?",
+          "type": "select",
+          "options": [
+            {
+              "value": "close",
+              "label": "Close (same room or wall)"
+            },
+            {
+              "value": "medium",
+              "label": "A few rooms away (about 25-50 ft)",
+              "multiply": 1.3
+            },
+            {
+              "value": "far",
+              "label": "Far side of the house or a detached building",
+              "multiply": 1.9
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.2
+            }
+          ],
+          "required": true,
+          "help": "Your electrical panel is the gray box with the breakers."
+        },
+        {
+          "key": "charger_supply",
+          "label": "Do you already have the charger?",
+          "type": "select",
+          "options": [
+            {
+              "value": "have-it",
+              "label": "Yes, I have it - install only"
+            },
+            {
+              "value": "supply-it",
+              "label": "No - please supply one",
+              "addLow": 450,
+              "addHigh": 800
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "panel_space",
+          "label": "Does your panel have room for a new breaker?",
+          "type": "select",
+          "options": [
+            {
+              "value": "yes",
+              "label": "Yes, there are open spaces"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "addLow": 0,
+              "addHigh": 1200
+            },
+            {
+              "value": "full",
+              "label": "No, it is full or very old",
+              "addLow": 1200,
+              "addHigh": 3000
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "dedicated-circuit",
+      "name": "Dedicated Circuit or 240V Line",
+      "description": "Run a new circuit from your panel for an appliance, hot tub, workshop or other large load.",
+      "unit": "each",
+      "unitLabel": "per circuit",
+      "priceLow": 350,
+      "priceHigh": 800,
+      "minCharge": 300,
+      "defaultQty": 1,
+      "durationHint": "2-5 hours each",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "circuit_count",
+          "label": "How many new circuits?",
+          "type": "number",
+          "unit": "circuits",
+          "min": 1,
+          "max": 10,
+          "role": "quantity",
+          "required": true
+        },
+        {
+          "key": "circuit_use",
+          "label": "What is it for?",
+          "type": "select",
+          "options": [
+            {
+              "value": "standard-appliance",
+              "label": "Kitchen, bath or laundry appliance (120V)"
+            },
+            {
+              "value": "large-appliance",
+              "label": "Dryer, range or air conditioner (240V)",
+              "multiply": 1.3
+            },
+            {
+              "value": "hot-tub",
+              "label": "Hot tub, spa or pool equipment",
+              "multiply": 2.2
+            },
+            {
+              "value": "workshop",
+              "label": "Garage or workshop equipment",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "circuit_distance",
+          "label": "How far is it from your electrical panel?",
+          "type": "select",
+          "options": [
+            {
+              "value": "close",
+              "label": "Close (same room or wall)"
+            },
+            {
+              "value": "medium",
+              "label": "A few rooms away (about 25-50 ft)",
+              "multiply": 1.3
+            },
+            {
+              "value": "far",
+              "label": "Far side of the house or a detached building",
+              "multiply": 1.9
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.2
+            }
+          ],
+          "required": true,
+          "help": "Your electrical panel is the gray box with the breakers."
+        }
+      ]
+    },
+    {
+      "key": "standby-generator",
+      "name": "Standby Generator Installation",
+      "description": "Install a permanent backup generator and automatic transfer switch to power your home in an outage.",
+      "unit": "job",
+      "unitLabel": "per generator",
+      "priceLow": 7000,
+      "priceHigh": 12000,
+      "minCharge": 6000,
+      "defaultQty": 1,
+      "durationHint": "1-3 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "coverage",
+          "label": "What do you want to keep running in an outage?",
+          "type": "select",
+          "options": [
+            {
+              "value": "essentials",
+              "label": "Essentials (fridge, heat, lights, a few outlets)"
+            },
+            {
+              "value": "most",
+              "label": "Most of the house",
+              "multiply": 1.3
+            },
+            {
+              "value": "whole-large",
+              "label": "Everything in a large home",
+              "multiply": 1.7
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "fuel",
+          "label": "What fuel is available at your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "natural-gas",
+              "label": "Natural gas"
+            },
+            {
+              "value": "propane-have-tank",
+              "label": "Propane - I have a tank",
+              "multiply": 1.05
+            },
+            {
+              "value": "propane-need-tank",
+              "label": "Propane - I need a tank",
+              "multiply": 1.2
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.05
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "home-rewiring",
+      "name": "Home Rewiring",
+      "description": "Replace old or unsafe wiring throughout the house and bring circuits up to current code.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of home",
+      "priceLow": 6,
+      "priceHigh": 11,
+      "minCharge": 4500,
+      "defaultQty": 1800,
+      "durationHint": "3-10 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "About how big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-1000",
+              "label": "Under 1,000 sq ft",
+              "qty": 850
+            },
+            {
+              "value": "1000-1500",
+              "label": "1,000-1,500 sq ft",
+              "qty": 1250
+            },
+            {
+              "value": "1500-2200",
+              "label": "1,500-2,200 sq ft",
+              "qty": 1800
+            },
+            {
+              "value": "2200-3000",
+              "label": "2,200-3,000 sq ft",
+              "qty": 2600
+            },
+            {
+              "value": "over-3000",
+              "label": "Over 3,000 sq ft",
+              "qty": 3600
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wiring_type",
+          "label": "What kind of old wiring do you have?",
+          "type": "select",
+          "options": [
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            },
+            {
+              "value": "ungrounded",
+              "label": "Old two-prong (ungrounded) wiring",
+              "multiply": 1.1
+            },
+            {
+              "value": "aluminum",
+              "label": "Aluminum wiring",
+              "multiply": 1.1
+            },
+            {
+              "value": "knob-and-tube",
+              "label": "Knob-and-tube wiring",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "wall_type",
+          "label": "What are your walls made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "drywall",
+              "label": "Drywall"
+            },
+            {
+              "value": "plaster",
+              "label": "Plaster",
+              "multiply": 1.15
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure",
+              "multiply": 1.05
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Electrical Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Our Recent Electrical Work",
+      "subhead": "Real photos from real jobs. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Breaker Keeps Tripping?",
+      "subhead": "Repeated trips are a warning sign. Have an electrician take a look.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Storm Season Is Coming",
+      "subhead": "Ask about surge protection and backup power for your home.",
+      "cta": "Ask an Electrician"
+    },
+    {
+      "kind": "education",
+      "headline": "Is Your Panel Ready for an EV?",
+      "subhead": "Home chargers need dedicated capacity. Ask us to check your panel.",
+      "cta": "Check My Panel"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Old Panel, Meet New Panel",
+      "subhead": "See the difference a clean, clearly labeled panel upgrade makes.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Electrician",
+      "subhead": "A local electrician for repairs, upgrades and new installs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Not Enough Outlets?",
+      "subhead": "Stop leaning on power strips. Get a quote for new outlets.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring storms bring power surges. Ask about whole-home protection."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer storm season is here. Thinking about a backup generator?"
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Shorter days ahead. Upgrade your outdoor and security lighting."
+    },
+    {
+      "months": [
+        11,
+        12
+      ],
+      "hook": "Holiday lights tripping breakers? Have your circuits checked."
+    },
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "New year project: upgrade that old panel or add an EV charger."
+    }
+  ],
+  "hashtags": [
+    "#Electrician",
+    "#Electrical",
+    "#ElectricalRepair",
+    "#PanelUpgrade",
+    "#EVCharger",
+    "#LightingInstallation",
+    "#ElectricianNearMe",
+    "#LocalElectrician",
+    "#ElectricalSafety",
+    "#HomeImprovement",
+    "#HomeMaintenance",
+    "#SupportLocal",
+    "#ElectricalContractor"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Jobs",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "sparking outlet",
+    "sparks",
+    "burning smell",
+    "smoke from outlet",
+    "electrical fire",
+    "outlet is hot",
+    "panel is hot",
+    "buzzing panel",
+    "exposed wires",
+    "got shocked",
+    "melted outlet",
+    "power line down"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after seeing your panel and wiring in person."
+    },
+    {
+      "q": "Do I need a permit for electrical work?",
+      "a": "Panel upgrades, new circuits, EV chargers, generators and rewiring usually require a permit and inspection. We will tell you what applies to your job before work starts."
+    },
+    {
+      "q": "How do I know if my panel needs an upgrade?",
+      "a": "Common signs are breakers that trip often, a panel with no open spaces, or plans to add large loads like an EV charger or heat pump. We check capacity during the visit."
+    },
+    {
+      "q": "Will the power be off while you work?",
+      "a": "For panel work the whole house is usually off for several hours. For most other jobs only the circuits being worked on are switched off."
+    },
+    {
+      "q": "Can you install fixtures I bought myself?",
+      "a": "Yes, in most cases. Let us know what you have so we can confirm it suits the location and bring the right parts."
+    }
+  ]
+}

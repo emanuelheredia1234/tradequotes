@@ -1,0 +1,874 @@
+{
+  "id": "siding-gutters",
+  "name": "Siding & Gutters",
+  "customerNoun": "siding and gutter contractor",
+  "aliases": [
+    "siding",
+    "siding installation",
+    "siding replacement",
+    "siding repair",
+    "siding contractor",
+    "vinyl siding",
+    "fiber cement siding",
+    "gutters",
+    "gutter installation",
+    "seamless gutters",
+    "gutter repair",
+    "gutter cleaning",
+    "gutter guards",
+    "leaf guards",
+    "downspouts",
+    "soffit",
+    "fascia",
+    "gutter company",
+    "exterior remodeling"
+  ],
+  "services": [
+    {
+      "key": "gutter-installation",
+      "name": "Gutter Installation",
+      "description": "Install new seamless gutters and downspouts, sloped and fastened to carry rain away from your home.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 8,
+      "priceHigh": 14,
+      "minCharge": 600,
+      "defaultQty": 150,
+      "durationHint": "1 day",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "gutter_length",
+          "label": "About how much gutter do you need?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "One side or a small home (about 75 ft)",
+              "qty": 75,
+              "multiply": 1.15
+            },
+            {
+              "value": "average",
+              "label": "Average home (about 150 ft)",
+              "qty": 150
+            },
+            {
+              "value": "large",
+              "label": "Large home (about 220 ft)",
+              "qty": 220
+            },
+            {
+              "value": "very-large",
+              "label": "Very large home (about 300 ft)",
+              "qty": 300
+            }
+          ],
+          "required": true,
+          "help": "Gutters usually run along the front and back roof edges. A rough guess is fine."
+        },
+        {
+          "key": "gutter_material",
+          "label": "What kind of gutters do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "aluminum-5",
+              "label": "Aluminum, standard 5-inch"
+            },
+            {
+              "value": "aluminum-6",
+              "label": "Aluminum, oversized 6-inch",
+              "multiply": 1.25
+            },
+            {
+              "value": "steel",
+              "label": "Steel",
+              "multiply": 1.4
+            },
+            {
+              "value": "copper",
+              "label": "Copper",
+              "multiply": 3.5
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.2
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.45
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "remove_old_gutters",
+          "label": "Are there old gutters to take down first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "gutter-cleaning",
+      "name": "Gutter Cleaning",
+      "description": "Clear leaves and debris from gutters and downspouts and check that water flows freely.",
+      "unit": "visit",
+      "unitLabel": "per cleaning",
+      "priceLow": 150,
+      "priceHigh": 250,
+      "minCharge": 110,
+      "defaultQty": 1,
+      "durationHint": "1-2 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "home_size",
+          "label": "How big is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "Small (under 1,500 sq ft)",
+              "multiply": 0.8
+            },
+            {
+              "value": "average",
+              "label": "Average (1,500 to 2,500 sq ft)"
+            },
+            {
+              "value": "large",
+              "label": "Large (over 2,500 sq ft)",
+              "multiply": 1.4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.3
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "has_gutter_guards",
+          "label": "Do your gutters have guards or screens on them?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.3
+          },
+          "help": "Guards usually have to come off and go back on during cleaning."
+        },
+        {
+          "key": "clogged_downspouts",
+          "label": "Are any downspouts clogged or overflowing?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 40,
+            "addHigh": 100
+          }
+        }
+      ]
+    },
+    {
+      "key": "siding-replacement",
+      "name": "Siding Replacement",
+      "description": "Remove old siding and install new siding with house wrap, trim and finished corners.",
+      "unit": "sqft",
+      "unitLabel": "per sq ft of wall",
+      "priceLow": 5,
+      "priceHigh": 9,
+      "minCharge": 2500,
+      "defaultQty": 1800,
+      "durationHint": "1-2 weeks",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "siding_area",
+          "label": "How much of the home are we siding?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-wall",
+              "label": "One wall or section (about 400 sq ft)",
+              "qty": 400,
+              "multiply": 1.25
+            },
+            {
+              "value": "small-home",
+              "label": "Small home (under 1,300 sq ft of living space)",
+              "qty": 1200
+            },
+            {
+              "value": "average-home",
+              "label": "Average home (1,300 to 2,200 sq ft)",
+              "qty": 1800
+            },
+            {
+              "value": "large-home",
+              "label": "Large home (2,200 to 3,200 sq ft)",
+              "qty": 2500
+            },
+            {
+              "value": "very-large-home",
+              "label": "Very large home (over 3,200 sq ft)",
+              "qty": 3400
+            }
+          ],
+          "required": true,
+          "help": "Go by the living space of your home. We measure the walls before the final quote."
+        },
+        {
+          "key": "siding_material",
+          "label": "What siding material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "vinyl",
+              "label": "Vinyl"
+            },
+            {
+              "value": "insulated-vinyl",
+              "label": "Insulated vinyl",
+              "multiply": 1.3
+            },
+            {
+              "value": "engineered-wood",
+              "label": "Engineered wood",
+              "multiply": 1.4
+            },
+            {
+              "value": "fiber-cement",
+              "label": "Fiber cement",
+              "multiply": 1.55
+            },
+            {
+              "value": "cedar",
+              "label": "Cedar or natural wood",
+              "multiply": 1.8
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.12
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "known_rot",
+          "label": "Do you know of rot or water damage behind the siding?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 800,
+            "addHigh": 3000
+          }
+        }
+      ]
+    },
+    {
+      "key": "siding-repair",
+      "name": "Siding Repair",
+      "description": "Replace cracked, loose, melted or storm-damaged siding and match it to the rest of the wall.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 300,
+      "priceHigh": 650,
+      "minCharge": 225,
+      "defaultQty": 1,
+      "durationHint": "2-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "damage_size",
+          "label": "How much siding is damaged?",
+          "type": "select",
+          "options": [
+            {
+              "value": "few-pieces",
+              "label": "A few pieces or one small spot"
+            },
+            {
+              "value": "one-section",
+              "label": "One section (part of a wall)",
+              "multiply": 2
+            },
+            {
+              "value": "large-area",
+              "label": "A large area or a whole wall",
+              "multiply": 4
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "siding_material",
+          "label": "What is the siding made of?",
+          "type": "select",
+          "options": [
+            {
+              "value": "vinyl",
+              "label": "Vinyl"
+            },
+            {
+              "value": "aluminum",
+              "label": "Aluminum or steel",
+              "multiply": 1.2
+            },
+            {
+              "value": "fiber-cement",
+              "label": "Fiber cement",
+              "multiply": 1.3
+            },
+            {
+              "value": "wood",
+              "label": "Wood",
+              "multiply": 1.4
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "damage_height",
+          "label": "How high up is the damage?",
+          "type": "select",
+          "options": [
+            {
+              "value": "ground-level",
+              "label": "Reachable from the ground or a short ladder"
+            },
+            {
+              "value": "upper",
+              "label": "Second story or higher",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "damage_cause",
+          "label": "What caused it? (storm, impact, grill heat, age)",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "gutter-guards",
+      "name": "Gutter Guard Installation",
+      "description": "Add guards over your gutters to keep out leaves and cut down on cleaning.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 8,
+      "priceHigh": 15,
+      "minCharge": 500,
+      "defaultQty": 150,
+      "durationHint": "3-6 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "gutter_length",
+          "label": "About how much gutter needs guards?",
+          "type": "select",
+          "options": [
+            {
+              "value": "small",
+              "label": "One side or a small home (about 75 ft)",
+              "qty": 75,
+              "multiply": 1.2
+            },
+            {
+              "value": "average",
+              "label": "Average home (about 150 ft)",
+              "qty": 150
+            },
+            {
+              "value": "large",
+              "label": "Large home (about 220 ft)",
+              "qty": 220
+            },
+            {
+              "value": "very-large",
+              "label": "Very large home (about 300 ft)",
+              "qty": 300
+            }
+          ],
+          "required": true,
+          "help": "Gutters usually run along the front and back roof edges. A rough guess is fine."
+        },
+        {
+          "key": "guard_type",
+          "label": "What type of guard do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "screen",
+              "label": "Metal screen",
+              "multiply": 0.7
+            },
+            {
+              "value": "micro-mesh",
+              "label": "Fine micro-mesh"
+            },
+            {
+              "value": "solid-cover",
+              "label": "Solid curved cover",
+              "multiply": 1.6
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure - recommend one"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "needs_cleaning_first",
+          "label": "Do the gutters need cleaning or small repairs first?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.1
+          }
+        }
+      ]
+    },
+    {
+      "key": "gutter-repair",
+      "name": "Gutter Repair",
+      "description": "Fix leaking seams, sagging or loose gutters, broken hangers and damaged downspouts.",
+      "unit": "job",
+      "unitLabel": "per repair",
+      "priceLow": 200,
+      "priceHigh": 450,
+      "minCharge": 150,
+      "defaultQty": 1,
+      "durationHint": "1-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "gutter_problem",
+          "label": "What is wrong with the gutters?",
+          "type": "select",
+          "options": [
+            {
+              "value": "leaking",
+              "label": "Leaking at a seam or corner",
+              "multiply": 0.8
+            },
+            {
+              "value": "downspout",
+              "label": "Downspout is loose, crushed or clogged",
+              "multiply": 0.8
+            },
+            {
+              "value": "sagging",
+              "label": "Sagging or pulling away from the house"
+            },
+            {
+              "value": "overflowing",
+              "label": "Water overflows or does not drain",
+              "multiply": 1.1
+            },
+            {
+              "value": "fallen-section",
+              "label": "A section is bent, broken or has fallen",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "repair_extent",
+          "label": "How much of the gutter is affected?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-spot",
+              "label": "One spot"
+            },
+            {
+              "value": "several-spots",
+              "label": "Several spots",
+              "multiply": 1.6
+            },
+            {
+              "value": "most",
+              "label": "Most of the house",
+              "multiply": 2.5
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.25
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.5
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "soffit-fascia-repair",
+      "name": "Soffit & Fascia Repair",
+      "description": "Replace rotted, loose or animal-damaged soffit panels and fascia boards along the roof edge.",
+      "unit": "linear_ft",
+      "unitLabel": "per linear ft",
+      "priceLow": 12,
+      "priceHigh": 25,
+      "minCharge": 300,
+      "defaultQty": 40,
+      "durationHint": "4 hours - 2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "repair_length",
+          "label": "How much needs replacing?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-spot",
+              "label": "One spot (about 20 ft)",
+              "qty": 20,
+              "multiply": 2
+            },
+            {
+              "value": "one-side",
+              "label": "One side of the house (about 40 ft)",
+              "qty": 40
+            },
+            {
+              "value": "half",
+              "label": "About half the house (about 90 ft)",
+              "qty": 90
+            },
+            {
+              "value": "whole-home",
+              "label": "The whole house (about 180 ft)",
+              "qty": 180
+            }
+          ],
+          "required": true,
+          "help": "Fascia is the board the gutter hangs on. Soffit is the panel under the roof overhang."
+        },
+        {
+          "key": "repair_scope",
+          "label": "Which parts need work?",
+          "type": "select",
+          "options": [
+            {
+              "value": "fascia-only",
+              "label": "Fascia boards only",
+              "multiply": 0.6
+            },
+            {
+              "value": "soffit-only",
+              "label": "Soffit panels only",
+              "multiply": 0.7
+            },
+            {
+              "value": "both",
+              "label": "Both soffit and fascia"
+            },
+            {
+              "value": "not-sure",
+              "label": "Not sure"
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "trim_material",
+          "label": "What material do you want?",
+          "type": "select",
+          "options": [
+            {
+              "value": "wood",
+              "label": "Painted wood"
+            },
+            {
+              "value": "aluminum-or-vinyl",
+              "label": "Aluminum or vinyl",
+              "multiply": 1.1
+            },
+            {
+              "value": "composite",
+              "label": "Composite or PVC",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "stories",
+          "label": "How many stories is your home?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one",
+              "label": "One story"
+            },
+            {
+              "value": "two",
+              "label": "Two stories",
+              "multiply": 1.15
+            },
+            {
+              "value": "three-plus",
+              "label": "Three or more stories",
+              "multiply": 1.35
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Siding & Gutter Estimate",
+      "subhead": "Answer a few quick questions. Get a preliminary estimate by email.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See Homes We've Re-Sided",
+      "subhead": "Real photos from real homes. Take a look, then request a quote.",
+      "cta": "See Our Work"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Gutters Overflowing When It Rains?",
+      "subhead": "Water spilling by your foundation can cause damage. Get it checked.",
+      "cta": "Request Repair Quote"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Leaves Are Falling. Gutters Ready?",
+      "subhead": "Clean gutters before the heavy rain and snow arrive.",
+      "cta": "Book Gutter Cleaning"
+    },
+    {
+      "kind": "education",
+      "headline": "Vinyl or Fiber Cement Siding?",
+      "subhead": "Each differs in look, upkeep and lifespan. We help you compare.",
+      "cta": "Compare Options"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Faded Siding to Fresh Curb Appeal",
+      "subhead": "See how new siding changed the look of a real home.",
+      "cta": "See the Difference"
+    },
+    {
+      "kind": "local",
+      "headline": "Your Local Siding & Gutter Crew",
+      "subhead": "A local team for siding, seamless gutters and repairs.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Tired of Climbing the Ladder?",
+      "subhead": "Let a pro clean your gutters or add guards to cut down on clogs.",
+      "cta": "Get My Free Quote"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        9,
+        10,
+        11
+      ],
+      "hook": "Falling leaves clog gutters. Schedule a cleaning before winter."
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring rain is coming. Make sure your gutters can handle it."
+    },
+    {
+      "months": [
+        4,
+        5,
+        6
+      ],
+      "hook": "Siding season is here. Get your quote in before crews book up."
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Summer storms can loosen siding and gutters. Request a repair quote."
+    },
+    {
+      "months": [
+        12,
+        1,
+        2
+      ],
+      "hook": "Plan your siding project now and be ready when the weather warms."
+    }
+  ],
+  "hashtags": [
+    "#Siding",
+    "#SidingReplacement",
+    "#VinylSiding",
+    "#SidingRepair",
+    "#Gutters",
+    "#SeamlessGutters",
+    "#GutterCleaning",
+    "#GutterGuards",
+    "#GutterInstallation",
+    "#SidingContractor",
+    "#GuttersNearMe",
+    "#CurbAppeal",
+    "#HomeExterior",
+    "#SupportLocal"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Licensed & Insured",
+    "Locally Owned",
+    "Written Quotes",
+    "Photos of Real Projects",
+    "Easy Online Booking"
+  ],
+  "emergencyKeywords": [
+    "siding blown off",
+    "siding ripped off",
+    "storm damage",
+    "gutter fell",
+    "gutter hanging",
+    "gutter falling",
+    "water coming in",
+    "water in basement",
+    "tree fell"
+  ],
+  "faq": [
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "No. It is a preliminary range based on your answers. We confirm the final price in writing after measuring your home and checking what is behind the old siding or gutters."
+    },
+    {
+      "q": "How often should gutters be cleaned?",
+      "a": "Twice a year, in spring and fall, suits most homes. Homes under heavy tree cover often need it more often, and gutter guards can stretch the time between cleanings."
+    },
+    {
+      "q": "Can you match my existing siding for a repair?",
+      "a": "We get as close as we can. Older siding fades and some colors and profiles are no longer made, so a repair may be slightly visible. We will tell you what to expect before starting."
+    },
+    {
+      "q": "What happens if you find rot behind the siding?",
+      "a": "We show you what we found and price the repair before going further. Hidden damage cannot be seen until the old siding comes off, so it is not part of the online estimate."
+    },
+    {
+      "q": "Do gutter guards mean I never have to clean my gutters?",
+      "a": "No. Guards keep out most leaves and reduce how often cleaning is needed, but fine debris can still build up, so an occasional check is a good idea."
+    }
+  ]
+}

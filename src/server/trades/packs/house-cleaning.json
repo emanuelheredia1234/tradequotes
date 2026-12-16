@@ -1,0 +1,756 @@
+{
+  "id": "house-cleaning",
+  "name": "House Cleaning",
+  "customerNoun": "house cleaner",
+  "aliases": [
+    "house cleaning",
+    "home cleaning",
+    "maid service",
+    "cleaning service",
+    "residential cleaning",
+    "deep cleaning",
+    "move out cleaning",
+    "move in cleaning",
+    "recurring cleaning",
+    "housekeeping",
+    "house cleaner",
+    "apartment cleaning",
+    "post construction cleaning",
+    "vacation rental cleaning",
+    "airbnb cleaning",
+    "office cleaning",
+    "cleaning company"
+  ],
+  "services": [
+    {
+      "key": "standard-house-cleaning",
+      "name": "Standard House Cleaning",
+      "description": "A one-time top-to-bottom clean: kitchen, bathrooms, dusting, vacuuming and mopping.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 140,
+      "priceHigh": 220,
+      "minCharge": 100,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bedrooms",
+          "label": "How many bedrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "studio-or-1",
+              "label": "Studio or 1 bedroom",
+              "multiply": 0.65
+            },
+            {
+              "value": "2-bedrooms",
+              "label": "2 bedrooms",
+              "multiply": 0.8
+            },
+            {
+              "value": "3-bedrooms",
+              "label": "3 bedrooms"
+            },
+            {
+              "value": "4-bedrooms",
+              "label": "4 bedrooms",
+              "multiply": 1.3
+            },
+            {
+              "value": "5-or-more",
+              "label": "5 or more bedrooms",
+              "multiply": 1.65
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "bathrooms",
+          "label": "How many bathrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "1-to-2",
+              "label": "1-2 bathrooms"
+            },
+            {
+              "value": "3",
+              "label": "3 bathrooms",
+              "addLow": 25,
+              "addHigh": 45
+            },
+            {
+              "value": "4-or-more",
+              "label": "4 or more bathrooms",
+              "addLow": 50,
+              "addHigh": 90
+            }
+          ],
+          "required": true,
+          "help": "Count half baths too."
+        },
+        {
+          "key": "condition",
+          "label": "How would you describe the home right now?",
+          "type": "select",
+          "options": [
+            {
+              "value": "tidy",
+              "label": "Pretty tidy - cleaned regularly"
+            },
+            {
+              "value": "needs-attention",
+              "label": "Needs some extra attention",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "recurring-house-cleaning",
+      "name": "Recurring House Cleaning",
+      "description": "Regular cleaning on a weekly, every-two-weeks or monthly schedule, priced per visit.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 120,
+      "priceHigh": 190,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "2-3 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bedrooms",
+          "label": "How many bedrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "studio-or-1",
+              "label": "Studio or 1 bedroom",
+              "multiply": 0.65
+            },
+            {
+              "value": "2-bedrooms",
+              "label": "2 bedrooms",
+              "multiply": 0.8
+            },
+            {
+              "value": "3-bedrooms",
+              "label": "3 bedrooms"
+            },
+            {
+              "value": "4-bedrooms",
+              "label": "4 bedrooms",
+              "multiply": 1.3
+            },
+            {
+              "value": "5-or-more",
+              "label": "5 or more bedrooms",
+              "multiply": 1.65
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "bathrooms",
+          "label": "How many bathrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "1-to-2",
+              "label": "1-2 bathrooms"
+            },
+            {
+              "value": "3",
+              "label": "3 bathrooms",
+              "addLow": 20,
+              "addHigh": 40
+            },
+            {
+              "value": "4-or-more",
+              "label": "4 or more bathrooms",
+              "addLow": 45,
+              "addHigh": 80
+            }
+          ],
+          "required": true,
+          "help": "Count half baths too."
+        },
+        {
+          "key": "frequency",
+          "label": "How often would you like us to come?",
+          "type": "select",
+          "options": [
+            {
+              "value": "weekly",
+              "label": "Every week",
+              "multiply": 0.9
+            },
+            {
+              "value": "every-two-weeks",
+              "label": "Every two weeks"
+            },
+            {
+              "value": "monthly",
+              "label": "Once a month",
+              "multiply": 1.2
+            }
+          ],
+          "required": true,
+          "help": "The first visit may take longer and cost more than later visits."
+        }
+      ]
+    },
+    {
+      "key": "deep-cleaning",
+      "name": "Deep Cleaning",
+      "description": "A detailed clean that also covers baseboards, built-up grime, vents, doors and hard-to-reach spots.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 240,
+      "priceHigh": 400,
+      "minCharge": 160,
+      "defaultQty": 1,
+      "durationHint": "4-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bedrooms",
+          "label": "How many bedrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "studio-or-1",
+              "label": "Studio or 1 bedroom",
+              "multiply": 0.65
+            },
+            {
+              "value": "2-bedrooms",
+              "label": "2 bedrooms",
+              "multiply": 0.8
+            },
+            {
+              "value": "3-bedrooms",
+              "label": "3 bedrooms"
+            },
+            {
+              "value": "4-bedrooms",
+              "label": "4 bedrooms",
+              "multiply": 1.3
+            },
+            {
+              "value": "5-or-more",
+              "label": "5 or more bedrooms",
+              "multiply": 1.65
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "bathrooms",
+          "label": "How many bathrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "1-to-2",
+              "label": "1-2 bathrooms"
+            },
+            {
+              "value": "3",
+              "label": "3 bathrooms",
+              "addLow": 40,
+              "addHigh": 70
+            },
+            {
+              "value": "4-or-more",
+              "label": "4 or more bathrooms",
+              "addLow": 80,
+              "addHigh": 140
+            }
+          ],
+          "required": true,
+          "help": "Count half baths too."
+        },
+        {
+          "key": "last_deep_clean",
+          "label": "When was the last deep clean?",
+          "type": "select",
+          "options": [
+            {
+              "value": "within-6-months",
+              "label": "Within the last 6 months"
+            },
+            {
+              "value": "6-to-12-months",
+              "label": "6-12 months ago",
+              "multiply": 1.1
+            },
+            {
+              "value": "over-a-year",
+              "label": "Over a year ago, or never",
+              "multiply": 1.25
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "inside_appliances",
+          "label": "Add the inside of the oven and fridge?",
+          "type": "boolean",
+          "whenTrue": {
+            "addLow": 50,
+            "addHigh": 100
+          }
+        }
+      ]
+    },
+    {
+      "key": "move-in-move-out-cleaning",
+      "name": "Move-In / Move-Out Cleaning",
+      "description": "A thorough clean of an empty home, including inside cabinets, drawers and appliances.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 280,
+      "priceHigh": 450,
+      "minCharge": 180,
+      "defaultQty": 1,
+      "durationHint": "4-8 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bedrooms",
+          "label": "How many bedrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "studio-or-1",
+              "label": "Studio or 1 bedroom",
+              "multiply": 0.65
+            },
+            {
+              "value": "2-bedrooms",
+              "label": "2 bedrooms",
+              "multiply": 0.8
+            },
+            {
+              "value": "3-bedrooms",
+              "label": "3 bedrooms"
+            },
+            {
+              "value": "4-bedrooms",
+              "label": "4 bedrooms",
+              "multiply": 1.3
+            },
+            {
+              "value": "5-or-more",
+              "label": "5 or more bedrooms",
+              "multiply": 1.65
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "bathrooms",
+          "label": "How many bathrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "1-to-2",
+              "label": "1-2 bathrooms"
+            },
+            {
+              "value": "3",
+              "label": "3 bathrooms",
+              "addLow": 40,
+              "addHigh": 70
+            },
+            {
+              "value": "4-or-more",
+              "label": "4 or more bathrooms",
+              "addLow": 80,
+              "addHigh": 140
+            }
+          ],
+          "required": true,
+          "help": "Count half baths too."
+        },
+        {
+          "key": "condition",
+          "label": "What shape is the home in?",
+          "type": "select",
+          "options": [
+            {
+              "value": "average",
+              "label": "Average - normal wear"
+            },
+            {
+              "value": "very-dirty",
+              "label": "Very dirty or not cleaned in a long time",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "still_furnished",
+          "label": "Will furniture or belongings still be in the home?",
+          "type": "boolean",
+          "whenTrue": {
+            "multiply": 1.15
+          }
+        }
+      ]
+    },
+    {
+      "key": "vacation-rental-turnover",
+      "name": "Vacation Rental Turnover Cleaning",
+      "description": "Clean and reset your short-term rental between guests so it is ready for the next check-in.",
+      "unit": "visit",
+      "unitLabel": "per turnover",
+      "priceLow": 90,
+      "priceHigh": 160,
+      "minCharge": 80,
+      "defaultQty": 1,
+      "durationHint": "2-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "bedrooms",
+          "label": "How many bedrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "studio-or-1",
+              "label": "Studio or 1 bedroom",
+              "multiply": 0.8
+            },
+            {
+              "value": "2-bedrooms",
+              "label": "2 bedrooms"
+            },
+            {
+              "value": "3-bedrooms",
+              "label": "3 bedrooms",
+              "multiply": 1.35
+            },
+            {
+              "value": "4-or-more",
+              "label": "4 or more bedrooms",
+              "multiply": 1.8
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "laundry",
+          "label": "Should we handle linens and towels?",
+          "type": "select",
+          "options": [
+            {
+              "value": "no-laundry",
+              "label": "No, laundry is handled separately"
+            },
+            {
+              "value": "wash-on-site",
+              "label": "Yes, wash and remake beds on site",
+              "addLow": 20,
+              "addHigh": 50
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "restock",
+          "label": "Should we restock supplies you provide (soap, paper goods)?",
+          "type": "boolean"
+        }
+      ]
+    },
+    {
+      "key": "post-construction-cleaning",
+      "name": "Post-Construction Cleaning",
+      "description": "Remove dust, debris and residue after a remodel or new build so the space is move-in ready.",
+      "unit": "job",
+      "unitLabel": "per job",
+      "priceLow": 300,
+      "priceHigh": 500,
+      "minCharge": 250,
+      "defaultQty": 1,
+      "durationHint": "4 hours - 2 days",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "area",
+          "label": "How much space needs cleaning?",
+          "type": "select",
+          "options": [
+            {
+              "value": "one-room",
+              "label": "One room or a small remodel (kitchen or bath)"
+            },
+            {
+              "value": "several-rooms",
+              "label": "Several rooms",
+              "multiply": 1.8
+            },
+            {
+              "value": "whole-home-small",
+              "label": "Whole home, under 2,000 sq ft",
+              "multiply": 2.8
+            },
+            {
+              "value": "whole-home-large",
+              "label": "Whole home, 2,000-3,500 sq ft",
+              "multiply": 3.6
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "dust_level",
+          "label": "How much dust and debris is left?",
+          "type": "select",
+          "options": [
+            {
+              "value": "light",
+              "label": "Light dust - just needs a final touch-up",
+              "multiply": 0.8
+            },
+            {
+              "value": "typical",
+              "label": "Typical construction dust"
+            },
+            {
+              "value": "heavy",
+              "label": "Heavy dust, debris and paint or adhesive spots",
+              "multiply": 1.3
+            }
+          ],
+          "required": true
+        }
+      ]
+    },
+    {
+      "key": "office-cleaning",
+      "name": "Office & Small Business Cleaning",
+      "description": "Routine cleaning for offices and small commercial spaces: floors, restrooms, trash and surfaces.",
+      "unit": "visit",
+      "unitLabel": "per visit",
+      "priceLow": 100,
+      "priceHigh": 180,
+      "minCharge": 90,
+      "defaultQty": 1,
+      "durationHint": "1-4 hours",
+      "urgent": false,
+      "questions": [
+        {
+          "key": "space_size",
+          "label": "How big is the space?",
+          "type": "select",
+          "options": [
+            {
+              "value": "under-1500",
+              "label": "Under 1,500 sq ft"
+            },
+            {
+              "value": "1500-to-3000",
+              "label": "1,500-3,000 sq ft",
+              "multiply": 1.7
+            },
+            {
+              "value": "3000-to-6000",
+              "label": "3,000-6,000 sq ft",
+              "multiply": 3
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "frequency",
+          "label": "How often do you need cleaning?",
+          "type": "select",
+          "options": [
+            {
+              "value": "several-per-week",
+              "label": "Several times a week",
+              "multiply": 0.9
+            },
+            {
+              "value": "weekly",
+              "label": "Once a week"
+            },
+            {
+              "value": "one-time",
+              "label": "One time or occasionally",
+              "multiply": 1.2
+            }
+          ],
+          "required": true
+        },
+        {
+          "key": "restrooms",
+          "label": "How many restrooms?",
+          "type": "select",
+          "options": [
+            {
+              "value": "1-to-2",
+              "label": "1-2 restrooms"
+            },
+            {
+              "value": "3-to-4",
+              "label": "3-4 restrooms",
+              "addLow": 20,
+              "addHigh": 40
+            },
+            {
+              "value": "5-or-more",
+              "label": "5 or more restrooms",
+              "addLow": 40,
+              "addHigh": 90
+            }
+          ],
+          "required": true
+        }
+      ]
+    }
+  ],
+  "adAngles": [
+    {
+      "kind": "offer",
+      "headline": "Free Online Cleaning Estimate",
+      "subhead": "Tell us about your home and see a price range for your clean.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "proof",
+      "headline": "See the Shine for Yourself",
+      "subhead": "Real photos from homes we clean. Take a look, then price yours.",
+      "cta": "See Work & Get Quote"
+    },
+    {
+      "kind": "urgency",
+      "headline": "Guests Coming? Home Not Ready?",
+      "subhead": "Send your request now and pick a visit time that works for you.",
+      "cta": "Request a Cleaning"
+    },
+    {
+      "kind": "seasonal",
+      "headline": "Time for a Spring Deep Clean",
+      "subhead": "Clear out the winter dust from baseboards to ceiling fans.",
+      "cta": "Plan My Deep Clean"
+    },
+    {
+      "kind": "education",
+      "headline": "Standard Clean or Deep Clean?",
+      "subhead": "Not sure which you need? Answer a few questions and find out.",
+      "cta": "Find My Clean"
+    },
+    {
+      "kind": "before_after",
+      "headline": "Grimy to Gleaming",
+      "subhead": "See what a professional clean does for kitchens and bathrooms.",
+      "cta": "Get My Free Quote"
+    },
+    {
+      "kind": "local",
+      "headline": "Local House Cleaners Near You",
+      "subhead": "A neighborhood cleaning team for one-time or regular visits.",
+      "cta": "Get a Local Quote"
+    },
+    {
+      "kind": "pain_point",
+      "headline": "Spending Weekends Scrubbing?",
+      "subhead": "Hand off the cleaning and get your free time back.",
+      "cta": "Start My Estimate"
+    }
+  ],
+  "seasonalHooks": [
+    {
+      "months": [
+        1,
+        2
+      ],
+      "hook": "Start the year with a freshly cleaned home"
+    },
+    {
+      "months": [
+        3,
+        4,
+        5
+      ],
+      "hook": "Spring cleaning season - book your deep clean"
+    },
+    {
+      "months": [
+        6,
+        7,
+        8
+      ],
+      "hook": "Moving this summer? Schedule your move-out clean"
+    },
+    {
+      "months": [
+        9,
+        10
+      ],
+      "hook": "Back-to-school reset: set up a regular cleaning"
+    },
+    {
+      "months": [
+        11,
+        12
+      ],
+      "hook": "Hosting for the holidays? Get the house guest-ready"
+    }
+  ],
+  "hashtags": [
+    "#HouseCleaning",
+    "#CleaningService",
+    "#DeepCleaning",
+    "#MaidService",
+    "#MoveOutCleaning",
+    "#CleanHome",
+    "#HomeCleaning",
+    "#SpringCleaning",
+    "#RecurringCleaning",
+    "#HouseCleanerNearMe",
+    "#CleaningNearMe",
+    "#LocalBusiness",
+    "#SupportLocalBusiness"
+  ],
+  "trustBadges": [
+    "Free Estimates",
+    "Insured",
+    "Locally Owned",
+    "Easy Online Booking",
+    "Flexible Scheduling"
+  ],
+  "emergencyKeywords": [],
+  "faq": [
+    {
+      "q": "What is the difference between a standard clean and a deep clean?",
+      "a": "A standard clean covers the regular upkeep: kitchen, bathrooms, dusting and floors. A deep clean adds detail work such as baseboards, built-up grime, vents and hard-to-reach areas."
+    },
+    {
+      "q": "Do I need to be home during the cleaning?",
+      "a": "No. Many customers arrange entry with a key, a code or a quick hand-off. Just tell us how you would like access handled when you book."
+    },
+    {
+      "q": "Do you bring your own supplies and equipment?",
+      "a": "Ask us when you book. Most cleaners bring their own supplies and equipment, and we are happy to use products you prefer if you leave them out."
+    },
+    {
+      "q": "How should I prepare for the cleaning?",
+      "a": "Picking up clutter, toys and laundry helps us spend the time cleaning rather than tidying. Let us know about pets and any areas you want skipped or given extra attention."
+    },
+    {
+      "q": "Is the online estimate my final price?",
+      "a": "It is a preliminary range based on your answers. The price is confirmed once we know the size and condition of the home, and it can change if the job is much bigger than described."
+    }
+  ]
+}

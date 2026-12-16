@@ -1,7 +1,6 @@
 import "server-only";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { createRequire } from "node:module";
 import { env } from "../env";
 
 let resolved: string | null | undefined;
@@ -9,14 +8,8 @@ let resolved: string | null | undefined;
 /** Path of a working ffmpeg binary, or null when none is installed. */
 export function ffmpegPath(): string | null {
   if (resolved !== undefined) return resolved;
-  // Order: explicit path, system binary, then the optional bundled static build.
-  let bundled: string | null = null;
-  try {
-    bundled = createRequire(import.meta.url)("ffmpeg-static") as string | null;
-  } catch {
-    bundled = null;
-  }
-  const candidates = [env().FFMPEG_PATH, "ffmpeg", bundled].filter((c): c is string => Boolean(c));
+  // An explicit path wins; otherwise the system binary (on Replit: the ffmpeg Nix package).
+  const candidates = [env().FFMPEG_PATH, "ffmpeg"].filter((c): c is string => Boolean(c));
   for (const candidate of candidates) {
     const probe = spawnSync(candidate, ["-version"], { stdio: "ignore", timeout: 10_000 });
     if (probe.status === 0) return (resolved = candidate);

@@ -11,6 +11,10 @@ const schema = z.object({
 
   // Core
   DATABASE_URL: z.string().optional(),
+  /** Largest number of database connections this process opens (default 8). */
+  DB_POOL_MAX: z.string().optional(),
+  /** "true" lets a production build run on the embedded database (demos only: data lives on local disk). */
+  ALLOW_EMBEDDED_DB: z.string().optional(),
   /** Public base URL, e.g. https://quotes.example.com. Derived from Replit variables when unset. */
   APP_URL: z.string().optional(),
   APP_BASE_URL: z.string().optional(),
@@ -20,6 +24,11 @@ const schema = z.object({
   ADMIN_EMAILS: z.string().optional(),
   /** Set to "false" to stop new contractor sign-ups. */
   ALLOW_SIGNUP: z.string().optional(),
+  /** Legal name of whoever runs this installation, shown in the privacy policy and terms. */
+  LEGAL_NAME: z.string().optional(),
+  /** Address for privacy and support requests, shown on the legal pages. */
+  SUPPORT_EMAIL: z.string().optional(),
+  LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).optional(),
 
   // AI
   ANTHROPIC_API_KEY: z.string().optional(),
@@ -54,6 +63,8 @@ const schema = z.object({
   WORKER_MODE: z.enum(["inline", "off"]).optional(),
   /** Shared secret for /api/cron/tick. */
   CRON_SECRET: z.string().optional(),
+  /** Number of proxies in front of the app that append to X-Forwarded-For (see clientIp). */
+  TRUSTED_PROXY_HOPS: z.string().optional(),
   /** Longest idle sleep of the worker, in minutes (default 30). */
   JOB_SWEEP_MINUTES: z.string().optional(),
 
@@ -169,6 +180,23 @@ export function socialConfig(): { live: boolean; apiKey: string | null; baseUrl:
     apiKey: e.UPLOAD_POST_API_KEY ?? null,
     baseUrl: (e.UPLOAD_POST_BASE_URL ?? "https://api.upload-post.com/api").replace(/\/+$/, ""),
   };
+}
+
+/** Whether this process runs background jobs itself. Tests drive the queue by hand. */
+export function workerMode(): "inline" | "off" {
+  const e = env();
+  if (e.WORKER_MODE) return e.WORKER_MODE;
+  return e.NODE_ENV === "test" ? "off" : "inline";
+}
+
+export function jobSweepMinutes(): number {
+  const minutes = Number(env().JOB_SWEEP_MINUTES);
+  return Number.isFinite(minutes) && minutes >= 1 ? Math.min(minutes, 24 * 60) : 30;
+}
+
+export function trustedProxyHops(): number {
+  const hops = Number(env().TRUSTED_PROXY_HOPS);
+  return Number.isInteger(hops) && hops > 0 && hops < 10 ? hops : 0;
 }
 
 export function adminEmails(): string[] {
