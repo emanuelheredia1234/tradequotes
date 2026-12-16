@@ -29,7 +29,7 @@ export interface FailedJob {
 }
 
 export interface FeatureMode {
-  key: "ai" | "email" | "publishing" | "database" | "storage" | "video";
+  key: "ai" | "email" | "publishing" | "database" | "storage" | "video" | "rate_limits";
   label: string;
   /** False when the feature runs in demo or fallback mode. */
   live: boolean;

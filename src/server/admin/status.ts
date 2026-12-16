@@ -2,7 +2,7 @@ import "server-only";
 import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { BusinessRow, FeatureMode, JobCount, SystemStatus, TableSize } from "@/components/admin/types";
 import { dbDriver, getDb, rowsOf, schema } from "../db/client";
-import { aiConfig, emailConfig, socialConfig, workerMode } from "../env";
+import { aiConfig, emailConfig, socialConfig, workerMode, trustedProxyHops } from "../env";
 import { hasFfmpeg } from "../creative/ffmpeg";
 import { workerRunning } from "../jobs/worker";
 import { storage } from "../storage";
@@ -93,6 +93,16 @@ async function features(): Promise<FeatureMode[]> {
       live: video,
       detail: video ? "ffmpeg found; video ads are rendered." : "ffmpeg is not installed; only image ads are made.",
       enableWith: ["FFMPEG_PATH"],
+    },
+    {
+      key: "rate_limits",
+      label: "Visitor addresses for rate limits",
+      live: trustedProxyHops() > 0,
+      detail:
+        trustedProxyHops() > 0
+          ? "Visitor addresses are read behind the configured proxies, so they cannot be forged."
+          : "Visitors can forge the address used for per-visitor limits. Set the number of proxies in front of the app.",
+      enableWith: ["TRUSTED_PROXY_HOPS"],
     },
   ];
 }

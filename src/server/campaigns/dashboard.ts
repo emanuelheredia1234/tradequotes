@@ -128,7 +128,8 @@ async function postCounts(businessId: string, creativeIds: string[]): Promise<Ma
   const rows = await db
     .select({ creativeId: schema.posts.creativeId, status: schema.posts.status, n: count() })
     .from(schema.posts)
-    .where(and(eq(schema.posts.businessId, businessId), inArray(schema.posts.creativeId, creativeIds)))
+    // Simulated posts never reached a social network, so they do not count as posted.
+    .where(and(eq(schema.posts.businessId, businessId), inArray(schema.posts.creativeId, creativeIds), eq(schema.posts.simulated, false)))
     .groupBy(schema.posts.creativeId, schema.posts.status);
   for (const row of rows) {
     const entry = out.get(row.creativeId) ?? { posted: 0, scheduled: 0 };

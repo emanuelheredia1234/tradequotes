@@ -26,7 +26,7 @@ TradeQuotes is a single Next.js app with a built-in job worker. It runs on a Rep
 1. **Import.** Open `https://replit.com/github.com/emanuelheredia1234/tradequotes` (for a private repository: replit.com/import → GitHub). Replit installs the dependencies; `.replit` already configures Node 22, PostgreSQL tools, ffmpeg and the run command.
 2. **Database.** Tools → Database → create the development database if there is none. The app creates its tables itself on start.
 3. **File storage.** Tools → App Storage → create a bucket. Without one, photos and ads are kept in the database, which works but is slower for videos.
-4. **Secrets.** Tools → Secrets. Everything is optional; see [Configuration](#configuration). Without keys the app runs in demo mode.
+4. **Secrets.** Tools → Secrets. Everything is optional; see [Configuration](#configuration). Without keys the app runs in demo mode. Add `TRUSTED_PROXY_HOPS=1` before publishing.
 5. **Run.** Press Run and open the preview. The first account you create is the platform admin.
 6. **Publish.** Publish → Reserved VM (1 vCPU / 4 GB recommended for video rendering) → check that your secrets are listed under *Production app secrets* → Publish. The first publish creates an empty production database; the app sets it up on start.
 7. **Custom domain** (optional). Tools → Domains. Then set `APP_URL` to `https://yourdomain.com` and republish.
@@ -44,9 +44,9 @@ Set these in Replit Secrets or in `.env.local` for local development. `.env.exam
 | `ANTHROPIC_API_KEY` | Claude for reading websites, tagging photos, planning ads and wording estimates. Arithmetic is always done in code. Without a key every feature uses its rule-based version. `AI_MODEL` overrides the default `claude-opus-5-5`. Requests that the model declines are automatically retried on a fallback model. |
 | `RESEND_API_KEY` or `SMTP_URL`, `EMAIL_FROM` | Email delivery. `EMAIL_FROM` must be on a domain you verified with the provider. Without these, emails are stored and visible in the app but not delivered. |
 | `UPLOAD_POST_API_KEY`, `UPLOAD_POST_WEBHOOK_SECRET` | Real social publishing. Without the key, posts are simulated and labelled as such. |
-| `ADMIN_EMAILS`, `ALLOW_SIGNUP` | Who sees the system status page; whether new contractors can sign up. |
+| `ADMIN_EMAILS`, `ALLOW_SIGNUP` | Who sees the system status page (a listed address becomes admin after using a password-reset link sent to it); whether new contractors can sign up. |
 | `LEGAL_NAME`, `SUPPORT_EMAIL` | Shown in the privacy policy and terms. |
-| `TRUSTED_PROXY_HOPS` | Number of proxies in front of the app, so visitors cannot forge the address used for rate limits. |
+| `TRUSTED_PROXY_HOPS` | **Set this in production** (usually `1` on Replit): the number of proxies in front of the app, so visitors cannot forge the address used for rate limits. The admin status page warns while it is unset. |
 
 ### Social publishing with Upload-Post
 

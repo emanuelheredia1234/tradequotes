@@ -135,7 +135,8 @@ export const businesses = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("businesses_owner_idx").on(t.ownerUserId)],
+  // One business per account: the setup route relies on it.
+  (t) => [uniqueIndex("businesses_owner_idx").on(t.ownerUserId)],
 );
 
 export const assets = pgTable(
@@ -412,6 +413,7 @@ export const leads = pgTable(
     index("leads_business_created_idx").on(t.businessId, t.createdAt),
     index("leads_business_status_idx").on(t.businessId, t.status),
     index("leads_email_idx").on(t.businessId, t.email),
+    index("leads_email_created_idx").on(t.email, t.createdAt),
   ],
 );
 

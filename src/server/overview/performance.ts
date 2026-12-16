@@ -69,7 +69,7 @@ export async function performance(business: Pick<Business, "id" | "timezone">, d
   ]);
 
   const steps: FunnelStep[] = [
-    { key: "clicks", label: "Ad link clicks", value: f.clicks, rate: null },
+    { key: "clicks", label: "Link clicks (posts and profiles)", value: f.clicks, rate: null },
     { key: "visits", label: "Quote page visits", value: f.formViews, rate: f.rates.clickToView },
     { key: "requests", label: "Requests", value: f.leads, rate: rate(f.leads, f.formViews) },
     { key: "sent", label: "Estimates sent", value: f.estimatesSent, rate: f.rates.leadToEstimate },

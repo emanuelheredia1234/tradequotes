@@ -42,10 +42,10 @@ export function brandTheme(colors: EmailBusiness["colors"]): Theme {
 
 /** Look of emails the platform sends in its own name (account mail, contractor alerts). */
 const PLATFORM_THEME: Theme = {
-  bar: "#f05a1a",
+  bar: "#c4460e",
   primary: "#0c1524",
   onPrimary: WHITE,
-  accent: ensureContrast("#f05a1a", WHITE, 4.5),
+  accent: ensureContrast("#c4460e", WHITE, 4.5),
   ink: "#0c1524",
   tint: PALETTE.soft,
 };

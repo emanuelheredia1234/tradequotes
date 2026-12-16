@@ -114,11 +114,13 @@ const photoLabel = (p: Asset) => p.analysis?.caption?.trim() || "job photo";
 
 function ruleCopy(business: Business, headline: string, subhead: string, hashtags: string[], alt: string, facts: AdFacts): CreativeCopy {
   const plain = headline.replace(/\*/g, "");
+  // A headline that already ends a sentence ("Leaking roof?") must not gain a full stop.
+  const opener = /[.?!]$/.test(plain) ? plain : `${plain}.`;
   const where = business.city ? ` in ${business.city}` : "";
-  const caption = cleanCaption(`${plain}. ${subhead} See your price range online in about a minute, then pick a time that suits you. ${business.name}${where}.`, facts);
+  const caption = cleanCaption(`${opener} ${subhead} See your price range online in about a minute, then pick a time that suits you. ${business.name}${where}.`, facts);
   return {
     caption,
-    shortCaption: truncate(cleanCaption(`${plain}. ${subhead}`, facts), LIMITS.shortCaption),
+    shortCaption: truncate(cleanCaption(`${opener} ${subhead}`, facts), LIMITS.shortCaption),
     title: truncate(`${plain} | ${business.name}`, LIMITS.title),
     hashtags: cleanHashtags(hashtags, 6),
     altText: truncate(alt, LIMITS.alt),

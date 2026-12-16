@@ -82,8 +82,15 @@ export async function requestQuote(page: Page, req: QuoteRequest): Promise<{ est
 
   const submitted = page.waitForResponse((r) => r.url().endsWith("/api/public/leads") && r.request().method() === "POST");
   await page.getByRole("button", { name: "Get my estimate" }).click();
-  // 429 here is the platform's cap of 60 requests per business per hour, which repeated runs can reach: wait, then rerun.
-  expect((await submitted).status(), "quote request accepted").toBe(200);
+  const response = await submitted;
+  if (response.status() === 429) {
+    // The cap of 60 requests per business per hour (leads/intake.ts) holds on the dev server too, and each
+    // full run adds eight. Say so plainly rather than as a bare status mismatch: the fix is to wait, not to debug.
+    throw new Error(
+      `The demo business has reached its hourly cap on quote requests (earlier runs in the last hour). Retry in ${response.headers()["retry-after"] ?? "a few"} seconds.`,
+    );
+  }
+  expect(response.status(), "quote request accepted").toBe(200);
   // The page moves on by itself, so the response body is gone by now; where it lands says the same thing.
   await page.waitForURL((url) => url.pathname.startsWith("/e/") || url.searchParams.has("sent"));
   const estimatePath = new URL(page.url()).pathname;

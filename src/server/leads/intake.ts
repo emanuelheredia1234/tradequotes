@@ -12,7 +12,7 @@ import { resolveSource } from "../links/service";
 import { track } from "../analytics/events";
 import { resubscribe } from "../email/unsubscribe";
 import { hashIp } from "../security/secret";
-import { rateLimit } from "../security/rate-limit";
+import { isDevLoopback, rateLimit } from "../security/rate-limit";
 import { describeAnswers, validateAnswers } from "../estimate/engine";
 import { activeServices } from "../businesses/service";
 import { consentText } from "../businesses/public";
@@ -104,12 +104,14 @@ export async function createLead(business: Business, input: LeadSubmission, ctx:
   if (Object.keys(fields).length) throw badRequest("Please check the highlighted answers.", fields);
 
   // One person asking the same business again and again in a day is a mistake or abuse, not new demand.
+  // Repeated local test runs against the dev server are neither.
+  const capped = !isDevLoopback(ctx.ip);
   const dayAgo = new Date(Date.now() - 24 * 60 * 60_000);
   const [recent] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.leads)
     .where(and(eq(schema.leads.businessId, business.id), eq(schema.leads.email, email), gt(schema.leads.createdAt, dayAgo)));
-  if ((recent?.n ?? 0) >= 4) throw tooManyRequests(3600);
+  if (capped && (recent?.n ?? 0) >= 4) throw tooManyRequests(3600);
 
   // The per-address limits above key on a header a client controls (see clientIp), so two more limits
   // hold whatever address a sender claims. Each request makes the app email whoever is named in it:
@@ -119,13 +121,13 @@ export async function createLead(business: Business, input: LeadSubmission, ctx:
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.leads)
     .where(and(eq(schema.leads.email, email), gt(schema.leads.createdAt, dayAgo)));
-  if ((sameInbox?.n ?? 0) >= MAX_REQUESTS_PER_INBOX_PER_DAY) throw tooManyRequests(3600);
+  if (capped && (sameInbox?.n ?? 0) >= MAX_REQUESTS_PER_INBOX_PER_DAY) throw tooManyRequests(3600);
   const hourAgo = new Date(Date.now() - 60 * 60_000);
   const [sameBusiness] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(schema.leads)
     .where(and(eq(schema.leads.businessId, business.id), gt(schema.leads.createdAt, hourAgo)));
-  if ((sameBusiness?.n ?? 0) >= MAX_REQUESTS_PER_BUSINESS_PER_HOUR) throw tooManyRequests(600);
+  if (capped && (sameBusiness?.n ?? 0) >= MAX_REQUESTS_PER_BUSINESS_PER_HOUR) throw tooManyRequests(600);
 
   const source = await resolveSource(business, { code: input.src, utm: input.utm, referrer: input.referrer, userAgent: ctx.userAgent });
   const serviceName = service?.name ?? (input.customService?.trim() || "Something else");

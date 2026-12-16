@@ -392,7 +392,7 @@ CREATE INDEX "assets_lead_idx" ON "assets" USING btree ("lead_id");--> statement
 CREATE INDEX "assets_draft_idx" ON "assets" USING btree ("draft_key");--> statement-breakpoint
 CREATE INDEX "bookings_business_start_idx" ON "bookings" USING btree ("business_id","starts_at");--> statement-breakpoint
 CREATE INDEX "bookings_lead_idx" ON "bookings" USING btree ("lead_id");--> statement-breakpoint
-CREATE INDEX "businesses_owner_idx" ON "businesses" USING btree ("owner_user_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "businesses_owner_idx" ON "businesses" USING btree ("owner_user_id");--> statement-breakpoint
 CREATE INDEX "campaigns_business_idx" ON "campaigns" USING btree ("business_id","created_at");--> statement-breakpoint
 CREATE INDEX "creatives_business_idx" ON "creatives" USING btree ("business_id","created_at");--> statement-breakpoint
 CREATE UNIQUE INDEX "email_suppressions_idx" ON "email_suppressions" USING btree ("business_id","email");--> statement-breakpoint
@@ -408,6 +408,7 @@ CREATE UNIQUE INDEX "jobs_dedupe_active_idx" ON "jobs" USING btree ("dedupe_key"
 CREATE INDEX "leads_business_created_idx" ON "leads" USING btree ("business_id","created_at");--> statement-breakpoint
 CREATE INDEX "leads_business_status_idx" ON "leads" USING btree ("business_id","status");--> statement-breakpoint
 CREATE INDEX "leads_email_idx" ON "leads" USING btree ("business_id","email");--> statement-breakpoint
+CREATE INDEX "leads_email_created_idx" ON "leads" USING btree ("email","created_at");--> statement-breakpoint
 CREATE INDEX "links_business_idx" ON "links" USING btree ("business_id");--> statement-breakpoint
 CREATE INDEX "links_post_idx" ON "links" USING btree ("post_id");--> statement-breakpoint
 CREATE INDEX "post_attempts_post_idx" ON "post_attempts" USING btree ("post_id");--> statement-breakpoint

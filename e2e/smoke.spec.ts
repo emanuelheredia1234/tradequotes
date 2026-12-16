@@ -59,7 +59,6 @@ test.describe("Smoke", () => {
   });
 
   test("a signed-out deep link keeps its destination for after sign-in", async ({ page }) => {
-    test.fail(true, "Known bug: the /app layout redirects to /login without ?next=, so the page's own next path is lost (see the e2e report). Remove this line once fixed.");
     await page.goto("/app/jobs");
     await expect(page).toHaveURL(/\/login\?next=%2Fapp%2Fjobs$/, { timeout: 5_000 });
   });

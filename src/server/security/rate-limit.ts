@@ -30,8 +30,13 @@ export interface RateLimitResult {
  * Fixed-window counter kept in process memory. Good enough to blunt abuse on a
  * single instance; with several instances each one enforces its own window.
  */
+/** The developer's own machine against the dev server, which no limit should lock out. */
+export function isDevLoopback(key: string): boolean {
+  return LOOPBACK.has(key) && env().NODE_ENV === "development";
+}
+
 export function rateLimit(name: string, key: string, rule: RateLimitRule, now = Date.now()): RateLimitResult {
-  if (LOOPBACK.has(key) && env().NODE_ENV === "development") return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
+  if (isDevLoopback(key)) return { ok: true, remaining: rule.limit, retryAfterSeconds: 0 };
   const id = name + ":" + key;
   let bucket = buckets.get(id);
   if (!bucket || bucket.resetAt <= now) {
