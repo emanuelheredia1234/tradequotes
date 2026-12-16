@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { BrandKit, BusinessProfile, FontPairId, Offer, OnboardingState, Review } from "@/lib/types";
+import type { BrandKit, BusinessProfile, FontPairId, Offer, OnboardingState, ProfileSuggestions, Review } from "@/lib/types";
 import { defaultBrand } from "@/lib/defaults";
 import { contrast, isHexColor, normalizeHex } from "@/lib/color";
 import { firstName, formatPhone, truncate } from "@/lib/format";
@@ -70,15 +70,21 @@ function brandFromColors(current: BrandKit, colors: { primary: string; accent: s
   return next;
 }
 
+/**
+ * Adds reviews published on the contractor's site, word for word. Only reviews
+ * that carry their own 1-5 rating are taken: a testimonial without stars must
+ * never be shown as a five-star review.
+ */
 function mergeReviews(existing: Review[], found: Review[]): Review[] {
   const seen = new Set(existing.map((r) => r.text.trim().toLowerCase().slice(0, 80)));
   const out = [...existing];
   for (const review of found) {
     const text = review.text.replace(/\s+/g, " ").trim();
     const key = text.toLowerCase().slice(0, 80);
-    if (text.length < 30 || text.length > 700 || seen.has(key)) continue;
+    const rating = Math.round(review.rating);
+    if (text.length < 30 || text.length > 700 || seen.has(key) || !(rating >= 1 && rating <= 5)) continue;
     seen.add(key);
-    out.push({ author: truncate(review.author.trim() || "Customer", 40), text, rating: Math.min(5, Math.max(1, Math.round(review.rating || 5))), source: "website" });
+    out.push({ author: truncate(review.author.trim() || "Customer", 40), text, rating, source: "website" });
     if (out.length >= 8) break;
   }
   return out;
@@ -160,6 +166,39 @@ async function aiProfile(business: Business, snapshot: SiteSnapshot): Promise<Ai
 const clean = (value: string | undefined | null, max: number) => truncate((value ?? "").replace(/\s+/g, " ").trim(), max);
 
 /**
+ * Claims read from the website (licence, insurance, free estimates, ratings,
+ * offers) are held for the contractor to confirm: a page that says "ask if
+ * your contractor is licensed" must not turn into "Licensed & Insured" on an ad.
+ */
+function suggestionsFrom(facts: Partial<AiProfile>, snapshot: SiteSnapshot): ProfileSuggestions {
+  const years = typeof facts.years_in_business === "number" && facts.years_in_business > 0 && facts.years_in_business < 200 ? Math.round(facts.years_in_business) : null;
+  const licensed = Boolean(facts.licensed);
+  const insured = Boolean(facts.insured);
+  const freeEstimates = Boolean(facts.free_estimates);
+  const emergencyService = Boolean(facts.emergency_service);
+  const badges: string[] = [];
+  if (licensed && insured) badges.push("Licensed & Insured");
+  else if (licensed) badges.push("Licensed");
+  else if (insured) badges.push("Insured");
+  if (freeEstimates) badges.push("Free Estimates");
+  if (years && years >= 3) badges.push(`${years} Years in Business`);
+  if (emergencyService) badges.push("Emergency Service");
+  const rating = snapshot.rating && snapshot.rating.value >= 1 && snapshot.rating.value <= 5 && snapshot.rating.count > 0 ? snapshot.rating : null;
+  return {
+    licensed,
+    insured,
+    freeEstimates,
+    emergencyService,
+    licenseNumber: facts.license_number ? clean(facts.license_number, 40) || null : null,
+    yearsInBusiness: years,
+    rating,
+    offers: (facts.offers ?? []).map((o): Offer => ({ title: clean(o.title, 60), details: clean(o.details, 140), expires: null })).filter((o) => o.title).slice(0, 2),
+    badges: badges.slice(0, 4),
+    foundAt: new Date().toISOString(),
+  };
+}
+
+/**
  * Job: read the contractor's website and pre-fill their profile, brand kit,
  * price book and photo suggestions. Only empty or default fields are filled,
  * so anything the contractor already typed is kept.
@@ -180,34 +219,16 @@ export async function analyzeWebsiteJob(businessId: string, ctx?: JobContext): P
   const detected = detectTrade(snapshot.pages.map((p) => `${p.title} ${p.text}`).join(" "))[0]?.id;
   const tradeId = facts.trade_id && isKnownTrade(facts.trade_id) && facts.trade_id !== "general" ? facts.trade_id : (detected ?? business.tradeId);
 
+  // Descriptive facts fill empty fields directly; they make no claim an ad could get wrong.
   const profile: BusinessProfile = { ...business.profile };
   if (!profile.about) profile.about = clean(facts.about, 600);
   if (!profile.usps.length) profile.usps = (facts.usps ?? []).map((u) => clean(u, 90)).filter(Boolean).slice(0, 5);
   if (!profile.serviceAreas.length) profile.serviceAreas = (facts.service_areas ?? []).map((a) => clean(a, 40)).filter(Boolean).slice(0, 12);
-  if (profile.yearsInBusiness === null && typeof facts.years_in_business === "number" && facts.years_in_business > 0 && facts.years_in_business < 200) profile.yearsInBusiness = Math.round(facts.years_in_business);
-  if (!profile.licenseNumber && facts.license_number) profile.licenseNumber = clean(facts.license_number, 40);
-  profile.licensed = profile.licensed || Boolean(facts.licensed);
-  profile.insured = profile.insured || Boolean(facts.insured);
-  profile.freeEstimates = profile.freeEstimates || Boolean(facts.free_estimates);
-  profile.emergencyService = profile.emergencyService || Boolean(facts.emergency_service);
   if (!profile.ownerName && facts.owner_first_name) profile.ownerName = firstName(facts.owner_first_name);
-  if (!profile.offers.length) {
-    profile.offers = (facts.offers ?? []).map((o): Offer => ({ title: clean(o.title, 60), details: clean(o.details, 140), expires: null })).filter((o) => o.title).slice(0, 2);
-  }
+  // Reviews published on the contractor's own site are real; they are kept word for word.
   profile.reviews = mergeReviews(profile.reviews, snapshot.reviews);
-  if (!profile.rating && snapshot.rating && snapshot.rating.value >= 1 && snapshot.rating.value <= 5 && snapshot.rating.count > 0) profile.rating = snapshot.rating;
   profile.socialLinks = { ...snapshot.socialLinks, ...profile.socialLinks };
-  if (!profile.badges.length) {
-    // Badges restate what the contractor's own site says; they stay editable.
-    const badges: string[] = [];
-    if (profile.licensed && profile.insured) badges.push("Licensed & Insured");
-    else if (profile.licensed) badges.push("Licensed");
-    else if (profile.insured) badges.push("Insured");
-    if (profile.freeEstimates) badges.push("Free Estimates");
-    if (profile.yearsInBusiness && profile.yearsInBusiness >= 3) badges.push(`${profile.yearsInBusiness} Years in Business`);
-    if (profile.emergencyService) badges.push("Emergency Service");
-    profile.badges = badges.slice(0, 4);
-  }
+  const suggestions = suggestionsFrom(facts, snapshot);
 
   const patch: BusinessPatch = {
     profile,
@@ -237,7 +258,7 @@ export async function analyzeWebsiteJob(businessId: string, ctx?: JobContext): P
     }
   }
 
-  patch.onboarding = setStatus(business.onboarding, { status: "done", finishedAt: new Date().toISOString() });
+  patch.onboarding = { ...setStatus(business.onboarding, { status: "done", finishedAt: new Date().toISOString() }), suggestions };
   const updated = await updateBusiness(business.id, patch);
   await completeOnboardingStep(updated, "website");
   if (siteImages > 0) await enqueue("assets.analyze_photos", { businessId: business.id, assetIds: [] }, { dedupeKey: `analyze:${business.id}`, businessId: business.id, priority: 50 });

@@ -1,6 +1,7 @@
 import "server-only";
 import type { Block } from "../blocks";
 import { customerEmail, type EmailDoc } from "../layout";
+import { sentence } from "../html";
 import type { EmailTemplates } from "../types";
 import { STATUS_LINE, emergencyCallout, estimateBreakdown, estimateTerms, greeting, questionsLine, rangeOf, signOff, slotButtons, tierOptions } from "./shared";
 
@@ -19,7 +20,7 @@ export function estimateReady(data: EmailTemplates["estimate_ready"]): EmailDoc 
   if (data.emergency) blocks.push(emergencyCallout(business));
   blocks.push(
     greeting(data.customerFirstName),
-    { kind: "text", content: estimate.summary.trim() || `Here is your online estimate for ${serviceName} from ${business.name}.` },
+    { kind: "text", content: estimate.summary.trim() || sentence(`Here is your online estimate for ${serviceName} from ${business.name}`) },
     { kind: "price", label: `Online estimate · ${serviceName}`, amount: range, note: STATUS_LINE },
     { kind: "button", style: "primary", label: data.bookingEnabled ? "Pick a time" : "See your estimate", url: data.estimateUrl },
     ...estimateBreakdown(estimate),

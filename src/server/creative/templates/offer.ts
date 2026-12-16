@@ -76,7 +76,8 @@ function drawStacked(scene: Scene): void {
     return;
   }
 
-  const below = free >= u * 48;
+  // Under the mark when the snapshot would still be a real picture there; beside the mark it would squeeze the business name.
+  const below = free - brandRow - gap * 0.8 >= u * 30;
   let slot: Rect;
   if (below) {
     const h = free - brandRow - gap * 0.8;

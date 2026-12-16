@@ -152,6 +152,12 @@ describe("status reads", () => {
     expect(status.results[0]).toMatchObject({ state: "inbox", postUrl: null });
   });
 
+  it("a platform the provider is still retrying by itself is not final until the request ends", () => {
+    const entry = { platform: "pinterest", success: false, status: "retryable", error_code: "pinterest_processing_timeout" };
+    expect(normaliseStatus(200, { status: "in_progress", results: [entry] }).results[0].state).toBe("pending");
+    expect(normaliseStatus(200, { status: "retryable", results: [entry] }).results[0]).toMatchObject({ state: "failed", retryClass: "retry_later" });
+  });
+
   it("unknown status words keep the reader polling", () => {
     expect(normaliseStatus(200, { status: "processing", results: [] }).phase).toBe("running");
     expect(normaliseStatus(200, { status: "something_new" }).phase).toBe("running");

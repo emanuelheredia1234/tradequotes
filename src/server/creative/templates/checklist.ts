@@ -1,7 +1,7 @@
 import "server-only";
 import { rgba } from "@/lib/color";
-import { drawText, layoutText, scrim, type Rect } from "../draw";
-import { brandMark, copyColumn, drawStack, featureStack, fitUnderPhoto, photoFill, shapeOf, stackHeight, storyBand, storyBandRoom, toneOn, type Block } from "../components";
+import { drawText, layoutText, type Rect } from "../draw";
+import { copyColumn, drawStack, featureStack, fitUnderPhoto, markOverPhoto, markScrim, photoFill, shapeOf, stackHeight, storyBand, storyBandRoom, toneOn, type Block } from "../components";
 import type { ImageTemplate, Scene } from "../types";
 
 const MAX_ITEMS = 4;
@@ -68,11 +68,6 @@ function contentBlocks(scene: Scene, x: number, width: number, room: number, hea
   });
 }
 
-/** Keeps the white brand mark readable over a bright sky or ceiling. */
-function topScrim(scene: Scene, width: number): void {
-  scrim(scene.ctx, { x: 0, y: 0, w: width, h: scene.H * 0.26 }, { from: "top", color: scene.palette.ink, strength: 0.5 });
-}
-
 /**
  * A band of photo across the top, the list on paper below. The list is the
  * message here, so the photo takes only the height the copy leaves, within
@@ -89,12 +84,12 @@ function drawStacked(scene: Scene): void {
   const seam = Math.max(floor, Math.min(H * share.max, H - needed));
 
   photoFill(scene, 0, { x: 0, y: 0, w: W, h: seam });
-  topScrim(scene, W);
+  markScrim(scene);
   ctx.fillStyle = palette.paper;
   ctx.fillRect(0, seam, W, H - seam);
   ctx.fillStyle = palette.accent;
   ctx.fillRect(0, seam, W, u * 0.9);
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: safe.w });
   const room = bottom - seam - pad;
   drawStack(blocks, seam + pad + (room - stackHeight(blocks)) / 2);
 }
@@ -108,10 +103,10 @@ function drawSideBySide(scene: Scene): void {
   ctx.fillStyle = palette.paper;
   ctx.fillRect(0, 0, W, H);
   photoFill(scene, 0, { x: 0, y: 0, w: seam, h: H });
-  topScrim(scene, seam);
+  markScrim(scene, seam);
   ctx.fillStyle = palette.accent;
   ctx.fillRect(seam, 0, u * 0.9, H);
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: seam - safe.x - u * 4 });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: seam - safe.x - u * 4 });
   drawStack(blocks, safe.y + (safe.h - stackHeight(blocks)) / 2);
 }
 

@@ -54,11 +54,14 @@ export interface ComposedTexts {
   preview: Partial<Record<SocialPlatform, PlatformText>>;
 }
 
-type Unit = "chars" | "bytes";
+type Unit = "chars" | "bytes" | "weighted";
 
 interface Limit {
   max: number;
-  /** chars = UTF-16 code units (how TikTok and LinkedIn count; never fewer than code points, so safe everywhere). bytes = UTF-8. */
+  /**
+   * chars = UTF-16 code units (how TikTok and LinkedIn count; never fewer than code points, so safe everywhere).
+   * bytes = UTF-8. weighted = X's count, where most characters outside Latin and common punctuation (CJK, emoji) count twice.
+   */
   unit: Unit;
 }
 
@@ -75,7 +78,7 @@ export const TEXT_LIMITS = {
   tiktokPhotoDescription: { max: 4000, unit: "chars" },
   youtubeTitle: { max: 100, unit: "chars" },
   youtubeDescription: { max: 5000, unit: "bytes" },
-  x: { max: 280, unit: "chars" },
+  x: { max: 280, unit: "weighted" },
   threads: { max: 500, unit: "bytes" },
   bluesky: { max: 300, unit: "chars" },
   pinterestTitle: { max: 100, unit: "chars" },
@@ -116,8 +119,27 @@ const YOUTUBE_TAGS_TOTAL = 500;
 
 const byteLength = (text: string) => Buffer.byteLength(text, "utf8");
 
+/** Code point ranges X counts as one; everything else counts as two (twitter-text's default configuration). */
+const X_LIGHT_RANGES: readonly (readonly [number, number])[] = [
+  [0x0000, 0x10ff],
+  [0x2000, 0x200d],
+  [0x2010, 0x201f],
+  [0x2032, 0x2037],
+];
+
+function weightedLength(text: string): number {
+  let total = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    total += X_LIGHT_RANGES.some(([from, to]) => code >= from && code <= to) ? 1 : 2;
+  }
+  return total;
+}
+
 export function measure(text: string, unit: Unit): number {
-  return unit === "bytes" ? byteLength(text) : text.length;
+  if (unit === "bytes") return byteLength(text);
+  if (unit === "weighted") return weightedLength(text);
+  return text.length;
 }
 
 /**
@@ -159,7 +181,8 @@ export function trimToFit(text: string, limit: Limit): string {
 }
 
 const URL_PATTERN = /(?:https?:\/\/|www\.)\S+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|co|us|io|biz|info|pro|services|ca|uk)\b(?:\/\S*)?/i;
-const PHONE_PATTERN = /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/;
+/** Seven or more digits with the separators phone numbers are written with, in any country's format. Dropping a sentence with some other long number is the safe mistake. */
+const PHONE_PATTERN = /(?:\d[\s().+-]{0,3}){6}\d/;
 const EMAIL_PATTERN = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const HANDLE_PATTERN = /(?:^|\s)@[\w.]{2,}/;
 

@@ -139,7 +139,7 @@ describe("limits", () => {
   const texts = composeTexts({ business: business({ licenseNumber: "123" }), copy: long, kind: "image", links, bioLinks });
 
   it("every text fits its platform's limit", () => {
-    const checks: [string, { max: number; unit: "chars" | "bytes" }][] = [
+    const checks: [string, { max: number; unit: Parameters<typeof measure>[1] }][] = [
       ["instagram_description", TEXT_LIMITS.instagram],
       ["x_title", TEXT_LIMITS.x],
       ["threads_title", TEXT_LIMITS.threads],

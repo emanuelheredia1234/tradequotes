@@ -2,7 +2,7 @@ import "server-only";
 import { Path2D } from "@napi-rs/canvas";
 import { rgba } from "@/lib/color";
 import { scrim } from "../draw";
-import { brandMark, chipFlow, copyBlocksWithin, copyColumn, drawStack, photoBackground, shapeOf, stackHeight, toneOn, type Block, type Chip } from "../components";
+import { brandMark, chipFlow, copyBlocksWithin, copyColumn, darkBackdrop, drawStack, markScrim, photoBackground, shapeOf, stackHeight, toneOn, type Block, type Chip } from "../components";
 import type { ImageTemplate, Scene } from "../types";
 
 const MAX_AREAS = 4;
@@ -61,6 +61,15 @@ function areaChips(scene: Scene, x: number, width: number, maxRows: number): Blo
   return chipFlow(scene, [...city, ...areas], { x, width, gap: 0, size: u * 2.9, maxRows });
 }
 
+/**
+ * The job photo full bleed. Without one, the brand-colour gradient under a
+ * dark wash: the copy, chips and pin are white here whatever the brand colour.
+ */
+function background(scene: Scene): void {
+  if (scene.photos.length) photoBackground(scene, 0);
+  else darkBackdrop(scene, 0, 0.6);
+}
+
 /** Area chips above the standard copy stack, fitted together into `room`. */
 function contentBlocks(scene: Scene, x: number, width: number, room: number, headlineSize: number, chipRows: number): Block[] {
   const { u } = scene;
@@ -77,13 +86,13 @@ function drawStacked(scene: Scene): void {
   const ceiling = safe.y + u * 8.2 + u * 5;
   const blocks = contentBlocks(scene, safe.x, safe.w, safe.y + safe.h - ceiling, u * (tall ? 12.6 : 10.8), tall ? 3 : 2);
   const top = safe.y + safe.h - stackHeight(blocks);
-  photoBackground(scene, 0);
+  background(scene);
   // An even tone behind the whole stack, melting into the photo above it; a lighter one under the brand mark.
   const fade = H * 0.22;
   const start = Math.max(0, top - fade);
   scrim(ctx, { x: 0, y: start, w: W, h: H - start }, { from: "bottom", color: palette.ink, strength: 0.72, hold: Math.max(0, (H - start - fade * 1.25) / (H - start)) });
   scrim(ctx, { x: 0, y: start, w: W, h: H - start }, { from: "bottom", color: palette.ink, strength: 0.5, reach: 0.8 });
-  scrim(ctx, { x: 0, y: 0, w: W, h: H * 0.24 }, { from: "top", color: palette.ink, strength: 0.46 });
+  markScrim(scene);
   brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
   const clear = top - ceiling;
   if (clear >= u * 30) drawPin(scene, safe.x + safe.w * 0.7, ceiling + clear * 0.62, Math.min(u * 19, clear * 0.42));
@@ -95,9 +104,9 @@ function drawSideBySide(scene: Scene): void {
   const { ctx, W, H, u, safe, palette } = scene;
   const width = Math.min(safe.w * 0.64, W * 0.5);
   const blocks = contentBlocks(scene, safe.x, width, safe.h - u * 8.2 - u * 5, u * 10.8, 2);
-  photoBackground(scene, 0);
+  background(scene);
   scrim(ctx, { x: 0, y: 0, w: W, h: H }, { from: "left", color: palette.ink, strength: 0.86, reach: Math.min(1, (safe.x + width) / W + 0.3), hold: 0.5 });
-  scrim(ctx, { x: 0, y: 0, w: W, h: H * 0.3 }, { from: "top", color: palette.ink, strength: 0.3 });
+  markScrim(scene);
   brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: width });
   drawPin(scene, W * 0.78, H * 0.6, u * 22);
   drawStack(blocks, safe.y + safe.h - stackHeight(blocks));
@@ -116,12 +125,12 @@ function drawStory(scene: Scene): void {
   const blocks = contentBlocks(scene, column.x, column.w, bottom - ceiling, u * 10.6, 3);
   const top = bottom - stackHeight(blocks);
   const fade = H * 0.14;
-  photoBackground(scene, 0);
+  background(scene);
   scrim(ctx, { x: 0, y: 0, w: W, h: top }, { from: "bottom", color: palette.ink, strength: 0.78, reach: Math.min(1, fade / top) });
   ctx.fillStyle = rgba(palette.ink, 0.78);
   ctx.fillRect(0, top, W, bottom + u * 4 - top);
   scrim(ctx, { x: 0, y: bottom + u * 4, w: W, h: fade }, { from: "top", color: palette.ink, strength: 0.78 });
-  scrim(ctx, { x: 0, y: 0, w: W, h: H * 0.24 }, { from: "top", color: palette.ink, strength: 0.5, hold: 0.4 });
+  markScrim(scene);
   brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
   drawPin(scene, W / 2, bottom + (H - bottom) * 0.6, u * 20);
   drawStack(blocks, top);

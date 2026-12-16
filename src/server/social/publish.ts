@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import sharp from "sharp";
 import { newId } from "@/lib/ids";
@@ -14,9 +14,10 @@ import { enqueue } from "../jobs/queue";
 import { createLink, ensureBioLinks, shortUrl } from "../links/service";
 import { errorMessage, logger } from "../log";
 import { assetPath, getAsset, readAsset } from "../media/assets";
-import { ensureProfile, markNeedsReconnect, notePlanRefusal, publishablePlatforms } from "./accounts";
+import { ensureProfile, markNeedsReconnect, notePlanRefusal, profileUsername, publishablePlatforms } from "./accounts";
 import { composeTexts } from "./captions";
 import { socialClient } from "./client";
+import { createSimulatedClient } from "./simulated";
 import { UploadPostError, isDeadConnectionCode, isStaleAccountCode, isUploadPostError } from "./errors";
 import {
   PROVIDER_UNAVAILABLE,
@@ -130,13 +131,31 @@ type TargetPatch = { [K in keyof Omit<PostTarget, "postId" | "platform" | "busin
 
 const bumpRetryCount = (): SQL => sql`${schema.postTargets.retryCount} + 1`;
 
-async function patchTargets(postId: string, platforms: readonly SocialPlatform[], patch: TargetPatch): Promise<void> {
+/**
+ * Writes to targets. `guard` is an extra condition the row must still meet:
+ * status reads, retries and webhooks run concurrently, and a write based on
+ * what was read earlier must not overwrite a newer outcome.
+ */
+async function patchTargets(postId: string, platforms: readonly SocialPlatform[], patch: TargetPatch, guard?: SQL): Promise<void> {
   if (!platforms.length) return;
   const db = await getDb();
   await db
     .update(schema.postTargets)
     .set({ ...patch, updatedAt: new Date() })
-    .where(and(eq(schema.postTargets.postId, postId), inArray(schema.postTargets.platform, [...platforms])));
+    .where(and(eq(schema.postTargets.postId, postId), inArray(schema.postTargets.platform, [...platforms]), guard));
+}
+
+const sameValue = (column: AnyPgColumn, value: string | null): SQL => (value === null ? isNull(column) : eq(column, value));
+
+/** The target still follows the same provider request and is still in one of these states. */
+function unchangedSince(target: Pick<PostTarget, "requestId" | "jobId">, statuses: readonly PostTarget["status"][]): SQL {
+  return and(sameValue(schema.postTargets.requestId, target.requestId), sameValue(schema.postTargets.jobId, target.jobId), inArray(schema.postTargets.status, [...statuses])) as SQL;
+}
+
+const stalledPatch = (platform: SocialPlatform): TargetPatch => failurePatch(LOCAL.stalled, explainStalled(platform), { status: "unknown", retryClass: "check_account" });
+
+async function queueAccountSync(businessId: string): Promise<void> {
+  await enqueue("social.sync", { businessId }, { dedupeKey: `social.sync:${businessId}`, businessId });
 }
 
 function failurePatch(errorCode: string, explanation: Explanation, extra: { status?: PostTarget["status"]; retryClass?: RetryClass | null; provider?: Record<string, unknown> | null } = {}): TargetPatch {
@@ -149,6 +168,36 @@ const refOf = (target: Pick<PostTarget, "requestId" | "jobId">): UploadRef | nul
   target.requestId ? { requestId: target.requestId } : target.jobId ? { jobId: target.jobId } : null;
 
 const refKey = (ref: UploadRef): string => ("requestId" in ref ? `r:${ref.requestId}` : `j:${ref.jobId}`);
+
+const refKeyOf = (target: Pick<PostTarget, "requestId" | "jobId">): string | null => {
+  const ref = refOf(target);
+  return ref ? refKey(ref) : null;
+};
+
+/** Targets grouped by the provider request that answers for them. Targets never handed off are left out. */
+function groupByRef(targets: readonly PostTarget[]): { ref: UploadRef; targets: PostTarget[] }[] {
+  const groups = new Map<string, { ref: UploadRef; targets: PostTarget[] }>();
+  for (const target of targets) {
+    const ref = refOf(target);
+    if (!ref) continue;
+    const entry = groups.get(refKey(ref)) ?? { ref, targets: [] };
+    entry.targets.push(target);
+    groups.set(refKey(ref), entry);
+  }
+  return [...groups.values()];
+}
+
+/**
+ * The client that answers for a post. A post stays in the mode it was created
+ * in: a demo post is only ever "published" by the simulation, even after a key
+ * is configured, and a real post is never handed to the simulation. Null when
+ * the real provider is needed but no key is configured.
+ */
+function providerFor(post: Pick<Post, "simulated">): SocialClient | null {
+  const client = socialClient();
+  if (post.simulated) return client.simulated ? client : createSimulatedClient();
+  return client.simulated ? null : client;
+}
 
 /** Not yet given to the provider. */
 const isUnsent = (target: PostTarget) => target.status === "pending" && !target.requestId && !target.jobId;
@@ -436,7 +485,9 @@ async function closeAttempt(attempt: PostAttempt, values: { httpStatus: number; 
 /**
  * The attempt row for a request about to be sent. An earlier row for the same
  * platforms that never got an answer (crash, timeout, 5xx) is reused, so the
- * resend carries the same idempotency key.
+ * resend carries the same idempotency key. A webhook may have revealed the
+ * request id of such a row in the meantime: it is still unanswered and must
+ * still be reused, never replaced by a fresh key.
  */
 async function openAttempt(ctx: SubmitContext, group: PostMediaGroup, platforms: SocialPlatform[]): Promise<{ attempt: PostAttempt; replay: boolean }> {
   const db = await getDb();
@@ -447,7 +498,7 @@ async function openAttempt(ctx: SubmitContext, group: PostMediaGroup, platforms:
     .where(and(eq(schema.postAttempts.postId, ctx.post.id), eq(schema.postAttempts.externalId, externalId)))
     .orderBy(desc(schema.postAttempts.createdAt));
   const same = (a: PostAttempt) => a.platforms.length === platforms.length && platforms.every((p) => a.platforms.includes(p));
-  const open = earlier.find((a) => a.httpStatus === null && !a.requestId && !a.jobId && same(a));
+  const open = earlier.find((a) => a.httpStatus === null && same(a));
   if (open) return { attempt: open, replay: true };
   const [attempt] = await db
     .insert(schema.postAttempts)
@@ -465,7 +516,8 @@ async function openAttempt(ctx: SubmitContext, group: PostMediaGroup, platforms:
   return { attempt, replay: false };
 }
 
-function resultPatch(platform: SocialPlatform, result: NormalisedResult): TargetPatch {
+function resultPatch(target: PostTarget, result: NormalisedResult): TargetPatch {
+  const { platform } = target;
   const provider = result.raw;
   const base = { warnings: result.warnings, nextRetryAt: result.restrictedUntil };
   if (result.state === "published" || (result.state === "failed" && result.retriedIn?.success)) {
@@ -473,9 +525,10 @@ function resultPatch(platform: SocialPlatform, result: NormalisedResult): Target
     return {
       ...base,
       status: "published",
-      platformPostId: result.postId,
-      postUrl: result.postUrl ?? result.retriedIn?.postUrl ?? null,
-      publishedAt: result.publishedAt ?? new Date(),
+      platformPostId: result.postId ?? target.platformPostId,
+      postUrl: result.postUrl ?? result.retriedIn?.postUrl ?? target.postUrl,
+      // A re-read (TikTok's late address) must not move the publishing time, which also paces those re-reads.
+      publishedAt: result.publishedAt ?? target.publishedAt ?? new Date(),
       errorCode: null,
       errorMessage: null,
       nextRetryAt: null,
@@ -499,23 +552,29 @@ function resultPatch(platform: SocialPlatform, result: NormalisedResult): Target
 async function applyResults(post: Pick<Post, "id" | "businessId">, targets: PostTarget[], results: NormalisedResult[], opts: { final: boolean }): Promise<void> {
   const dead: SocialPlatform[] = [];
   let stale = false;
+  // Every write is conditional on the target being as it was when it was read, so an older read finishing
+  // late cannot undo a newer one, and a retry that moved the target to a new request is not overwritten.
+  const waiting: PostTarget["status"][] = ["pending", "publishing"];
   for (const target of targets) {
     const result = results.find((r) => r.platform === target.platform);
     if (!result) {
-      if (opts.final) await patchTargets(post.id, [target.platform], failurePatch(LOCAL.stalled, explainStalled(target.platform), { status: "unknown", retryClass: "check_account" }));
+      if (opts.final) await patchTargets(post.id, [target.platform], stalledPatch(target.platform), unchangedSince(target, waiting));
       continue;
     }
     if (result.state === "pending") {
-      if (target.status === "pending") await patchTargets(post.id, [target.platform], { status: "publishing" });
+      await patchTargets(post.id, [target.platform], { status: "publishing" }, unchangedSince(target, ["pending"]));
       continue;
     }
-    await patchTargets(post.id, [target.platform], resultPatch(target.platform, result));
+    const patch = resultPatch(target, result);
+    // A published post is only ever updated with its own late details (TikTok's address), never undone.
+    const from: PostTarget["status"][] = patch.status === "published" ? [...waiting, "published"] : waiting;
+    await patchTargets(post.id, [target.platform], patch, unchangedSince(target, from));
     if (result.state === "failed" && isDeadConnectionCode(result.errorCode)) dead.push(target.platform);
     if (isStaleAccountCode(result.errorCode)) stale = true;
   }
   await markNeedsReconnect(post.businessId, dead);
   // The connection list or a destination changed under us: read it again so the dashboard can say what to fix.
-  if (stale || dead.length) await enqueue("social.sync", { businessId: post.businessId }, { dedupeKey: `social.sync:${post.businessId}`, businessId: post.businessId });
+  if (stale || dead.length) await queueAccountSync(post.businessId);
 }
 
 /** What the rest of the job should do after a group was handled. */
@@ -544,11 +603,17 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
       Promise.all(which.map((platform) => patchTargets(post.id, [platform], failurePatch(errorCode, explainRequestFailure(platform, failure), { status }))));
 
     if (replay) {
+      // A webhook already proved the earlier send arrived: follow it instead of sending anything.
+      if (attempt.requestId) {
+        await closeAttempt(attempt, { httpStatus: 200, response: { recovered: "webhook" } });
+        await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.requestId });
+        return { defer: null };
+      }
       // The earlier send may have arrived. Asking first avoids uploading the file a second time.
       if (ctx.immediate) {
         const status = await client.getStatus({ requestId: attempt.idempotencyKey });
         if (status.phase !== "not_found") {
-          await closeAttempt(attempt, { httpStatus: 200, response: { recovered: true }, requestId: attempt.idempotencyKey });
+          await closeAttempt(attempt, { httpStatus: 200, response: { recovered: "status" }, requestId: attempt.idempotencyKey });
           await patchTargets(post.id, platforms, { status: "publishing", requestId: attempt.idempotencyKey });
           return { defer: null };
         }
@@ -556,7 +621,7 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
       if (Date.now() - attempt.createdAt.getTime() > IDEMPOTENCY_WINDOW_MS) {
         // The key no longer protects against a duplicate, and whether the first send arrived cannot be known.
         await closeAttempt(attempt, { httpStatus: 0, response: { abandoned: "idempotency window passed" } });
-        await Promise.all(platforms.map((p) => patchTargets(post.id, [p], failurePatch(LOCAL.stalled, explainStalled(p), { status: "unknown", retryClass: "check_account" }))));
+        await Promise.all(platforms.map((p) => patchTargets(post.id, [p], stalledPatch(p))));
         return { defer: null };
       }
     }
@@ -588,8 +653,9 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
         await patchTargets(post.id, platforms, { status: "publishing", requestId: outcome.requestId });
       } else if (outcome.kind === "finished") {
         await closeAttempt(attempt, { httpStatus: outcome.httpStatus, response: outcome.raw, requestId: outcome.requestId });
-        if (outcome.requestId) await patchTargets(post.id, platforms, { requestId: outcome.requestId });
-        await applyResults(post, targets, outcome.results, { final: true });
+        const requestId = outcome.requestId;
+        if (requestId) await patchTargets(post.id, platforms, { requestId });
+        await applyResults(post, requestId ? targets.map((t) => ({ ...t, requestId })) : targets, outcome.results, { final: true });
       } else {
         // Approval flows only exist when team members share the provider account; nothing will publish until someone there acts.
         await closeAttempt(attempt, { httpStatus: outcome.httpStatus, response: outcome.raw });
@@ -658,13 +724,13 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
         case "no_connected_platforms":
           await closed();
           await fail(LOCAL.noAccounts, err.failure, platforms, "skipped");
-          await enqueue("social.sync", { businessId: post.businessId }, { dedupeKey: `social.sync:${post.businessId}`, businessId: post.businessId });
+          await queueAccountSync(post.businessId);
           return { defer: null };
         case "profile_not_found":
           await closed();
           await fail(LOCAL.submitRejected, err.failure);
           // The sync notices the missing profile and clears it, so the next connect creates it again.
-          await enqueue("social.sync", { businessId: post.businessId }, { dedupeKey: `social.sync:${post.businessId}`, businessId: post.businessId });
+          await queueAccountSync(post.businessId);
           operatorAlert("the provider does not know this business's profile", { postId: post.id });
           return { defer: null };
         default:
@@ -678,44 +744,61 @@ async function submitGroup(ctx: SubmitContext, group: PostMediaGroup, groupTarge
   return { defer: null };
 }
 
+const isActive = (status: Post["status"]) => status === "scheduled" || status === "publishing";
+
 /** Job: hand a post to the provider. Safe to run twice: only targets not yet handed off are sent. */
 export async function publishPostJob(postId: string): Promise<Record<string, unknown>> {
   const loaded = await loadPost(postId);
   if (!loaded) return { skipped: "post not found" };
-  const { post, targets } = loaded;
-  if (post.status !== "scheduled" && post.status !== "publishing") return { skipped: `post is ${post.status}` };
+  if (!isActive(loaded.post.status)) return { skipped: `post is ${loaded.post.status}` };
 
   const now = Date.now();
-  const due = dueTime(post);
+  const due = dueTime(loaded.post);
   const immediate = due - now <= IMMEDIATE_WINDOW_MS;
-  if (!immediate && post.handoffAt && post.handoffAt.getTime() - now > 30_000) {
+  if (!immediate && loaded.post.handoffAt && loaded.post.handoffAt.getTime() - now > 30_000) {
     // Woken before the hand-off time (it was moved, or a duplicate job): come back then.
-    await queuePublish(post, post.handoffAt);
+    await queuePublish(loaded.post, loaded.post.handoffAt);
     return { deferred: "not due for hand-off yet" };
   }
-  const unsent = targets.filter(isUnsent);
-  if (!unsent.length) {
-    if (targets.some(isWaiting)) await queueSync(post, new Date(Math.max(now, due) + FIRST_READ_MS.still));
+  if (!loaded.targets.some(isUnsent)) {
+    if (loaded.targets.some(isWaiting)) await queueSync(loaded.post, new Date(Math.max(now, due) + FIRST_READ_MS.still));
     return { skipped: "already handed off" };
   }
   if (!(await claimSubmission(postId))) {
-    await queuePublish(post, new Date(now + CLAIM_RETRY_MS));
+    await queuePublish(loaded.post, new Date(now + CLAIM_RETRY_MS));
     return { deferred: "another worker is submitting this post" };
   }
 
-  const client = socialClient();
   let defer: Date | null = null;
+  let post = loaded.post;
   try {
+    // Read again under the claim: a cancel, a retry or another worker may have changed the post since the first read,
+    // and sending what that first read saw could hand a canceled post over or send a platform twice under a new key.
+    const current = await loadPost(postId);
+    if (!current || !isActive(current.post.status)) return { skipped: `post is ${current?.post.status ?? "gone"}` };
+    post = current.post;
+    const unsent = current.targets.filter(isUnsent);
+    const client = providerFor(post);
     const business = await getBusiness(post.businessId);
     const db = await getDb();
     const [creative] = await db.select().from(schema.creatives).where(eq(schema.creatives.id, post.creativeId));
-    if (!business || !creative || creative.businessId !== post.businessId) {
+    if (!client) {
+      // A real post and no publishing key: never let the simulation pretend to publish it.
+      operatorAlert("a post is due but no publishing key is configured", { postId });
+      defer = new Date(Date.now() + OPERATOR_RETRY_MS);
+    } else if (!business || !creative || creative.businessId !== post.businessId) {
       await patchTargets(postId, unsent.map((t) => t.platform), failurePatch(LOCAL.mediaMissing, explainMissingMedia()));
     } else {
-      await db.update(schema.posts).set({ simulated: client.simulated }).where(eq(schema.posts.id, postId));
-      const ctx: SubmitContext = { client, post, business, creative, profile: await ensureProfile(business), immediate, bioLinks: await ensureBioLinks(business) };
+      // Pinterest refuses the whole request (every platform in it) when no board is named.
+      const boardless = business.social.targets.pinterestBoardId ? [] : unsent.filter((t) => t.platform === "pinterest");
+      const config = "config_target_missing";
+      await Promise.all(boardless.map((t) => patchTargets(postId, [t.platform], failurePatch(config, explainResultFailure(t.platform, { retryClass: "reconnect", errorCode: config })))));
+      const sendable = unsent.filter((t) => !boardless.includes(t));
+
+      const profile = client.simulated ? (business.social.profile ?? profileUsername(business.id)) : await ensureProfile(business);
+      const ctx: SubmitContext = { client, post, business, creative, profile, immediate, bioLinks: await ensureBioLinks(business) };
       const groups = new Map<PostMediaGroup, PostTarget[]>();
-      for (const target of unsent) groups.set(target.mediaGroup, [...(groups.get(target.mediaGroup) ?? []), target]);
+      for (const target of sendable) groups.set(target.mediaGroup, [...(groups.get(target.mediaGroup) ?? []), target]);
       for (const [group, groupTargets] of groups) {
         const outcome = await submitGroup(ctx, group, groupTargets);
         if (outcome.defer && (!defer || outcome.defer < defer)) defer = outcome.defer;
@@ -743,10 +826,11 @@ export async function publishPostJob(postId: string): Promise<Record<string, unk
   }
   const status = await refreshPost(postId);
   if (after?.targets.some(isWaiting)) {
-    const firstRead = immediate ? Date.now() + (post.platforms.length && after.targets.some((t) => t.mediaGroup === "video") ? FIRST_READ_MS.video : FIRST_READ_MS.still) : due + SCHEDULED_READ_GRACE_MS;
+    const video = after.targets.some((t) => t.mediaGroup === "video");
+    const firstRead = immediate ? Date.now() + (video ? FIRST_READ_MS.video : FIRST_READ_MS.still) : due + SCHEDULED_READ_GRACE_MS;
     await queueSync(post, new Date(firstRead));
   }
-  return { status, deferredUntil: stillUnsent.length && defer ? defer.toISOString() : null, simulated: client.simulated };
+  return { status, deferredUntil: stillUnsent.length && defer ? defer.toISOString() : null, simulated: post.simulated };
 }
 
 /** Called when the hand-off job has failed for the last time. `error` is the job's own message, for the log only. */
@@ -800,45 +884,40 @@ export async function syncPostJob(postId: string): Promise<Record<string, unknow
   const scope = targets.filter((t) => isWaiting(t) || awaitsAddress(t, now));
   if (!scope.length) return { status: await refreshPost(postId) };
 
-  const client = socialClient();
-  const byRef = new Map<string, { ref: UploadRef; targets: PostTarget[] }>();
-  for (const target of scope) {
-    const ref = refOf(target);
-    if (!ref) continue;
-    const entry = byRef.get(refKey(ref)) ?? { ref, targets: [] };
-    entry.targets.push(target);
-    byRef.set(refKey(ref), entry);
-  }
-
-  let providerBackAt: number | null = null;
-  for (const { ref, targets: refTargets } of byRef.values()) {
-    // A scheduled job has nothing to report before its time.
-    if ("jobId" in ref && now < due - MINUTE) continue;
-    let status;
-    try {
-      status = await client.getStatus(ref);
-    } catch (err) {
-      if (!isUploadPostError(err)) throw err;
-      providerBackAt = Math.max(providerBackAt ?? 0, err.retryAt?.getTime() ?? now + (err.retryClass === "operator" ? OPERATOR_RETRY_MS : MINUTE));
-      continue;
+  const client = providerFor(post);
+  // A real post read while no key is configured: wait for the operator rather than ask the simulation.
+  let providerBackAt: number | null = client ? null : now + OPERATOR_RETRY_MS;
+  if (client) {
+    for (const { ref, targets: refTargets } of groupByRef(scope)) {
+      // A scheduled job has nothing to report before its time.
+      if ("jobId" in ref && now < due - MINUTE) continue;
+      let status;
+      try {
+        status = await client.getStatus(ref);
+      } catch (err) {
+        if (!isUploadPostError(err)) throw err;
+        providerBackAt = Math.max(providerBackAt ?? 0, err.retryAt?.getTime() ?? now + (err.retryClass === "operator" ? OPERATOR_RETRY_MS : MINUTE));
+        continue;
+      }
+      if (status.phase === "pending" && now >= due) {
+        // Its time has come and the provider has it: show it as going out rather than as still scheduled.
+        for (const target of refTargets) await patchTargets(postId, [target.platform], { status: "publishing" }, unchangedSince(target, ["pending"]));
+      } else if (status.phase === "running") await applyResults(post, refTargets, status.results, { final: false });
+      else if (status.phase === "done") await applyResults(post, refTargets, status.results, { final: true });
+      else if (status.phase === "approval") {
+        for (const target of refTargets) {
+          await patchTargets(postId, [target.platform], failurePatch(LOCAL.submitRejected, explainRequestFailure(target.platform, "forbidden")), unchangedSince(target, ["pending", "publishing"]));
+        }
+        operatorAlert("the provider is holding a post for team approval", { postId });
+      }
+      // "not_found", and "pending" before its time, change nothing: the job has not run, or the upload is not registered yet.
     }
-    if (status.phase === "pending" && now >= due) {
-      // Its time has come and the provider has it: show it as going out rather than as still scheduled.
-      const waitingToRun = refTargets.filter((t) => t.status === "pending").map((t) => t.platform);
-      await patchTargets(postId, waitingToRun, { status: "publishing" });
-    } else if (status.phase === "running") await applyResults(post, refTargets, status.results, { final: false });
-    else if (status.phase === "done") await applyResults(post, refTargets, status.results, { final: true });
-    else if (status.phase === "approval") {
-      await Promise.all(refTargets.map((t) => patchTargets(postId, [t.platform], failurePatch(LOCAL.submitRejected, explainRequestFailure(t.platform, "forbidden")))));
-      operatorAlert("the provider is holding a post for team approval", { postId });
-    }
-    // "not_found", and "pending" before its time, change nothing: the job has not run, or the upload is not registered yet.
   }
 
   let after = (await loadPost(postId))?.targets ?? [];
   let waiting = after.filter(isWaiting);
   if (waiting.length && now - due > READ_CEILING_MS) {
-    await Promise.all(waiting.map((t) => patchTargets(postId, [t.platform], failurePatch(LOCAL.stalled, explainStalled(t.platform), { status: "unknown", retryClass: "check_account" }))));
+    await Promise.all(waiting.map((t) => patchTargets(postId, [t.platform], stalledPatch(t.platform), unchangedSince(t, ["pending", "publishing"]))));
     log.error("gave up waiting for the provider", { postId, platforms: waiting.map((t) => t.platform) });
     after = (await loadPost(postId))?.targets ?? [];
     waiting = [];
@@ -883,53 +962,99 @@ export type CancelResult = { canceled: true } | { canceled: false; tooLateFor: S
 
 const canceledPatch: TargetPatch = { status: "skipped", errorCode: LOCAL.canceled, errorMessage: null };
 
+/** Platforms of uploads that were sent but never answered: the provider may hold them, so they are not "unsent". */
+async function inFlightPlatforms(postId: string): Promise<Set<SocialPlatform>> {
+  const db = await getDb();
+  const open = await db
+    .select({ platforms: schema.postAttempts.platforms })
+    .from(schema.postAttempts)
+    .where(and(eq(schema.postAttempts.postId, postId), isNull(schema.postAttempts.httpStatus)));
+  return new Set(open.flatMap((a) => a.platforms));
+}
+
+/**
+ * Closes an unanswered attempt that a webhook tied to this request. Without
+ * this, the resend from our own copy would find it open and follow the old,
+ * expired request again instead of uploading.
+ */
+async function supersedeAttempts(postId: string, ref: UploadRef): Promise<void> {
+  if (!("requestId" in ref)) return;
+  const db = await getDb();
+  await db
+    .update(schema.postAttempts)
+    .set({ httpStatus: 0, response: { superseded: "provider no longer has the upload" } })
+    .where(and(eq(schema.postAttempts.postId, postId), isNull(schema.postAttempts.httpStatus), eq(schema.postAttempts.requestId, ref.requestId)));
+}
+
+/** Takes the submission claim for a contractor's action and reads the post again under it. */
+async function claimOwnPost(business: Pick<Business, "id">, postId: string): Promise<{ post: Post; targets: PostTarget[] }> {
+  // Ownership is checked before the claim, so nobody can hold another business's post.
+  await ownPost(business, postId);
+  if (!(await claimSubmission(postId))) throw conflict("This post is being sent right now. Try again in a minute.");
+  try {
+    return await ownPost(business, postId);
+  } catch (err) {
+    await releaseSubmission(postId);
+    throw err;
+  }
+}
+
 /**
  * Cancels a scheduled post. Before hand-off this is a local change; after it,
  * each scheduled job is deleted at the provider, which refuses once a job is
  * within a minute of publishing. Platforms that could not be stopped keep
- * going and are reported back.
+ * going and are reported back. Local changes are made only after every
+ * provider call succeeded, so a provider failure leaves the post as it was
+ * apart from what the provider really did.
  */
 export async function cancelPost(business: Pick<Business, "id">, postId: string): Promise<CancelResult> {
-  const { post } = await ownPost(business, postId);
-  if (post.status === "canceled") return { canceled: true };
-  if (post.status !== "scheduled" && post.status !== "publishing") throw conflict("This post has already gone out, so it cannot be canceled here.");
-  if (!(await claimSubmission(postId))) throw conflict("This post is being sent right now. Try again in a minute.");
-
+  const { post, targets } = await claimOwnPost(business, postId);
   const tooLateFor: SocialPlatform[] = [];
   try {
-    const targets = (await loadPost(postId))?.targets ?? [];
-    await patchTargets(postId, targets.filter(isUnsent).map((t) => t.platform), canceledPatch);
+    if (post.status === "canceled") return { canceled: true };
+    if (!isActive(post.status)) throw conflict("This post has already gone out, so it cannot be canceled here.");
+    const unsent = targets.filter(isUnsent);
+    const inFlight = await inFlightPlatforms(postId);
+    if (unsent.some((t) => inFlight.has(t.platform))) {
+      // The upload was sent and its answer lost: the provider may already hold it. The hand-off job learns which first.
+      throw conflict("This post is being handed to the publishing service. Try again in a few minutes.");
+    }
 
-    const client = socialClient();
+    const waiting = targets.filter(isWaiting);
     const jobs = new Map<string, PostTarget[]>();
-    for (const target of targets.filter(isWaiting)) {
+    for (const target of waiting) {
       // An upload already running (no scheduled job to delete) cannot be stopped.
       if (target.status === "publishing" || !target.jobId) tooLateFor.push(target.platform);
       else jobs.set(target.jobId, [...(jobs.get(target.jobId) ?? []), target]);
     }
-    for (const [jobId, jobTargets] of jobs) {
-      const platforms = jobTargets.map((t) => t.platform);
-      let outcome = await client.cancelScheduled(jobId);
-      if (outcome.kind === "not_found") {
-        // Unknown to the scheduler: either it already ran (then the status knows it) or it never existed.
-        const status = await client.getStatus({ jobId });
-        outcome = status.phase === "not_found" ? { kind: "cancelled" } : { kind: "too_late" };
-      }
-      if (outcome.kind === "cancelled") await patchTargets(postId, platforms, canceledPatch);
-      else {
-        await patchTargets(postId, platforms, { status: "publishing" });
-        tooLateFor.push(...platforms);
+    if (jobs.size) {
+      const client = providerFor(post);
+      if (!client) throw serviceUnavailable(PROVIDER_UNAVAILABLE);
+      for (const [jobId, jobTargets] of jobs) {
+        const platforms = jobTargets.map((t) => t.platform);
+        let outcome = await client.cancelScheduled(jobId);
+        if (outcome.kind === "not_found") {
+          // Unknown to the scheduler: either it already ran (then the status knows it) or it never existed.
+          const status = await client.getStatus({ jobId });
+          outcome = status.phase === "not_found" ? { kind: "cancelled" } : { kind: "too_late" };
+        }
+        if (outcome.kind === "cancelled") await patchTargets(postId, platforms, canceledPatch);
+        else {
+          for (const target of jobTargets) await patchTargets(postId, [target.platform], { status: "publishing" }, unchangedSince(target, ["pending"]));
+          tooLateFor.push(...platforms);
+        }
       }
     }
+    await patchTargets(postId, unsent.map((t) => t.platform), canceledPatch, unchangedSince({ requestId: null, jobId: null }, ["pending"]));
   } catch (err) {
     await releaseSubmission(postId);
     await refreshPost(postId);
     providerDown(err);
   }
 
-  const db = await getDb();
   if (tooLateFor.length === 0) {
     const remaining = (await loadPost(postId))?.targets ?? [];
+    const db = await getDb();
     await db
       .update(schema.posts)
       .set({ status: "canceled", canceledAt: new Date(), handoffState: "none", results: remaining.map(resultOf), error: null, failureReason: null, updatedAt: new Date() })
@@ -949,6 +1074,8 @@ export interface RetryResult {
   needsCheck: SocialPlatform[];
 }
 
+const checkFirst = (platforms: readonly SocialPlatform[]) => `Check your ${listNames(platforms)} account first: we could not confirm whether this was posted there.`;
+
 /**
  * Tries the failed platforms of a post again. Platforms the provider received
  * are retried there (it reuses the media it stored and never repeats a
@@ -957,44 +1084,39 @@ export interface RetryResult {
  * the provider's retry would send that platform again as well.
  */
 export async function retryPost(business: Pick<Business, "id">, postId: string): Promise<RetryResult> {
-  const { post, targets } = await ownPost(business, postId);
-  if (post.status !== "failed" && post.status !== "partial") throw conflict("Only posts that failed can be tried again.");
-  const failed = targets.filter((t) => t.status === "failed");
-  const unknown = targets.filter((t) => t.status === "unknown");
-  if (!failed.length) {
-    throw conflict(unknown.length ? `Check your ${listNames(unknown.map((t) => t.platform))} account first: we could not confirm whether this was posted there.` : "There is nothing to try again on this post.");
-  }
-  if (!(await claimSubmission(postId))) throw conflict("This post is being sent right now. Try again in a minute.");
-
-  const client = socialClient();
+  // Read under the claim: two clicks must not both ask the provider to retry the same request.
+  const { post, targets } = await claimOwnPost(business, postId);
   const retried: SocialPlatform[] = [];
   const needsCheck: SocialPlatform[] = [];
+  const unknown = targets.filter((t) => t.status === "unknown");
   const cleared = { errorCode: null, errorMessage: null, nextRetryAt: null, raw: null };
-  const resubmit = async (platforms: SocialPlatform[]) => {
-    await patchTargets(postId, platforms, { ...cleared, status: "pending", requestId: null, jobId: null, retryCount: bumpRetryCount() });
-    retried.push(...platforms);
+  const resubmit = async (from: PostTarget[]) => {
+    for (const target of from) {
+      await patchTargets(postId, [target.platform], { ...cleared, status: "pending", requestId: null, jobId: null, retryCount: bumpRetryCount() }, unchangedSince(target, ["failed"]));
+    }
+    retried.push(...from.map((t) => t.platform));
   };
 
   try {
-    await resubmit(failed.filter((t) => refOf(t) === null).map((t) => t.platform));
+    if (post.status !== "failed" && post.status !== "partial") throw conflict("Only posts that failed can be tried again.");
+    const failed = targets.filter((t) => t.status === "failed");
+    if (!failed.length) throw conflict(unknown.length ? checkFirst(unknown.map((t) => t.platform)) : "There is nothing to try again on this post.");
+    const client = providerFor(post);
+    if (!client) throw serviceUnavailable(PROVIDER_UNAVAILABLE);
 
-    const byRef = new Map<string, { ref: UploadRef; failed: PostTarget[] }>();
-    for (const target of failed) {
-      const ref = refOf(target);
-      if (!ref) continue;
-      const entry = byRef.get(refKey(ref)) ?? { ref, failed: [] };
-      entry.failed.push(target);
-      byRef.set(refKey(ref), entry);
-    }
-    for (const { ref, failed: refFailed } of byRef.values()) {
+    // Never handed over (or the hand-off gave up): the hand-off job sends them, replaying any unanswered upload under its key.
+    await resubmit(failed.filter((t) => refOf(t) === null));
+
+    for (const { ref, targets: refFailed } of groupByRef(failed)) {
       const key = refKey(ref);
-      if (unknown.some((t) => refOf(t) !== null && refKey(refOf(t) as UploadRef) === key)) {
+      if (unknown.some((t) => refKeyOf(t) === key)) {
         needsCheck.push(...refFailed.map((t) => t.platform));
         continue;
       }
-      const platforms = refFailed.map((t) => t.platform);
       const outcome = await client.retryFailed(ref);
       if (outcome.kind === "retried") {
+        // Only what the provider says it sent again follows the new request; the rest keeps its old outcome.
+        const sentAgain = outcome.retriedPlatforms.length ? refFailed.filter((t) => outcome.retriedPlatforms.includes(t.platform)) : refFailed;
         const db = await getDb();
         await db.insert(schema.postAttempts).values({
           id: randomUUID(),
@@ -1006,24 +1128,31 @@ export async function retryPost(business: Pick<Business, "id">, postId: string):
           idempotencyKey: randomUUID(),
           requestId: outcome.requestId,
           jobId: outcome.jobId,
-          platforms,
+          platforms: sentAgain.map((t) => t.platform),
           httpStatus: 200,
           response: outcome.raw,
         });
-        await patchTargets(postId, platforms, { ...cleared, status: "publishing", requestId: outcome.requestId, jobId: outcome.jobId ?? refFailed[0].jobId, retryCount: bumpRetryCount() });
-        retried.push(...platforms);
+        for (const target of sentAgain) {
+          await patchTargets(
+            postId,
+            [target.platform],
+            { ...cleared, status: "publishing", requestId: outcome.requestId, jobId: outcome.jobId ?? target.jobId, retryCount: bumpRetryCount() },
+            unchangedSince(target, ["failed"]),
+          );
+        }
+        retried.push(...sentAgain.map((t) => t.platform));
       } else if (outcome.kind === "nothing_to_retry") {
         // An earlier retry already published these: follow that request and let the status read confirm it.
         for (const target of refFailed) {
           const requestId = outcome.publishedIn[target.platform];
-          if (requestId) {
-            await patchTargets(postId, [target.platform], { ...cleared, status: "publishing", requestId });
-            retried.push(target.platform);
-          }
+          if (!requestId) continue;
+          await patchTargets(postId, [target.platform], { ...cleared, status: "publishing", requestId }, unchangedSince(target, ["failed"]));
+          retried.push(target.platform);
         }
       } else if (outcome.kind === "media_expired" || outcome.kind === "not_found") {
-        // The provider no longer has the upload: send it again from our own copy.
-        await resubmit(platforms);
+        // The provider no longer has the upload: send it again from our own copy, under a new key.
+        await supersedeAttempts(postId, ref);
+        await resubmit(refFailed);
       }
       // job_not_finished: the scheduled job has not run; nothing to retry yet.
     }
@@ -1035,7 +1164,7 @@ export async function retryPost(business: Pick<Business, "id">, postId: string):
 
   await releaseSubmission(postId);
   if (!retried.length) {
-    if (needsCheck.length) throw conflict(`Check your ${listNames(unknown.map((t) => t.platform))} account first: we could not confirm whether this was posted there.`);
+    if (needsCheck.length) throw conflict(checkFirst(unknown.map((t) => t.platform)));
     throw conflict("This post is still being published. Check back in a few minutes.");
   }
   await refreshPost(postId);
@@ -1132,37 +1261,72 @@ export async function listPosts(business: Pick<Business, "id">, range: PostRange
   return toViews(rows);
 }
 
-/** The post a provider id belongs to, for the webhook. Looks at attempts first: a post collects several ids over retries. */
-export async function findPostByProviderIds(ids: { externalId?: string | null; jobId?: string | null; requestId?: string | null }): Promise<{ post: Post; attemptId: string | null } | null> {
+export interface ProviderMatch {
+  post: Post;
+  attempt: PostAttempt | null;
+  /** The attempt was identified by an id of its own (its key or a provider id), not only by the shared external id. */
+  exact: boolean;
+}
+
+/**
+ * The post (and the attempt) a webhook's ids belong to. Exact ids are tried
+ * first: several attempts of one post share an external id, so the external
+ * id alone names the post but not which attempt the delivery is about.
+ */
+export async function findPostByProviderIds(ids: { externalId?: string | null; jobId?: string | null; requestId?: string | null }): Promise<ProviderMatch | null> {
   const db = await getDb();
-  const byPost = async (postId: string, attemptId: string | null) => {
+  const withPost = async (postId: string, attempt: PostAttempt | null, exact: boolean): Promise<ProviderMatch | null> => {
     const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId));
-    return post ? { post, attemptId } : null;
+    return post ? { post, attempt, exact } : null;
   };
-  const lookups: { value: string | null | undefined; attempt: AnyPgColumn; target: AnyPgColumn | null }[] = [
-    { value: ids.externalId, attempt: schema.postAttempts.externalId, target: null },
-    { value: ids.jobId, attempt: schema.postAttempts.jobId, target: schema.postTargets.jobId },
-    { value: ids.requestId, attempt: schema.postAttempts.requestId, target: schema.postTargets.requestId },
-  ];
-  for (const lookup of lookups) {
-    if (!lookup.value) continue;
-    const [attempt] = await db
-      .select({ id: schema.postAttempts.id, postId: schema.postAttempts.postId })
-      .from(schema.postAttempts)
-      .where(eq(lookup.attempt, lookup.value))
-      .orderBy(desc(schema.postAttempts.createdAt))
-      .limit(1);
-    if (attempt) return byPost(attempt.postId, attempt.id);
-    if (lookup.target) {
-      const [target] = await db.select({ postId: schema.postTargets.postId }).from(schema.postTargets).where(eq(lookup.target, lookup.value)).limit(1);
-      if (target) return byPost(target.postId, null);
-    }
+  const newest = async (condition: SQL | undefined) => (await db.select().from(schema.postAttempts).where(condition).orderBy(desc(schema.postAttempts.createdAt)).limit(1))[0];
+
+  if (ids.requestId) {
+    // Our own key is sent as the request id, so an unanswered attempt is found by it too.
+    const attempt = await newest(or(eq(schema.postAttempts.requestId, ids.requestId), eq(schema.postAttempts.idempotencyKey, ids.requestId)));
+    if (attempt) return withPost(attempt.postId, attempt, true);
+  }
+  if (ids.jobId) {
+    const attempt = await newest(eq(schema.postAttempts.jobId, ids.jobId));
+    if (attempt) return withPost(attempt.postId, attempt, true);
+  }
+  for (const [value, column] of [
+    [ids.requestId, schema.postTargets.requestId],
+    [ids.jobId, schema.postTargets.jobId],
+  ] as const) {
+    if (!value) continue;
+    const [target] = await db.select({ postId: schema.postTargets.postId }).from(schema.postTargets).where(eq(column, value)).limit(1);
+    if (target) return withPost(target.postId, null, false);
+  }
+  if (ids.externalId) {
+    const attempt = await newest(eq(schema.postAttempts.externalId, ids.externalId));
+    if (attempt) return withPost(attempt.postId, null, false);
   }
   return null;
 }
 
-/** Remembers the request id a scheduled job ran under, once a webhook reveals it. */
-export async function noteAttemptRequestId(attemptId: string, requestId: string): Promise<void> {
+/**
+ * Records what a webhook proved about an attempt. A scheduled job reveals the
+ * request id it ran under. An upload whose answer was lost (timeout, crash,
+ * the hand-off job gave up) is proven received: its platforms follow that
+ * request from now on instead of waiting for a resend or staying "failed".
+ * The attempt itself stays unanswered, so a hand-off job running at the same
+ * moment reuses it and its key rather than minting a new one.
+ */
+export async function recordWebhookIds(match: ProviderMatch, requestId: string): Promise<void> {
+  const { attempt } = match;
+  if (!attempt || !match.exact) return;
   const db = await getDb();
-  await db.update(schema.postAttempts).set({ requestId }).where(and(eq(schema.postAttempts.id, attemptId), isNull(schema.postAttempts.requestId)));
+  if (!attempt.requestId) await db.update(schema.postAttempts).set({ requestId }).where(and(eq(schema.postAttempts.id, attempt.id), isNull(schema.postAttempts.requestId)));
+  if (attempt.httpStatus !== null || attempt.idempotencyKey !== requestId) return;
+  await patchTargets(
+    attempt.postId,
+    attempt.platforms,
+    { status: "publishing", requestId, errorCode: null, errorMessage: null, raw: null },
+    and(
+      isNull(schema.postTargets.requestId),
+      isNull(schema.postTargets.jobId),
+      or(eq(schema.postTargets.status, "pending"), and(eq(schema.postTargets.status, "failed"), eq(schema.postTargets.errorCode, LOCAL.unavailable))),
+    ),
+  );
 }

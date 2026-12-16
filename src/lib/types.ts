@@ -223,11 +223,32 @@ export interface BusinessSettings {
 
 export type OnboardingStep = "website" | "photos" | "brand" | "pricing" | "social" | "campaign";
 
+/**
+ * Claims the contractor's website appears to make. They are only suggestions:
+ * ads, emails and public pages use the profile, and nothing here reaches the
+ * profile until the contractor confirms it.
+ */
+export interface ProfileSuggestions {
+  licensed: boolean;
+  insured: boolean;
+  freeEstimates: boolean;
+  emergencyService: boolean;
+  licenseNumber: string | null;
+  yearsInBusiness: number | null;
+  rating: { value: number; count: number; source: string } | null;
+  offers: Offer[];
+  badges: string[];
+  /** ISO time of the website reading that produced them. */
+  foundAt: string;
+}
+
 export interface OnboardingState {
   completed: OnboardingStep[];
   dismissed: boolean;
   /** Last website analysis result, for the status UI. */
   websiteAnalysis: { status: "idle" | "running" | "done" | "failed"; error?: string; finishedAt?: string } | null;
+  /** Waiting for the contractor's confirmation; null or absent once reviewed. */
+  suggestions?: ProfileSuggestions | null;
 }
 
 // ───────────────────────────── Social publishing ─────────────────────────────

@@ -3,7 +3,7 @@ import { rgba } from "@/lib/color";
 import { fillRoundRect, scrim, withShadow, type Rect } from "../draw";
 import { badge, brandMark, copyBlocks, copyColumn, darkBackdrop, drawStack, photoFill, shapeOf, stackHeight, toneOn } from "../components";
 import type { ImageTemplate, Scene } from "../types";
-import { heroTemplate } from "./hero";
+import { splitTemplate } from "./split";
 
 const BEFORE = "Before";
 const AFTER = "After";
@@ -161,7 +161,8 @@ function drawStory(scene: Scene): void {
  * Before / after comparison of one job: `photos[0]` is "before", `photos[1]`
  * "after". With a single photo it is shown as the finished result. The labels
  * make a factual claim about the photos, so with no photos at all there is
- * nothing to label and the hero layout is drawn instead.
+ * nothing to label and the split layout, which reads on the brand colour
+ * alone, carries the copy instead.
  */
 export const beforeAfterTemplate: ImageTemplate = {
   id: "before_after",
@@ -169,7 +170,7 @@ export const beforeAfterTemplate: ImageTemplate = {
   needsBlur: true,
   draw(scene) {
     if (!scene.photos.length) {
-      heroTemplate.draw(scene);
+      splitTemplate.draw(scene);
       return;
     }
     const shape = shapeOf(scene);

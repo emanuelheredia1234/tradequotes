@@ -1,6 +1,7 @@
 import "server-only";
 import type { Block, Rich } from "../blocks";
 import { customerEmail, type EmailDoc } from "../layout";
+import { sentence } from "../html";
 import type { EmailTemplates } from "../types";
 import { businessContact } from "./booking-confirmed";
 import { greeting, signOff } from "./shared";
@@ -26,7 +27,7 @@ export function bookingReminder(data: EmailTemplates["booking_reminder"]): Email
     { kind: "button", style: "secondary", label: "Reschedule or cancel", url: data.manageUrl },
   ];
   if (business.replyTo) {
-    blocks.push({ kind: "text", content: `Gate code, parking or pets we should know about? Reply to this email and it goes to ${business.name}.` });
+    blocks.push({ kind: "text", content: sentence(`Gate code, parking or pets we should know about? Reply to this email and it goes to ${business.name}`) });
   }
   blocks.push(signOff(business));
 

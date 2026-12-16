@@ -151,10 +151,11 @@ function drawLabels(scene: Scene, reveal: Reveal, local: number, first: boolean)
   const size = u * 4.4;
   const y = safe.y + cornerBrandHeight(scene);
   if (pair.before !== null && done < 1) {
-    // After a push the label waits until the incoming photo has covered its place.
+    // After a push the label waits until the incoming photo has covered its place. It grows from the edge it is
+    // anchored to, so the overshoot of the pop stays inside the safe box.
     const p = progress(local, first ? 0.05 : 0.1, 0.45, ease.outBack);
     clipSide(scene, edge, "right", () => {
-      animated(scene, { alpha: clamp01(p * 1.5), scale: 0.8 + 0.2 * p, origin: { x: safe.x + safe.w - u * 9, y: y + size } }, () => {
+      animated(scene, { alpha: clamp01(p * 1.5), scale: 0.8 + 0.2 * p, origin: { x: safe.x + safe.w, y: y + size } }, () => {
         badge(scene, LABELS.before, { x: safe.x + safe.w, y, size, style: "dark", align: "right" });
       });
     });

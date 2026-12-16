@@ -8,7 +8,7 @@ import { enqueue } from "../jobs/queue";
 import { errorMessage, logger } from "../log";
 import { markNeedsReconnect } from "./accounts";
 import { isRecord, sanitise } from "./normalise";
-import { findPostByProviderIds, noteAttemptRequestId, requestSync } from "./publish";
+import { findPostByProviderIds, recordWebhookIds, requestSync } from "./publish";
 import { isSocialPlatform } from "./types";
 
 const log = logger("social");
@@ -32,10 +32,28 @@ export interface WebhookReply {
   body: Record<string, unknown>;
 }
 
-function signatureMatches(secret: string, timestamp: string, rawBody: Uint8Array, given: string): boolean {
+function signatureMatches(secrets: readonly string[], timestamp: string, rawBody: Uint8Array, given: string): boolean {
   if (!/^[0-9a-f]{64}$/i.test(given)) return false;
-  const expected = createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest();
-  return timingSafeEqual(expected, Buffer.from(given, "hex"));
+  const signature = Buffer.from(given, "hex");
+  // Every secret is checked, so the time taken does not tell which one matched.
+  let matched = false;
+  for (const secret of secrets) {
+    const expected = createHmac("sha256", secret).update(`${timestamp}.`).update(rawBody).digest();
+    if (timingSafeEqual(expected, signature)) matched = true;
+  }
+  return matched;
+}
+
+/**
+ * The signing secrets in force. Rotation takes effect at the provider at once,
+ * so during a switch the variable holds the new and the old secret separated
+ * by a comma, and either signature is accepted.
+ */
+function signingSecrets(): string[] {
+  return (env().UPLOAD_POST_WEBHOOK_SECRET ?? "")
+    .split(",")
+    .map((secret) => secret.trim())
+    .filter(Boolean);
 }
 
 /** Event names arrive with underscores in the documentation and with dots in the published schema. */
@@ -69,8 +87,9 @@ async function onUploadCompleted(payload: Record<string, unknown>): Promise<stri
     const owner = await businessIdForProfile(profile);
     if (owner !== found.post.businessId) return "profile does not match the post";
   }
-  // A scheduled job reveals the request id it ran under only here and in the status read.
-  if (found.attemptId && ids.requestId) await noteAttemptRequestId(found.attemptId, ids.requestId);
+  // A scheduled job reveals the request id it ran under only here and in the status read; an upload whose
+  // answer was lost is proven received here.
+  if (ids.requestId) await recordWebhookIds(found, ids.requestId);
   if (found.post.status === "canceled") return "post was canceled";
   // One delivery per platform arrives within seconds of each other; they collapse into one read.
   await requestSync(found.post);
@@ -96,13 +115,13 @@ async function onAccountEvent(event: string, payload: Record<string, unknown>): 
  * to retry (5xx), so a failure is never swallowed by the de-duplication.
  */
 export async function handleWebhook(headers: Headers, rawBody: Uint8Array, now: number = Date.now()): Promise<WebhookReply> {
-  const secret = env().UPLOAD_POST_WEBHOOK_SECRET?.trim();
-  if (!secret) return { status: 503, body: { error: "webhooks are not configured" } };
+  const secrets = signingSecrets();
+  if (!secrets.length) return { status: 503, body: { error: "webhooks are not configured" } };
 
   const timestamp = headers.get("x-upload-post-timestamp")?.trim() ?? "";
   const signature = (headers.get("x-upload-post-signature") ?? "").trim().replace(/^sha256=/i, "");
   if (!signature || !/^\d{1,12}$/.test(timestamp)) return { status: 401, body: { error: "missing signature" } };
-  if (!signatureMatches(secret, timestamp, rawBody, signature)) return { status: 401, body: { error: "invalid signature" } };
+  if (!signatureMatches(secrets, timestamp, rawBody, signature)) return { status: 401, body: { error: "invalid signature" } };
   if (Math.abs(now / 1000 - Number(timestamp)) > SIGNATURE_TOLERANCE_S) return { status: 400, body: { error: "stale timestamp" } };
 
   let parsed: unknown;

@@ -115,16 +115,31 @@ export function brandBackdrop(scene: Scene, phase: number, variant = 0): void {
   }
 }
 
+/**
+ * Furthest the camera travels across one shot, as a share of the frame. A
+ * landscape photo behind a vertical frame has far more slack than the frame is
+ * wide, so a pan sized by the slack alone would whip across the room in two
+ * seconds instead of drifting.
+ */
+const MAX_PAN = { x: 0.18, y: 0.1 };
+
 /** A slow zoom/pan over the photo. `local` runs 0→1 across the shot and may overshoot during transitions. */
 export function kenBurns(scene: Scene, index: number, local: number, variant: number): void {
-  if (!scene.photos.length) {
+  const { photos, W, H } = scene;
+  if (!photos.length) {
     brandBackdrop(scene, local * 1.4, variant);
     return;
   }
   const zoomIn = variant % 2 === 0;
   const zoom = zoomIn ? lerp(1.05, 1.17, local) : lerp(1.17, 1.05, local);
+  // Pan amplitudes as `cover` measures them (a share of the slack), capped so the travel stays a gentle drift.
+  const { image } = photos[index % photos.length];
+  const scale = Math.max(W / image.width, H / image.height) * 1.11;
+  const reach = (wanted: number, slack: number, frame: number) => (slack > 1 ? Math.min(wanted, frame / slack) : wanted);
+  const ax = reach(0.55, image.width * scale - W, MAX_PAN.x * W);
+  const ay = reach(0.2, image.height * scale - H, MAX_PAN.y * H);
   const direction = variant % 4 < 2 ? 1 : -1;
-  photoBackground(scene, index, { zoom: Math.max(1.01, zoom), panX: direction * lerp(-0.55, 0.55, local), panY: (variant % 3 === 0 ? -1 : 1) * lerp(-0.2, 0.2, local) });
+  photoBackground(scene, index, { zoom: Math.max(1.01, zoom), panX: direction * lerp(-ax, ax, local), panY: (variant % 3 === 0 ? -1 : 1) * lerp(-ay, ay, local) });
 }
 
 /** Gradients that keep the brand mark and captions readable over any photo. */
@@ -258,12 +273,11 @@ export function revealText(ctx: Ctx, layout: TextLayout, x: number, y: number, o
 export function cornerBrand(scene: Scene, alpha: number, surface: "photo" | "primary" = "photo"): void {
   const { ctx, u, safe, palette } = scene;
   const height = u * 9;
+  // The rim sits inside the safe box too, so the tile moves in by its width.
+  const rim = surface === "primary" && !scene.logo ? u * 0.35 : 0;
   animated(scene, { alpha }, () => {
-    if (surface === "primary" && !scene.logo) {
-      const rim = u * 0.35;
-      fillRoundRect(ctx, { x: safe.x - rim, y: safe.y - rim, w: height + rim * 2, h: height + rim * 2 }, height * 0.24 + rim, rgba(palette.onPrimary, 0.9));
-    }
-    brandMark(scene, { x: safe.x, y: safe.y, height, color: surface === "primary" ? palette.onPrimary : "#ffffff", maxWidth: safe.w });
+    if (rim) fillRoundRect(ctx, { x: safe.x, y: safe.y, w: height + rim * 2, h: height + rim * 2 }, height * 0.24 + rim, rgba(palette.onPrimary, 0.9));
+    brandMark(scene, { x: safe.x + rim, y: safe.y + rim, height, color: surface === "primary" ? palette.onPrimary : "#ffffff", maxWidth: safe.w - rim });
   });
 }
 
@@ -359,7 +373,8 @@ export function hook(scene: Scene, t: number, out: number, opts: HookOptions = {
   let y = top;
   if (showBadge) {
     const p = progress(t, 0.1, 0.45, ease.outBack);
-    animated(scene, { alpha: clamp01(p * 1.5) * fade, scale: 0.8 + 0.2 * p, origin: { x: column.x + u * 8, y: y + badgeH / 2 } }, () => {
+    // It grows from its left end, so the overshoot of the pop never crosses the edge of the safe box.
+    animated(scene, { alpha: clamp01(p * 1.5) * fade, scale: 0.8 + 0.2 * p, origin: { x: column.x, y: y + badgeH / 2 } }, () => {
       badge(scene, spec.badge, { x: column.x, y, size: badgeSize, style: "accent" });
     });
     y += badgeH + gapBadge;

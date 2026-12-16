@@ -1,13 +1,8 @@
 import "server-only";
 import { rgba } from "@/lib/color";
-import { fillRoundRect, scrim, withShadow, type Rect } from "../draw";
-import { brandMark, copyBlocks, copyColumn, drawStack, legalBlock, photoFill, shapeOf, stackHeight, toneOn } from "../components";
+import { fillRoundRect, withShadow, type Rect } from "../draw";
+import { copyBlocks, copyColumn, drawStack, legalBlock, markOverPhoto, markScrim, photoFill, shapeOf, stackHeight, toneOn } from "../components";
 import type { ImageTemplate, Scene } from "../types";
-
-/** Keeps the white brand mark readable over a bright sky or ceiling. */
-function topScrim(scene: Scene, width = scene.W): void {
-  scrim(scene.ctx, { x: 0, y: 0, w: width, h: scene.H * 0.26 }, { from: "top", color: scene.palette.ink, strength: 0.5 });
-}
 
 /** Copy centred in the free part of a panel, with the licence line pinned to the panel's bottom edge. */
 function drawPanelCopy(scene: Scene, area: Rect, headlineSize: number, align: "left" | "center"): void {
@@ -38,14 +33,15 @@ function drawStacked(scene: Scene, align: "left" | "center"): void {
   const panelTop = Math.max(H * photoShare.min, Math.min(H * photoShare.max, H - needed));
 
   photoFill(scene, 0, { x: 0, y: 0, w: W, h: panelTop });
-  topScrim(scene);
+  markScrim(scene);
   ctx.fillStyle = palette.primary;
   ctx.fillRect(0, panelTop, W, H - panelTop);
   // A thin accent rule gives the seam a deliberate edge whatever the photo's colours are.
   ctx.fillStyle = palette.accent;
   ctx.fillRect(0, panelTop, W, u * 0.9);
 
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  // Centred copy gets a centred mark, so the 4:3 layout stays symmetrical.
+  markOverPhoto(scene, { x: align === "center" ? W / 2 : safe.x, y: safe.y, align, maxWidth: safe.w });
   drawPanelCopy(scene, { x: safe.x, y: panelTop + pad, w: safe.w, h: bottom - panelTop - pad }, headlineSize, align);
 }
 
@@ -68,8 +64,8 @@ function drawStory(scene: Scene): void {
   const card: Rect = { x: safe.x, y: safe.y + safe.h - cardH, w: safe.w, h: cardH };
 
   photoFill(scene, 0, { x: 0, y: 0, w: scene.W, h: scene.H });
-  topScrim(scene);
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  markScrim(scene);
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: safe.w });
   withShadow(ctx, { color: rgba("#000000", 0.35), blur: u * 5, offsetY: u * 1.6 }, () => fillRoundRect(ctx, card, u * 3.4, palette.primary));
   fillRoundRect(ctx, { x: card.x, y: card.y + u * 3.4, w: u * 0.9, h: card.h - u * 6.8 }, u * 0.45, palette.accent);
   drawStack(blocks, card.y + pad);
@@ -80,14 +76,14 @@ function drawSideBySide(scene: Scene): void {
   const { ctx, W, H, u, safe, palette } = scene;
   const seam = W * 0.54;
   photoFill(scene, 0, { x: 0, y: 0, w: seam, h: H });
-  topScrim(scene, seam);
+  markScrim(scene, seam);
   ctx.fillStyle = palette.primary;
   ctx.fillRect(seam, 0, W - seam, H);
   ctx.fillStyle = palette.accent;
   ctx.fillRect(seam, 0, u * 0.9, H);
 
   // The mark sits on the photo: its monogram tile is brand-coloured and would vanish on the panel.
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: seam - safe.x - u * 4 });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: seam - safe.x - u * 4 });
   const x = seam + u * 6.4;
   drawPanelCopy(scene, { x, y: safe.y, w: safe.x + safe.w - x, h: safe.h }, u * 11, "left");
 }

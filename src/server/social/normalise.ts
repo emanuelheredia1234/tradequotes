@@ -108,7 +108,8 @@ export function normaliseResult(platform: string, value: unknown, opts: { final:
 
   let state: ResultState;
   if (skipped) state = "skipped";
-  else if (stage === "queued" || stage === "processing") state = "pending";
+  // "retryable" on one platform means the provider retries it by itself: only final once the whole request has ended.
+  else if (stage === "queued" || stage === "processing" || (stage === "retryable" && !opts.final)) state = "pending";
   else if (success === true) state = inbox ? "inbox" : opts.final || postUrl !== null || postId !== null ? "published" : "pending";
   else if (success === false) state = "failed";
   else state = "pending";

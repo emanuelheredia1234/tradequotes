@@ -1,9 +1,10 @@
 import "server-only";
 import type { Block } from "../blocks";
 import { customerEmail, type EmailDoc } from "../layout";
+import { sentence } from "../html";
 import type { EmailBusiness, EmailTemplates } from "../types";
 import type { Review } from "@/lib/types";
-import { STATUS_LINE, estimateBreakdown, estimateTerms, greeting, phoneLink, questionsLine, rangeOf, signOff, slotButtons, tierOptions } from "./shared";
+import { STATUS_LINE, estimateBreakdown, estimateTerms, greeting, phoneLink, questionsLine, rangeInText, rangeOf, signOff, slotButtons, tierOptions } from "./shared";
 
 type FollowUp = EmailTemplates["follow_up"];
 
@@ -36,7 +37,7 @@ function reviewQuote(review: Review): Block {
 function questions(data: FollowUp): Step {
   const blocks: Block[] = [
     greeting(data.customerFirstName),
-    { kind: "text", content: `Your ${data.serviceName} estimate (${rangeOf(data.estimate)}) is saved and ready whenever you are.` },
+    { kind: "text", content: `Your ${data.serviceName} estimate (${rangeInText(data.estimate)}) is saved and ready whenever you are.` },
   ];
   const ask = questionsLine(data.business, "Anything unclear, or anything we missed?");
   if (ask) blocks.push(ask);
@@ -57,7 +58,7 @@ function visit(data: FollowUp): Step {
       items: [
         `${visitor} looks at the job in person and checks anything that could change the price.`,
         "You can ask about materials, timing and your options.",
-        `You get the exact price in writing. Your online estimate was ${rangeOf(data.estimate)}.`,
+        `You get the exact price in writing. Your online estimate was ${rangeInText(data.estimate)}.`,
       ],
     },
   ];
@@ -80,7 +81,7 @@ function included(data: FollowUp): Step {
     preheader: `What your ${serviceName} estimate covers and what can change the price.`,
     blocks: [
       greeting(data.customerFirstName),
-      { kind: "text", content: `Here is a closer look at your ${serviceName} estimate from ${business.name}.` },
+      { kind: "text", content: sentence(`Here is a closer look at your ${serviceName} estimate from ${business.name}`) },
       { kind: "price", label: `Online estimate · ${serviceName}`, amount: range, note: STATUS_LINE },
       ...estimateBreakdown(estimate),
       ...tierOptions(estimate),
@@ -95,7 +96,7 @@ function stillPlanning(data: FollowUp): Step {
   const { business, serviceName } = data;
   const blocks: Block[] = [
     greeting(data.customerFirstName),
-    { kind: "text", content: `Your ${serviceName} estimate from ${business.name} (${rangeOf(data.estimate)}) is still here when you need it.` },
+    { kind: "text", content: `Your ${serviceName} estimate from ${business.name} (${rangeInText(data.estimate)}) is still here when you need it.` },
   ];
   const ask = questionsLine(business, "Want to talk it through?");
   if (ask) blocks.push(ask);
@@ -123,8 +124,8 @@ function expiry(data: FollowUp): Step {
     {
       kind: "text",
       content: until
-        ? [`Your ${serviceName} estimate from ${business.name} (${rangeOf(estimate)}) is valid until `, { text: until, bold: true }, "."]
-        : `Your ${serviceName} estimate from ${business.name} (${rangeOf(estimate)}) is still available.`,
+        ? [`Your ${serviceName} estimate from ${business.name} (${rangeInText(estimate)}) is valid until `, { text: until, bold: true }, "."]
+        : `Your ${serviceName} estimate from ${business.name} (${rangeInText(estimate)}) is still available.`,
     },
   ];
   const extend = extendLine(business);
@@ -133,7 +134,7 @@ function expiry(data: FollowUp): Step {
   return {
     // Without a stored expiry date the subject must not imply one.
     subject: until ? `Your estimate is valid until ${until}` : `Your ${serviceName} estimate from ${business.name}`,
-    preheader: `${rangeOf(estimate)} for ${serviceName} from ${business.name}.`,
+    preheader: sentence(`${rangeOf(estimate)} for ${serviceName} from ${business.name}`),
     blocks,
   };
 }

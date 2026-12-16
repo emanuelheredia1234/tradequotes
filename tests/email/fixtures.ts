@@ -157,6 +157,8 @@ export async function seedLead(businessId: string, email: string, values: Partia
   return row;
 }
 
+export const ONE_CLICK_HEADERS = { "List-Unsubscribe": `<${APP}/u/led_sample.signature>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" };
+
 export function outgoing(overrides: Partial<OutgoingEmail> = {}): OutgoingEmail {
   return {
     kind: "estimate_ready",
@@ -164,6 +166,9 @@ export function outgoing(overrides: Partial<OutgoingEmail> = {}): OutgoingEmail 
     fromName: "Summit Ridge Roofing",
     replyTo: "maria@summitridge.example",
     rendered: { subject: "Your estimate", preheader: "Preview", html: "<p>Hello</p>", text: "Hello" },
+    // The default kind is an opt-out email, which is only accepted with its business and one-click unsubscribe headers.
+    businessId: "biz_sample",
+    headers: ONE_CLICK_HEADERS,
     ...overrides,
   };
 }

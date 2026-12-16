@@ -383,7 +383,8 @@ export function toneOn(scene: Scene, surface: Surface): Tone {
     return {
       text: palette.onPrimary,
       body: rgba(palette.onPrimary, 0.86),
-      accent: ensureContrast(palette.accent, palette.primary, 3),
+      // Headroom above 3:1: templates lay lighter tints of the brand colour behind headlines.
+      accent: ensureContrast(palette.accent, palette.primary, 3.6),
       button: accentWorks ? "accent" : neutral,
       badge: accentWorks ? "accent" : neutral,
       star: ensureContrast(STAR_GOLD, palette.primary, 1.9),
@@ -664,6 +665,25 @@ export function brandMarkOnPrimary(scene: Scene, opts: Omit<BrandMarkOptions, "c
 }
 
 /**
+ * Dark fade from the top edge, held at full strength down to the foot of the
+ * brand mark, so a white mark reads over a bright sky or ceiling (the mark sits
+ * well down the canvas on vertical video). The brand-colour stand-in used when
+ * there are no photos needs none.
+ */
+export function markScrim(scene: Scene, width = scene.W): void {
+  const { ctx, H, u, safe, palette, photos } = scene;
+  if (!photos.length) return;
+  const markBottom = safe.y + u * 8.2;
+  const reach = Math.max(H * 0.26, markBottom + u * 10);
+  scrim(ctx, { x: 0, y: 0, w: width, h: reach }, { from: "top", color: palette.ink, strength: 0.56, hold: markBottom / reach });
+}
+
+/** The brand mark at the top of a photo area: white over a photo, in the brand-surface colours over the stand-in. */
+export function markOverPhoto(scene: Scene, opts: Omit<BrandMarkOptions, "color">): Rect {
+  return scene.photos.length ? brandMark(scene, { ...opts, color: "#ffffff" }) : brandMarkOnPrimary(scene, opts);
+}
+
+/**
  * `copyBlocks`, held to its height. A long headline in a narrow column can
  * need more lines than the room `copyBlocks` planned for it; the optional
  * elements then go one at a time, least important first, until the stack fits.
@@ -689,8 +709,9 @@ export interface Chip {
 
 /**
  * Pills laid out left to right, wrapping into rows. Chips that do not fit in
- * `maxRows` are left out whole, so a list of places or services is shortened
- * rather than cut mid-word. Null when there is nothing to show.
+ * `maxRows` are left out whole, and so is one too long for the column even
+ * at its smallest size, so a list of places or services is shortened rather
+ * than cut mid-word. Null when there is nothing to show.
  */
 export function chipFlow(scene: Scene, chips: Chip[], opts: { x: number; width: number; gap: number; size?: number; maxRows?: number }): Block | null {
   const { ctx, u, fonts } = scene;
@@ -704,9 +725,10 @@ export function chipFlow(scene: Scene, chips: Chip[], opts: { x: number; width: 
     .filter((chip) => chip.text.trim())
     .map((chip) => {
       const lead = chip.icon ? iconSize + iconGap : 0;
-      const layout = fitText(ctx, chip.text, { font: fonts.label2, maxWidth: opts.width - padX * 2 - lead, maxHeight: height, maxLines: 1, maxSize: size, minSize: size * 0.78 });
+      const layout = fitText(ctx, chip.text, { font: fonts.label2, maxWidth: opts.width - padX * 2 - lead, maxHeight: height, maxLines: 1, maxSize: size, minSize: size * 0.86 });
       return { chip, layout, lead, width: layout.width + padX * 2 + lead };
-    });
+    })
+    .filter((item) => !item.layout.truncated);
   const rows: (typeof measured)[] = [];
   for (const item of measured) {
     const row = rows[rows.length - 1];
@@ -745,8 +767,9 @@ export function chipFlow(scene: Scene, chips: Chip[], opts: { x: number; width: 
  * Headline and sub-head, then a template's own feature (a list, a grid of
  * tiles), then the button and the licence line. The feature is tried at each
  * of `sizes`, largest first: the first size that leaves room for the headline
- * and the sub-head wins; failing that, the first that fits without the
- * sub-head. So the feature gives up size before the ad gives up a line of copy.
+ * and the sub-head wins; failing that, the largest that fits without the
+ * sub-head and still lets the headline reach its full size. So the feature
+ * gives up size before the ad gives up a line of copy.
  */
 export function featureStack(
   scene: Scene,
@@ -765,10 +788,17 @@ export function featureStack(
       blocks: [...head, ...(feature ? [feature] : []), ...tail],
       fits: stackHeight(head) <= maxHeight + 0.5,
       keptSubhead: head.length > 1 || !spec.subhead,
+      headlineHeight: head[0]?.height ?? 0,
     };
   });
-  const best = candidates.find((c) => c.fits && c.keptSubhead) ?? candidates.find((c) => c.fits) ?? candidates[candidates.length - 1];
-  return best.blocks;
+  const fitting = candidates.filter((c) => c.fits);
+  const withSubhead = fitting.find((c) => c.keptSubhead);
+  if (withSubhead) return withSubhead.blocks;
+  if (!fitting.length) return candidates[candidates.length - 1].blocks;
+  // The sub-head is gone at every size: the feature then shrinks until the headline is as large as it gets,
+  // otherwise the list or the tiles would end up louder than the headline above them.
+  const tallest = Math.max(...fitting.map((c) => c.headlineHeight));
+  return (fitting.find((c) => c.headlineHeight >= tallest - 0.5) ?? fitting[0]).blocks;
 }
 
 const STORY_BAND_PAD = 4.6;
@@ -792,14 +822,13 @@ export function storyBand(scene: Scene, blocks: Block[], photoIndex = 0): Rect {
   const height = stackHeight(blocks) + pad * 2;
   const band: Rect = { x: 0, y: safe.y + safe.h + pad - height, w: W, h: height };
   photoFill(scene, photoIndex, { x: 0, y: 0, w: W, h: H });
-  // The brand mark sits well down the photo here (below the app's own header), so the tone is held that far.
-  scrim(ctx, { x: 0, y: 0, w: W, h: band.y }, { from: "top", color: palette.ink, strength: 0.62, hold: 0.45 });
+  markScrim(scene);
   ctx.fillStyle = palette.paper;
   ctx.fillRect(band.x, band.y, band.w, band.h);
   ctx.fillStyle = palette.accent;
   ctx.fillRect(0, band.y, W, rule);
   ctx.fillRect(0, band.y + band.h - rule, W, rule);
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: safe.w });
   drawStack(blocks, band.y + pad);
   return band;
 }

@@ -1,5 +1,5 @@
 import zlib from "node:zlib";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvCache } from "@/server/env";
 import { isBlockedAddress, safeFetch, ScrapeError, type ResolvedAddress, type Resolver, type ScrapeErrorCode } from "@/server/scrape/fetch";
 import { closedPort, startServer, type FixtureServer } from "./helpers";
@@ -304,12 +304,12 @@ describe("safeFetch against local fixture servers", () => {
 
   describe("outside NODE_ENV=test", () => {
     afterEach(() => {
-      process.env.NODE_ENV = "test";
+      vi.unstubAllEnvs();
       resetEnvCache();
     });
 
     it("ignores allowPrivate", async () => {
-      process.env.NODE_ENV = "development";
+      vi.stubEnv("NODE_ENV", "development");
       resetEnvCache();
       await expectCode(safeFetch(`${site.origin}/hello`, { allowPrivate: true }), "blocked");
     });

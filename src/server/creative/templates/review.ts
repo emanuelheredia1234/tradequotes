@@ -17,7 +17,7 @@ import {
 } from "../components";
 import type { ImageTemplate, Scene } from "../types";
 import type { Review } from "@/lib/types";
-import { heroTemplate } from "./hero";
+import { splitTemplate } from "./split";
 
 /** Where the review was left, stated plainly. Unknown sources get the neutral wording. */
 function sourceLabel(source: string): string {
@@ -203,8 +203,9 @@ function drawWide(scene: Scene, review: Review): void {
 
 /**
  * A customer's own words as the ad. The review is quoted verbatim from the
- * spec; with no review there is nothing truthful to show, so the hero layout
- * is drawn instead.
+ * spec; with no review there is nothing truthful to show, so the split layout
+ * carries the copy instead (it keeps clear of the vertical-video buttons,
+ * which the hero layout does not).
  */
 export const reviewTemplate: ImageTemplate = {
   id: "review",
@@ -213,7 +214,7 @@ export const reviewTemplate: ImageTemplate = {
   draw(scene) {
     const { review } = scene.spec;
     if (!review) {
-      heroTemplate.draw(scene);
+      splitTemplate.draw(scene);
       return;
     }
     if (shapeOf(scene) === "wide") drawWide(scene, review);

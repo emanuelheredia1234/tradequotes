@@ -118,6 +118,14 @@ describe("upload requests (recipe a: one image to several platforms)", () => {
   });
 });
 
+describe("credentials", () => {
+  it("sends a key pasted with surrounding white space as the bare key", async () => {
+    const { sent, fetchImpl } = stubFetch([{ status: 200, body: { success: true, plan: "Basic" } }]);
+    await createUploadPostClient({ apiKey: `  ${KEY}\n`, baseUrl: BASE, fetch: fetchImpl }).me();
+    expect(sent[0].headers.Authorization).toBe(`Apikey ${KEY}`);
+  });
+});
+
 describe("upload requests (recipe b: one video)", () => {
   it("posts the video, its cover and repeated tags to /upload", async () => {
     const cover: MediaFile = { data: new Uint8Array([0xff, 0xd8]), filename: "cover.jpg", contentType: "image/jpeg" };
@@ -231,6 +239,8 @@ describe("reads and actions", () => {
       redirect_button_text: "Back to TradeQuotes",
       platforms: ["facebook", "instagram"],
       show_calendar: false,
+      // Sticky on the profile at the provider: sent every time so a link can never turn read-only.
+      readonly_calendar: false,
     });
   });
 

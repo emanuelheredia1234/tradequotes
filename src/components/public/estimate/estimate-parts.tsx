@@ -146,11 +146,7 @@ function ListSection({ title, items, icon }: { title: string; items: string[]; i
       <ul className="mt-2 space-y-1.5">
         {items.map((item) => (
           <li key={item} className="flex gap-2.5 text-[15px] leading-snug text-ink-2">
-            {icon === "check" ? (
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" />
-            ) : (
-              <span className="mt-2 size-1.5 shrink-0 rounded-full bg-faint" aria-hidden="true" />
-            )}
+            {icon === "check" ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-ok" aria-hidden="true" /> : <span className="mt-2 size-1.5 shrink-0 rounded-full bg-faint" aria-hidden="true" />}
             {item}
           </li>
         ))}
@@ -186,13 +182,13 @@ export function EstimateDetails({ estimate, businessName }: { estimate: Estimate
         </section>
       ) : null}
       <div className="space-y-2 border-t border-line pt-4 text-sm leading-relaxed text-muted">
-          {estimate.validUntilLabel ? (
-            <p>
-              Estimate valid until <span className="font-semibold text-ink-2">{estimate.validUntilLabel}</span>.
-            </p>
-          ) : null}
-          {estimate.disclaimer ? <p>{estimate.disclaimer}</p> : null}
-          <p>Worked out automatically from your answers and {businessName}&rsquo;s prices.</p>
+        {estimate.validUntilLabel ? (
+          <p>
+            Estimate valid until <span className="font-semibold text-ink-2">{estimate.validUntilLabel}</span>.
+          </p>
+        ) : null}
+        {estimate.disclaimer ? <p>{estimate.disclaimer}</p> : null}
+        <p>Worked out automatically from your answers and {businessName}&rsquo;s prices.</p>
       </div>
     </div>
   );
@@ -235,7 +231,9 @@ export function AddPhotos({ token, ownerName, existing }: { token: string; owner
         {total ? `${total} ${total === 1 ? "photo" : "photos"} shared so far. ` : ""}
         Photos of the area help {ownerName} prepare for the visit and price the job closely. Only {ownerName} sees them.
       </p>
-      <div className="mt-4">{room ? <PhotoPicker uploads={uploads} max={room} inputId="estimate-photos" /> : <p className="text-sm text-muted">You have shared the most photos one request can have.</p>}</div>
+      <div className="mt-4">
+        {room ? <PhotoPicker uploads={uploads} max={room} inputId="estimate-photos" /> : <p className="text-sm text-muted">You have shared the most photos one request can have.</p>}
+      </div>
     </div>
   );
 }

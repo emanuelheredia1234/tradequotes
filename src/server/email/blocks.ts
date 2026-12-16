@@ -1,5 +1,5 @@
 import "server-only";
-import { esc, escMultiline, safeHref } from "./html";
+import { esc, escMultiline, isWebUrl, safeHref, safeSrc } from "./html";
 
 /**
  * Emails are described once as a list of blocks and rendered twice, to HTML and
@@ -70,6 +70,14 @@ export const PALETTE = {
 
 const TABLE = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"';
 
+/**
+ * Lets an unbroken run (a long email address, a URL a customer pasted) wrap
+ * instead of pushing the card wider than a phone screen. `anywhere` also
+ * shrinks the min-content width table cells are sized by; `break-word` is the
+ * spelling older WebKit mail clients understand.
+ */
+const WRAP = "overflow-wrap:anywhere;word-break:break-word;";
+
 function parts(content: Rich): Inline[] {
   return Array.isArray(content) ? content : [content];
 }
@@ -82,7 +90,7 @@ function inlineHtml(part: Inline, theme: Theme): string {
   if (part.href) {
     // A phone number broken over two lines is hard to read and to tap.
     const wrap = /^tel:/i.test(part.href) ? "white-space:nowrap;" : "";
-    return `<a href="${safeHref(part.href)}" target="_blank" class="tq-link" style="color:${theme.accent};font-weight:600;text-decoration:underline;${wrap}">${text}</a>`;
+    return `<a href="${safeHref(part.href)}" target="_blank" class="tq-link" style="color:${theme.accent};font-weight:600;text-decoration:underline;${wrap || WRAP}">${text}</a>`;
   }
   return part.bold ? `<strong class="tq-ink" style="color:${theme.ink};font-weight:700;">${text}</strong>` : text;
 }
@@ -94,7 +102,7 @@ export function richHtml(content: Rich, theme: Theme): string {
 }
 
 function paragraph(html: string, style: string, className: string): string {
-  return `<p class="${className}" style="margin:0;font-family:${FONT};${style}">${html}</p>`;
+  return `<p class="${className}" style="margin:0;font-family:${FONT};${WRAP}${style}">${html}</p>`;
 }
 
 /**
@@ -139,7 +147,7 @@ function listHtml(block: Extract<Block, { kind: "list" }>, theme: Theme): string
           : `<span class="tq-muted" style="color:${PALETTE.muted};">&bull;</span>`;
     return (
       `<tr><td width="26" valign="top" style="width:26px;padding:3px 0;${text}">${marker}</td>` +
-      `<td valign="top" class="tq-body" style="padding:3px 0;${text}">${esc(item)}</td></tr>`
+      `<td valign="top" class="tq-body" style="padding:3px 0;${WRAP}${text}">${esc(item)}</td></tr>`
     );
   });
   return `<table ${TABLE}>${rows.join("")}</table>`;
@@ -152,13 +160,13 @@ function rowsHtml(block: Extract<Block, { kind: "rows" }>, theme: Theme): string
     if (block.layout === "details") {
       return (
         `<tr><td width="92" valign="top" class="tq-muted" style="width:92px;padding:5px 8px 5px 0;font-family:${FONT};font-size:14px;line-height:23px;color:${PALETTE.muted};">${esc(row.label)}</td>` +
-        `<td valign="top" class="tq-ink" style="padding:5px 0;font-family:${FONT};font-size:16px;line-height:23px;color:${theme.ink};">${value}</td></tr>`
+        `<td valign="top" class="tq-ink" style="padding:5px 0;${WRAP}font-family:${FONT};font-size:16px;line-height:23px;color:${theme.ink};">${value}</td></tr>`
       );
     }
     const border = index === last ? "" : `border-bottom:1px solid ${PALETTE.line};`;
     return (
-      `<tr><td valign="top" class="tq-muted tq-line" style="padding:9px 12px 9px 0;${border}font-family:${FONT};font-size:15px;line-height:21px;color:${PALETTE.muted};">${esc(row.label)}</td>` +
-      `<td valign="top" align="right" class="tq-ink tq-line" style="padding:9px 0;${border}font-family:${FONT};font-size:15px;line-height:21px;font-weight:600;color:${theme.ink};text-align:right;">${value}</td></tr>`
+      `<tr><td valign="top" class="tq-muted tq-line" style="padding:9px 12px 9px 0;${border}${WRAP}font-family:${FONT};font-size:15px;line-height:21px;color:${PALETTE.muted};">${esc(row.label)}</td>` +
+      `<td valign="top" align="right" class="tq-ink tq-line" style="padding:9px 0;${border}${WRAP}font-family:${FONT};font-size:15px;line-height:21px;font-weight:600;color:${theme.ink};text-align:right;">${value}</td></tr>`
     );
   });
   return `<table ${TABLE}>${rows.join("")}</table>`;
@@ -175,7 +183,7 @@ function optionsHtml(block: Extract<Block, { kind: "options" }>, theme: Theme): 
     const highlight = row.tag ? ` class="tq-soft" bgcolor="${theme.tint}"` : "";
     const background = row.tag ? `background:${theme.tint};` : "";
     return (
-      `<tr${highlight}><td valign="top" class="tq-ink tq-line" style="${cell}${background}font-weight:700;color:${theme.ink};">${esc(row.label)}${tag}</td>` +
+      `<tr${highlight}><td valign="top" class="tq-ink tq-line" style="${cell}${background}${WRAP}font-weight:700;color:${theme.ink};">${esc(row.label)}${tag}</td>` +
       `<td valign="top" align="right" class="tq-ink tq-line" style="${cell}${background}font-weight:600;color:${theme.ink};text-align:right;white-space:nowrap;">${esc(row.amount)}</td></tr>`
     );
   });
@@ -209,20 +217,26 @@ function calloutHtml(block: Extract<Block, { kind: "callout" }>, theme: Theme): 
   );
 }
 
+/** Only a rating a review site could have given; anything else is a data error and is not shown at all. */
+function validRating(rating: number): boolean {
+  return Number.isFinite(rating) && rating >= 1 && rating <= 5;
+}
+
 /** Whole-number ratings are drawn as stars; anything else is stated in words so nothing is rounded up. */
 function ratingText(rating: number): string {
   return `${rating} out of 5 stars`;
 }
 
 function quoteHtml(block: Extract<Block, { kind: "quote" }>, theme: Theme): string {
-  const whole = Number.isInteger(block.rating) && block.rating >= 1 && block.rating <= 5;
-  const stars = whole
-    ? `<span aria-label="${esc(ratingText(block.rating))}" style="letter-spacing:2px;">${"&#9733;".repeat(block.rating)}</span>`
-    : esc(ratingText(block.rating));
+  const stars = !validRating(block.rating)
+    ? ""
+    : Number.isInteger(block.rating)
+      ? `<span aria-label="${esc(ratingText(block.rating))}" style="letter-spacing:2px;">${"&#9733;".repeat(block.rating)}</span>`
+      : esc(ratingText(block.rating));
   return (
     `<table ${TABLE}><tr><td style="padding:2px 0 2px 16px;border-left:3px solid ${theme.bar};">` +
-    paragraph(stars, `font-size:15px;line-height:20px;font-weight:700;color:${PALETTE.star};`, "tq-star") +
-    `<p class="tq-body" style="margin:6px 0;font-family:${FONT};font-size:16px;line-height:24px;font-style:italic;color:${PALETTE.text};">&ldquo;${escMultiline(block.text.trim())}&rdquo;</p>` +
+    (stars ? paragraph(stars, `font-size:15px;line-height:20px;font-weight:700;color:${PALETTE.star};`, "tq-star") : "") +
+    `<p class="tq-body" style="margin:${stars ? "6px" : "0"} 0 6px;${WRAP}font-family:${FONT};font-size:16px;line-height:24px;font-style:italic;color:${PALETTE.text};">&ldquo;${escMultiline(block.text.trim())}&rdquo;</p>` +
     paragraph(esc(block.attribution), `font-size:14px;line-height:20px;color:${PALETTE.muted};`, "tq-muted") +
     `</td></tr></table>`
   );
@@ -231,9 +245,9 @@ function quoteHtml(block: Extract<Block, { kind: "quote" }>, theme: Theme): stri
 function blockHtml(block: Block, theme: Theme): string {
   switch (block.kind) {
     case "title":
-      return `<h1 class="tq-ink" style="margin:0;font-family:${FONT};font-size:22px;line-height:29px;font-weight:700;color:${theme.ink};">${esc(block.text)}</h1>`;
+      return `<h1 class="tq-ink" style="margin:0;${WRAP}font-family:${FONT};font-size:22px;line-height:29px;font-weight:700;color:${theme.ink};">${esc(block.text)}</h1>`;
     case "heading":
-      return `<h2 class="tq-ink" style="margin:0;font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${theme.ink};">${esc(block.text)}</h2>`;
+      return `<h2 class="tq-ink" style="margin:0;${WRAP}font-family:${FONT};font-size:16px;line-height:22px;font-weight:700;color:${theme.ink};">${esc(block.text)}</h2>`;
     case "text":
       return block.tone === "muted"
         ? paragraph(richHtml(block.content, theme), `font-size:14px;line-height:21px;color:${PALETTE.muted};`, "tq-muted")
@@ -255,8 +269,10 @@ function blockHtml(block: Block, theme: Theme): string {
     case "quote":
       return quoteHtml(block, theme);
     case "image":
+      // An image that cannot load from the web would only leave an empty frame.
+      if (!isWebUrl(block.url)) return "";
       return (
-        `<img src="${safeHref(block.url)}" width="${CONTENT_WIDTH}" alt="${esc(block.alt)}" ` +
+        `<img src="${safeSrc(block.url)}" width="${CONTENT_WIDTH}" alt="${esc(block.alt)}" ` +
         `style="display:block;width:100%;max-width:${CONTENT_WIDTH}px;height:auto;border:0;border-radius:10px;font-family:${FONT};font-size:14px;color:${PALETTE.muted};">`
       );
     case "divider":
@@ -277,8 +293,9 @@ function gapAfter(block: Block, next: Block | undefined): number {
 
 /** Table rows for the card body. */
 export function blocksHtml(blocks: Block[], theme: Theme): string {
-  return blocks
-    .map((block, index) => `<tr><td style="padding:0 0 ${gapAfter(block, blocks[index + 1])}px;">${blockHtml(block, theme)}</td></tr>`)
+  const drawn = blocks.map((block) => ({ block, html: blockHtml(block, theme) })).filter((item) => item.html);
+  return drawn
+    .map(({ block, html }, index) => `<tr><td style="padding:0 0 ${gapAfter(block, drawn[index + 1]?.block)}px;">${html}</td></tr>`)
     .join("\n");
 }
 
@@ -331,7 +348,7 @@ function blockText(block: Block): string {
     case "callout":
       return [block.title, richText(block.body), block.action ? buttonText(block.action) : ""].filter(Boolean).join("\n");
     case "quote":
-      return `"${block.text.trim()}"\n${block.attribution} (${ratingText(block.rating)})`;
+      return `"${block.text.trim()}"\n${block.attribution}${validRating(block.rating) ? ` (${ratingText(block.rating)})` : ""}`;
     case "image":
       // A photo adds nothing a text reader can use.
       return "";

@@ -97,6 +97,9 @@ describe("grouping and counts", () => {
     expect(page.rows[0]).toMatchObject({ id: fresh.lead.id, unopened: true, overdue: false, ago: "5 minutes ago" });
     const nora = (await listLeads(acme.business, { ...all, q: "Nora" })).rows[0];
     expect(nora.overdue).toBe(true);
+    const stale = await seedLead(acme.business, { status: "new", name: "Stale Stan" }, null, 72 * 60);
+    expect((await listLeads(acme.business, { ...all, q: "Stan" })).rows[0]).toMatchObject({ unopened: true, overdue: false });
+    await (await getDb()).delete(schema.leads).where(eq(schema.leads.id, stale.lead.id));
     const db = await getDb();
     await db.delete(schema.leads).where(eq(schema.leads.id, fresh.lead.id));
   });

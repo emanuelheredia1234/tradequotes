@@ -29,6 +29,8 @@ Read the relevant page in `node_modules/next/dist/docs/` before writing framewor
 - `npm run typecheck` · `npm run lint` · `npm test` (Vitest) · `npx vitest run tests/<dir>`
 - `npm run db:generate` after changing `src/server/db/schema.ts` (writes SQL to `drizzle/`; migrations apply automatically on boot)
 - `npm run samples -- <photo-dir> [--only tpl] [--formats portrait,story] [--video] [--brand 0|1|2]` renders ad templates to `.tmp/samples` for visual review
+- `npm run seed:demo -- --photos <dir> [--ads] [--fresh]` loads a demo business (sign in as `demo@tradequotes.test` / `cedar-stone-demo`); refuses to run against production or with a real email provider
+- `npm run test:e2e` runs the Playwright suite against a running dev server with demo data
 - Scripts that import server code run with `tsx --conditions=react-server` (see `package.json`).
 
 ## Layout
@@ -36,14 +38,16 @@ Read the relevant page in `node_modules/next/dist/docs/` before writing framewor
 - `src/lib/` isomorphic code: domain types (`types.ts`), ids, colour, formatting. No Node APIs, no secrets.
 - `src/server/` server-only code (every file starts with `import "server-only"`):
   `env.ts`, `db/` (schema, client), `auth/`, `http/` (route wrappers, errors), `jobs/` (queue, worker, handlers), `storage/`, `security/`, `creative/` (ad renderer), `ai/`, `email/`, `social/`, plus one folder per domain (`leads/`, `booking/`, `campaigns/`, ...).
-- `src/app/` routes: `(marketing)`, `(auth)`, `app/` (dashboard), `q/[slug]` (quote form), `e/[token]` (estimate), `b/[token]` (booking), `api/`.
-- `src/components/ui/` shared UI primitives; feature components live next to their route or in `src/components/<feature>/`.
+- `src/app/` routes: `(marketing)`, `(auth)`, `app/` (dashboard), `q/[slug]` (quote form), `e/[token]` (estimate), `b/[token]` (booking), `u/[token]` (unsubscribe), `l/[code]` (tracked links), `m/[id]/[file]` (media), `api/`.
+- `src/server/boot.ts` runs at process start (from `src/instrumentation.ts`): database warm-up, the job worker, the daily maintenance job.
+- `src/components/ui/` shared UI primitives (buttons, fields, cards, dialog, toast, tabs, copy button, progress, `usePoll`, `useApiForm`); feature components live next to their route or in `src/components/<feature>/`. Status wording and colours come from `src/lib/labels.ts`.
 
 ## Conventions
 
 - Database: `const db = await getDb()`; tables from `schema`. Every query on tenant data filters by `businessId`. Money is integer cents. Timestamps are `timestamptz`; business-local time uses Luxon with the business `timezone`.
 - Ids: `newId("led")` etc. from `@/lib/ids`; public capability links use `newToken()`.
 - Background work: `enqueue(type, payload, opts)` from `@/server/jobs/queue`; handlers are registered in `jobs/handlers.ts`. Future work (follow-ups, reminders) is a job with `runAt`, never a polling loop: the production database bills while active.
+- Inside `db.transaction(async (tx) => ...)` every query goes through `tx`. A query on the outer `db` there waits on a second connection (and deadlocks the embedded database).
 - Errors in routes: throw `badRequest()/notFound()/...` from `@/server/http/errors`.
 - Validation: zod 4 (`z.email()`, `z.url()`, `z.strictObject`, `error:` messages).
 - Config: only through `env()` and the helpers in `@/server/env`. Never read `process.env` elsewhere. Missing keys mean demo mode, not a crash.
@@ -60,6 +64,8 @@ Generated ads, captions, emails and estimates must be truthful for the specific 
 - Estimates are ranges from the contractor's price book, labelled as an online estimate that is confirmed after a visit. Arithmetic is done in code, never by the model.
 - Homeowner emails come from the contractor (reply-to the contractor), carry the business postal address and an unsubscribe link on anything that is not purely transactional. No SMS.
 - Customer photos from quote requests are private and never used in ads.
+- Claims read from a contractor's website (licensed, insured, free estimates, ratings, offers) are stored as `onboarding.suggestions` and reach the profile only when the contractor confirms them. Ad copy passes through `campaigns/guard.ts`.
+- Estimate and follow-up emails are held while the business has no mailing address (`customerEmailBlocker`).
 
 ## Ad renderer (`src/server/creative`)
 

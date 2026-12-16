@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import sharp from "sharp";
 import { z } from "zod";
 import type { PhotoAnalysis } from "@/lib/types";
@@ -9,12 +9,14 @@ import { getDb, schema } from "../db/client";
 import { activeServices, completeOnboardingStep, getBusiness } from "../businesses/service";
 import { getPack } from "../trades";
 import { errorMessage, logger } from "../log";
-import type { Asset } from "../db/schema";
+import type { Asset, Business } from "../db/schema";
 import { readAsset } from "./assets";
 
 const log = logger("photo-analysis");
 const BATCH = 6;
 const MAX_PER_RUN = 30;
+/** Upper bound on sets of MAX_PER_RUN labelled in one run; a later upload queues the next run. */
+const MAX_ROUNDS = 10;
 
 /** What can be told about a photo without a vision model: sharpness, size and where the eye goes. */
 export async function basicAnalysis(data: Buffer): Promise<PhotoAnalysis> {
@@ -114,40 +116,25 @@ async function describeBatch(batch: { asset: Asset; data: Buffer; basic: PhotoAn
   return out;
 }
 
-/**
- * Job: label work photos (what they show, before/after, quality, focal point).
- * An empty id list means every photo that has no labels yet.
- */
-export async function analyzePhotosJob(businessId: string, assetIds: string[]): Promise<Record<string, unknown>> {
+/** Labels one set of photos: basic analysis for all, model descriptions where available. */
+async function analyzeSet(business: Business, targets: Asset[]): Promise<{ analyzed: number; withAi: number; attempted: string[] }> {
   const db = await getDb();
-  const business = await getBusiness(businessId);
-  if (!business) return { skipped: "business not found" };
-  const kinds = ["work_photo", "site_image"] as const;
-  const rows = assetIds.length
-    ? await db.select().from(schema.assets).where(and(eq(schema.assets.businessId, businessId), inArray(schema.assets.id, assetIds)))
-    : await db
-        .select()
-        .from(schema.assets)
-        .where(and(eq(schema.assets.businessId, businessId), inArray(schema.assets.kind, [...kinds]), isNull(schema.assets.analysis), isNull(schema.assets.archivedAt)));
-  const targets = rows.filter((a) => (kinds as readonly string[]).includes(a.kind)).slice(0, MAX_PER_RUN);
-  if (!targets.length) return { analyzed: 0 };
-
   const loaded: { asset: Asset; data: Buffer; basic: PhotoAnalysis }[] = [];
   for (const asset of targets) {
     const data = await readAsset(asset);
     if (data) loaded.push({ asset, data, basic: await basicAnalysis(data) });
   }
 
-  const services = (await activeServices(businessId)).map((s) => ({ key: s.key, name: s.name }));
+  const services = (await activeServices(business.id)).map((s) => ({ key: s.key, name: s.name }));
   const tradeName = getPack(business.tradeId).name;
-  let usedAi = 0;
+  let withAi = 0;
   for (let i = 0; i < loaded.length; i += BATCH) {
     const batch = loaded.slice(i, i + BATCH);
     let described = new Map<string, PhotoAnalysis>();
     if (aiAvailable()) {
       try {
         described = await describeBatch(batch, services, tradeName);
-        usedAi += described.size;
+        withAi += described.size;
       } catch (err) {
         if (!(err instanceof AiUnavailableError)) log.warn("photo labelling failed; keeping basic analysis", { error: errorMessage(err) });
       }
@@ -157,6 +144,48 @@ export async function analyzePhotosJob(businessId: string, assetIds: string[]): 
       await db.update(schema.assets).set({ analysis }).where(eq(schema.assets.id, item.asset.id));
     }
   }
-  if (loaded.some((l) => l.asset.kind === "work_photo")) await completeOnboardingStep(business, "photos");
-  return { analyzed: loaded.length, withAi: usedAi };
+  return { analyzed: loaded.length, withAi, attempted: targets.map((t) => t.id) };
+}
+
+/**
+ * Job: label work photos (what they show, before/after, quality, focal point).
+ * An empty id list means every photo that has no labels yet, including photos
+ * uploaded while this run is under way: uploads during a run cannot queue a
+ * second run (the first holds the de-duplication key), so the run keeps going
+ * until nothing is left.
+ */
+export async function analyzePhotosJob(businessId: string, assetIds: string[]): Promise<Record<string, unknown>> {
+  const db = await getDb();
+  const business = await getBusiness(businessId);
+  if (!business) return { skipped: "business not found" };
+  const kinds = ["work_photo", "site_image"] as const;
+  let analyzed = 0;
+  let withAi = 0;
+  let sawWorkPhoto = false;
+
+  if (assetIds.length) {
+    const rows = await db.select().from(schema.assets).where(and(eq(schema.assets.businessId, businessId), inArray(schema.assets.id, assetIds)));
+    const targets = rows.filter((a) => (kinds as readonly string[]).includes(a.kind)).slice(0, MAX_PER_RUN);
+    const result = await analyzeSet(business, targets);
+    analyzed = result.analyzed;
+    withAi = result.withAi;
+    sawWorkPhoto = targets.some((t) => t.kind === "work_photo");
+  } else {
+    // Photos that could not be read are not offered again in this run, so it always ends.
+    const attempted: string[] = [];
+    for (let round = 0; round < MAX_ROUNDS; round++) {
+      const conditions = [eq(schema.assets.businessId, businessId), inArray(schema.assets.kind, [...kinds]), isNull(schema.assets.analysis), isNull(schema.assets.archivedAt)];
+      if (attempted.length) conditions.push(notInArray(schema.assets.id, attempted));
+      const targets = await db.select().from(schema.assets).where(and(...conditions)).limit(MAX_PER_RUN);
+      if (!targets.length) break;
+      const result = await analyzeSet(business, targets);
+      analyzed += result.analyzed;
+      withAi += result.withAi;
+      attempted.push(...result.attempted);
+      sawWorkPhoto ||= targets.some((t) => t.kind === "work_photo");
+    }
+  }
+  if (!analyzed) return { analyzed: 0 };
+  if (sawWorkPhoto) await completeOnboardingStep(business, "photos");
+  return { analyzed, withAi };
 }

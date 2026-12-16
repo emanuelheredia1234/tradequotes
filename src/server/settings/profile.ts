@@ -29,6 +29,9 @@ import { getPack, isKnownTrade } from "../trades";
 import { adFacts, safeLine } from "../campaigns/guard";
 import { renderBrand } from "../campaigns/render";
 import { listAssets, readAsset } from "../media/assets";
+import { createCanvas } from "@napi-rs/canvas";
+import { drawText, fitText } from "../creative/draw";
+import { FONT_PAIRS, ensureFonts } from "../creative/fonts";
 import { createScene, loadAssets } from "../creative/scene";
 import { imageTemplate } from "../creative/templates";
 import type { RenderInput } from "../creative/types";
@@ -447,6 +450,8 @@ export function embedSnippet(business: Pick<Business, "slug" | "name">): string 
 export interface BioLink {
   platform: SocialPlatform;
   url: string;
+  /** The business has this platform connected for publishing. */
+  connected: boolean;
 }
 
 /**
@@ -460,7 +465,7 @@ export async function bioLinks(business: Business): Promise<BioLink[] | null> {
     return [...PLATFORM_ORDER]
       .sort((a, b) => Number(connected.has(b)) - Number(connected.has(a)))
       .filter((platform) => typeof urls[platform] === "string")
-      .map((platform) => ({ platform, url: urls[platform] }));
+      .map((platform) => ({ platform, url: urls[platform], connected: connected.has(platform) }));
   } catch (err) {
     log.warn("profile links unavailable", { businessId: business.id, error: errorMessage(err) });
     return null;
@@ -616,4 +621,33 @@ export async function renderBrandPreview(
     template.draw(scene);
     return { png: await canvas.encode("png"), withPhoto: assets.photos.length > 0 };
   });
+}
+
+// ───────────────────────────── font samples ─────────────────────────────
+
+const SAMPLE_WIDTH = 560;
+const SAMPLE_HEIGHT = 124;
+
+/**
+ * A small picture of each font pair (the business name in the headline face,
+ * one line in the body face), drawn by the ad engine itself so the sample is
+ * exactly what the ads will use. Data URLs, two pixels per CSS pixel.
+ */
+export function fontSamples(name: string, line: string, ink = "#0c1524"): Record<FontPairId, string> {
+  ensureFonts();
+  const out = {} as Record<FontPairId, string>;
+  for (const id of FONT_PAIR_IDS) {
+    const pair = FONT_PAIRS[id];
+    const canvas = createCanvas(SAMPLE_WIDTH, SAMPLE_HEIGHT);
+    const ctx = canvas.getContext("2d");
+    const pad = 4;
+    const display = pair.display.upper ? name.toUpperCase() : name;
+    const head = fitText(ctx, display, { font: pair.display, maxWidth: SAMPLE_WIDTH - pad * 2, maxHeight: 72, maxLines: 1, maxSize: 60 * pair.display.scale, minSize: 30 });
+    drawText(ctx, head, pad, 14, { color: ink });
+    const bodyText = pair.body.upper ? line.toUpperCase() : line;
+    const body = fitText(ctx, bodyText, { font: pair.body, maxWidth: SAMPLE_WIDTH - pad * 2, maxHeight: 40, maxLines: 1, maxSize: 30 * pair.body.scale, minSize: 18 });
+    drawText(ctx, body, pad, 14 + head.height + 22, { color: ink, alpha: 0.72 });
+    out[id] = `data:image/png;base64,${canvas.toBuffer("image/png").toString("base64")}`;
+  }
+  return out;
 }

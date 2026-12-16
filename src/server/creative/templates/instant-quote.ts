@@ -1,5 +1,5 @@
 import "server-only";
-import { rgba } from "@/lib/color";
+import { ensureContrast, rgba } from "@/lib/color";
 import { drawText, fillRoundRect, fitText, icon, roundRect, withClip, withShadow, type Rect, type TextLayout } from "../draw";
 import { brandMark, copyBlocksWithin, copyColumn, darkBackdrop, drawStack, legalBlock, shapeOf, stackHeight, toneOn, type Block, type Tone } from "../components";
 import type { ImageTemplate, Scene } from "../types";
@@ -20,9 +20,11 @@ function tone(scene: Scene): Tone {
 function drawBackdrop(scene: Scene, glow: { x: number; y: number }, radius: number): void {
   const { ctx, W, H, palette } = scene;
   darkBackdrop(scene, 0, 0.82);
+  // A pale brand colour is deepened first: the glow reaches behind the white copy and must stay dark under it.
+  const tint = ensureContrast(palette.primary, "#ffffff", 4.5);
   const g = ctx.createRadialGradient(glow.x, glow.y, 0, glow.x, glow.y, radius);
-  g.addColorStop(0, rgba(palette.primary, 0.75));
-  g.addColorStop(1, rgba(palette.primary, 0));
+  g.addColorStop(0, rgba(tint, 0.75));
+  g.addColorStop(1, rgba(tint, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 }
@@ -158,7 +160,8 @@ function qrBlock(scene: Scene, x: number, width: number, maxHeight: number): Blo
   const pad = u * 1.5;
   const lines = urlLines(scene, width);
   const lineGap = u * 1.5;
-  const urlHeight = lines.reduce((sum, line) => sum + line.capHeight + lineGap, u * 0.9);
+  // Full line heights, descenders included: "q" and "p" in the address hang below the baseline.
+  const urlHeight = lines.reduce((sum, line) => sum + lineGap + line.height, u * 0.9);
   const card = Math.max(u * 14.5, Math.min(u * 27, width, maxHeight - urlHeight));
   return {
     gap: 0,
@@ -170,7 +173,7 @@ function qrBlock(scene: Scene, x: number, width: number, maxHeight: number): Blo
       let cursor = y + card + u * 0.9 + lineGap;
       for (const line of lines) {
         drawText(ctx, line, x, cursor, { color: "#ffffff" });
-        cursor += line.capHeight + lineGap;
+        cursor += line.height + lineGap;
       }
     },
   };

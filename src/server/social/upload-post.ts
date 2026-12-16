@@ -127,6 +127,8 @@ function uploadForm(input: UploadPhotosInput | UploadVideoInput): FormData {
 
 export function createUploadPostClient(options: UploadPostClientOptions): SocialClient {
   const baseUrl = options.baseUrl.replace(/\/+$/, "");
+  // A key pasted with a trailing newline would be rejected on every call and trip the circuit breaker.
+  const apiKey = options.apiKey.trim();
   const now = options.now ?? Date.now;
   const guard = { authFailures: 0, circuitUntil: 0, rateLimitedUntil: 0 };
 
@@ -158,7 +160,7 @@ export function createUploadPostClient(options: UploadPostClientOptions): Social
 
     const url = new URL(baseUrl + call.path);
     for (const [key, value] of Object.entries(call.query ?? {})) url.searchParams.set(key, value);
-    const headers: Record<string, string> = { Authorization: `Apikey ${options.apiKey}`, Accept: "application/json", ...call.headers };
+    const headers: Record<string, string> = { Authorization: `Apikey ${apiKey}`, Accept: "application/json", ...call.headers };
     // No Content-Type for multipart: fetch adds it with the boundary.
     if (call.json) headers["Content-Type"] = "application/json";
 
@@ -323,6 +325,8 @@ export function createUploadPostClient(options: UploadPostClientOptions): Social
           platforms: input.platforms,
           // The hosted calendar would let a contractor create and edit posts behind our back.
           show_calendar: false,
+          // Stored on the profile until sent again; a read-only link would hide the connect buttons.
+          readonly_calendar: false,
         },
       };
       const reply = await send(call);

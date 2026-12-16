@@ -80,7 +80,7 @@ describe("queueEmail", () => {
   it("stores the email as queued and schedules its delivery", async () => {
     setEnv({ EMAIL_FROM: "TradeQuotes <quotes@mail.example.com>" });
     const attachment = { filename: "visit.ics", contentType: "text/calendar", contentBase64: "QkVHSU46VkNBTEVOREFS" };
-    const id = await queued({ businessId: "biz_1", leadId: "led_1", attachments: [attachment], headers: { "List-Unsubscribe": "<https://example.com/u/x>" }, dedupeKey: "estimate:est_1" });
+    const id = await queued({ businessId: "biz_1", leadId: "led_1", attachments: [attachment], headers: { "List-Unsubscribe": "<https://example.com/u/x>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }, dedupeKey: "estimate:est_1" });
 
     expect(await emailRow(id)).toMatchObject({
       status: "queued",
@@ -92,7 +92,7 @@ describe("queueEmail", () => {
       html: "<p>Hello</p>",
       text: "Hello",
       attachments: [attachment],
-      headers: { "List-Unsubscribe": "<https://example.com/u/x>" },
+      headers: { "List-Unsubscribe": "<https://example.com/u/x>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
       businessId: "biz_1",
       leadId: "led_1",
       dedupeKey: "estimate:est_1",

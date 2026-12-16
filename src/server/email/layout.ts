@@ -2,7 +2,7 @@ import "server-only";
 import { contrast, ensureContrast, mix, normalizeHex, readableOn } from "@/lib/color";
 import { APP_NAME } from "@/lib/defaults";
 import { CONTENT_WIDTH, FONT, PALETTE, blocksHtml, blocksText, richHtml, richText, type Block, type Rich, type Theme } from "./blocks";
-import { esc, oneLine, safeHref } from "./html";
+import { esc, isWebUrl, oneLine, safeSrc, sentence } from "./html";
 import type { EmailBusiness, RenderedEmail, Unsubscribable } from "./types";
 
 /** Everything needed to render one email; templates build this and nothing else. */
@@ -57,6 +57,7 @@ const PLATFORM_THEME: Theme = {
  * transactional; it adds the reason line and the one-step opt-out link.
  */
 export function customerEmail(business: EmailBusiness, content: Content, unsubscribe?: Unsubscribable): EmailDoc {
+  if (unsubscribe) assertCommercialFooter(business, unsubscribe);
   const identity = [business.name, business.postalAddress].filter(Boolean).join(" · ");
   const footer: Rich[] = [identity];
   if (business.licenseNumber) footer.push(business.licenseNumber);
@@ -68,13 +69,25 @@ export function customerEmail(business: EmailBusiness, content: Content, unsubsc
   return { ...content, sender: { name: business.name, logoUrl: business.logoUrl }, theme: brandTheme(business.colors), footer };
 }
 
+/**
+ * A commercial email without the sender's postal address or a working opt-out
+ * breaks the law on every copy sent, so it is refused at render time rather
+ * than sent with a gap. Callers hold such emails until the business has an
+ * address; reaching this is a bug.
+ */
+function assertCommercialFooter(business: EmailBusiness, unsubscribe: Unsubscribable): void {
+  if (!business.postalAddress.trim()) throw new Error("A commercial email needs the business postal address");
+  if (!isWebUrl(unsubscribe.unsubscribeUrl)) throw new Error("A commercial email needs a web unsubscribe link");
+  if (!unsubscribe.reason.trim()) throw new Error("A commercial email needs the line saying why it was received");
+}
+
 /** A notification to the contractor or their staff, sent in the platform's own name. */
 export function contractorEmail(business: EmailBusiness, content: Content): EmailDoc {
   return {
     ...content,
     sender: { name: APP_NAME, logoUrl: null },
     theme: PLATFORM_THEME,
-    footer: [`${APP_NAME} sent this because you get notifications for ${business.name}.`, "You can change who receives them in your dashboard settings."],
+    footer: [sentence(`${APP_NAME} sent this because you get notifications for ${business.name}`), "You can change who receives them in your dashboard settings."],
   };
 }
 
@@ -126,11 +139,11 @@ const TABLE = 'role="presentation" width="100%" cellpadding="0" cellspacing="0" 
 function headerHtml(doc: EmailDoc): string {
   const name = esc(doc.sender.name);
   const nameStyle = `font-family:${FONT};font-size:18px;line-height:24px;font-weight:700;color:${doc.theme.ink};`;
-  if (!doc.sender.logoUrl) return `<p class="tq-ink" style="margin:0;${nameStyle}">${name}</p>`;
+  if (!doc.sender.logoUrl || !isWebUrl(doc.sender.logoUrl)) return `<p class="tq-ink" style="margin:0;${nameStyle}">${name}</p>`;
   // The width attribute is for Outlook; other clients size the logo by its height so wide and square marks both sit well.
   // The alt text is styled because it is all a reader sees while images are blocked.
   return (
-    `<img src="${safeHref(doc.sender.logoUrl)}" width="132" alt="${name}" class="tq-logo tq-ink" ` +
+    `<img src="${safeSrc(doc.sender.logoUrl)}" width="132" alt="${name}" class="tq-logo tq-ink" ` +
     `style="display:block;width:auto;height:auto;max-width:180px;max-height:56px;border:0;${nameStyle}">`
   );
 }

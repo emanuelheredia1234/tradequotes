@@ -1,7 +1,7 @@
 import "server-only";
 import { rgba } from "@/lib/color";
-import { drawText, fillRoundRect, fitText, icon, layoutText, roundRect, scrim, stars, withShadow, type IconName, type Rect } from "../draw";
-import { brandMark, copyColumn, drawStack, featureStack, fitUnderPhoto, photoFill, shapeOf, stackHeight, storyBand, storyBandRoom, toneOn, type Block } from "../components";
+import { drawText, fillRoundRect, fitText, icon, layoutText, roundRect, stars, withShadow, type IconName, type Rect } from "../draw";
+import { copyColumn, drawStack, featureStack, fitUnderPhoto, markOverPhoto, markScrim, photoFill, shapeOf, stackHeight, storyBand, storyBandRoom, toneOn, type Block } from "../components";
 import type { ImageTemplate, Scene } from "../types";
 
 const MAX_TILES = 4;
@@ -22,7 +22,10 @@ export function badgeIcon(text: string): IconName {
 
 /**
  * The contractor's confirmed trust claims as tiles, two to a row; an odd last
- * tile runs the full width. All tiles share one height and one text size.
+ * tile runs the full width. All tiles share one height and one text size. In
+ * a column too narrow for two tiles to hold each claim in two lines (vertical
+ * video), the tiles stack one to a row instead of breaking "Licensed &
+ * Insured" over three.
  */
 function tileGrid(scene: Scene, items: string[], opts: { x: number; width: number; size: number }): Block | null {
   const { ctx, palette, fonts } = scene;
@@ -33,12 +36,16 @@ function tileGrid(scene: Scene, items: string[], opts: { x: number; width: numbe
   const pad = size * 0.72;
   const disc = size * 2.05;
   const discGap = size * 0.6;
-  const columns = items.length > 1 ? 2 : 1;
-  const tileWidth = (opts.width - gap * (columns - 1)) / columns;
-  const spans = (i: number) => (columns === 2 && i === items.length - 1 && i % 2 === 0 ? opts.width : tileWidth);
-  const labels = items.map((item, i) =>
-    fitText(ctx, item, { font: fonts.bodyBold, maxWidth: spans(i) - pad * 2 - disc - discGap, maxHeight: Infinity, maxLines: 3, maxSize: size, minSize: size * 0.86 }),
-  );
+  const arrange = (columns: number) => {
+    const tileWidth = (opts.width - gap * (columns - 1)) / columns;
+    const spans = (i: number) => (columns === 2 && i === items.length - 1 && i % 2 === 0 ? opts.width : tileWidth);
+    const labels = items.map((item, i) =>
+      fitText(ctx, item, { font: fonts.bodyBold, maxWidth: spans(i) - pad * 2 - disc - discGap, maxHeight: Infinity, maxLines: 3, maxSize: size, minSize: size * 0.86 }),
+    );
+    return { columns, tileWidth, spans, labels };
+  };
+  const paired = items.length > 1 ? arrange(2) : null;
+  const { columns, tileWidth, spans, labels } = paired && paired.labels.every((l) => l.lines.length <= 2 && !l.truncated) ? paired : arrange(1);
   const tileHeight = Math.max(disc, ...labels.map((l) => l.height)) + pad * 2;
   const rows = Math.ceil(items.length / columns);
   const discFill = tone.badge === "primary" ? palette.primary : palette.ink;
@@ -107,11 +114,6 @@ function contentBlocks(scene: Scene, x: number, width: number, room: number, hea
   });
 }
 
-/** Keeps the white brand mark readable over a bright sky or ceiling. */
-function topScrim(scene: Scene, width: number): void {
-  scrim(scene.ctx, { x: 0, y: 0, w: width, h: scene.H * 0.26 }, { from: "top", color: scene.palette.ink, strength: 0.5 });
-}
-
 /**
  * The photo fills the top; a paper sheet with rounded shoulders rises over it
  * and carries the proof. The rating pill sits across the sheet's edge, so it
@@ -129,11 +131,11 @@ function drawStacked(scene: Scene): void {
   const sheetTop = Math.max(floor, Math.min(H * share.max, H - needed));
 
   photoFill(scene, 0, { x: 0, y: 0, w: W, h: sheetTop + radius });
-  topScrim(scene, W);
+  markScrim(scene);
   withShadow(ctx, { color: rgba("#000000", 0.28), blur: u * 4, offsetY: -u * 0.8 }, () =>
     fillRoundRect(ctx, { x: 0, y: sheetTop, w: W, h: H - sheetTop }, [radius, radius, 0, 0], palette.paper),
   );
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: safe.w });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: safe.w });
   ratingPill(scene, safe.x, sheetTop);
   const room = bottom - sheetTop - padTop;
   drawStack(blocks, sheetTop + padTop + (room - stackHeight(blocks)) / 2);
@@ -147,11 +149,11 @@ function drawSideBySide(scene: Scene): void {
   const x = seam + u * 6.4;
   const blocks = contentBlocks(scene, x, safe.x + safe.w - x, safe.h - u * 2, u * 9.6);
   photoFill(scene, 0, { x: 0, y: 0, w: seam + radius, h: H });
-  topScrim(scene, seam);
+  markScrim(scene, seam);
   withShadow(ctx, { color: rgba("#000000", 0.28), blur: u * 4, offsetX: -u * 0.8 }, () =>
     fillRoundRect(ctx, { x: seam, y: 0, w: W - seam, h: H }, [radius, 0, 0, radius], palette.paper),
   );
-  brandMark(scene, { x: safe.x, y: safe.y, color: "#ffffff", maxWidth: seam - safe.x - u * 4 });
+  markOverPhoto(scene, { x: safe.x, y: safe.y, maxWidth: seam - safe.x - u * 4 });
   ratingPill(scene, safe.x, safe.y + safe.h - (u * PILL) / 2);
   drawStack(blocks, safe.y + (safe.h - stackHeight(blocks)) / 2);
 }

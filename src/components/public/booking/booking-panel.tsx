@@ -118,7 +118,7 @@ export function BookingPanel({ token, booking, business, contactPhone, initialSl
   );
 }
 
-const FIELDS = ["address", "phone", "note", "start"] as const;
+type BookingField = "address" | "phone" | "note" | "start";
 
 function BookingForm({
   token,
@@ -144,7 +144,7 @@ function BookingForm({
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fields, setFields] = useState<Partial<Record<(typeof FIELDS)[number], string>>>({});
+  const [fields, setFields] = useState<Partial<Record<BookingField, string>>>({});
   useEffect(() => {
     const input = document.getElementById("booking-address");
     input?.focus({ preventScroll: true });

@@ -115,7 +115,7 @@ export function AllSlotsLoader({ state, selected, onPick }: { state: ReturnType<
   if (!data) {
     return (
       <div aria-busy="true" aria-label="Loading times">
-        <div className="flex gap-2">
+        <div className="flex gap-2 overflow-hidden">
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-16 w-16 shrink-0" />
           ))}
@@ -130,7 +130,11 @@ export function AllSlotsLoader({ state, selected, onPick }: { state: ReturnType<
   }
   return (
     <div className="relative">
-      {loading ? <p className="sr-only" aria-live="polite">Refreshing times</p> : null}
+      {loading ? (
+        <p className="sr-only" aria-live="polite">
+          Refreshing times
+        </p>
+      ) : null}
       <AllSlots data={data} selected={selected} onPick={onPick} />
     </div>
   );

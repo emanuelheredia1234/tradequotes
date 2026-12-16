@@ -486,7 +486,8 @@ export async function leadDetail(business: Business, leadId: string, now = new D
   const current = estimates.find((e) => e.status !== "superseded") ?? null;
   const [activity, followUps] = await Promise.all([activityFor(business, lead, estimates), followUpState(business, lead)]);
 
-  const address = formatAddress(lead);
+  // A booking stores the whole street address in addressLine, ZIP included; adding the parts again would repeat them.
+  const address = lead.addressLine && (!lead.postalCode || lead.addressLine.includes(lead.postalCode)) ? lead.addressLine : formatAddress(lead);
   const bookingData: BookingSummaryData | null =
     booking && booking.businessId === business.id
       ? {
@@ -773,6 +774,8 @@ export async function saveEstimateVersion(business: Business, leadId: string, in
     }
     return estimate;
   });
+  // Reminders about the replaced version must not go out, and their dedupe keys would stop the new version's own from being queued.
+  await dropQueuedFollowUps(business.id, lead.id);
   await stampFirstAction(lead);
   return { estimateId: saved.id, version: saved.version, lowCents: saved.totalLowCents, highCents: saved.totalHighCents };
 }
@@ -803,6 +806,7 @@ export async function recalculateEstimate(businessId: string, leadId: string): P
       await tx.update(schema.leads).set({ status: "estimating", updatedAt: new Date() }).where(eq(schema.leads.id, lead.id));
       await enqueue("lead.estimate", { leadId: lead.id }, { priority: 10, dedupeKey: `estimate:${lead.id}`, businessId }, tx);
     });
+    await dropQueuedFollowUps(businessId, lead.id);
     // Without an always-on worker (serverless hosting) nothing else would pick the job up.
     if (!workerRunning()) kickJobs(["lead.estimate", "email.send"]);
     await stampFirstAction(lead);

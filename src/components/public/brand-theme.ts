@@ -17,29 +17,31 @@ export interface BrandTheme {
 const WHITE = "#ffffff";
 
 /**
- * Turns a contractor's primary colour into the handful of colours a public
- * page needs. Contractors pick anything from cream to black, so every value
- * is checked against what it sits on: a pale primary still gives a button
- * that stands out from the page and text that can be read on white.
+ * Turns a contractor's brand colours into the handful a public page needs.
+ * Contractors pick anything from cream to black, so every value is checked
+ * against what it sits on. A primary too pale to carry a button hands that
+ * job to the brand's own dark colour and stays on as the tint, which keeps
+ * the brand's feel without a washed-out or muddy button.
  */
-export function brandTheme(colors: { primary: string }): BrandTheme {
+export function brandTheme(colors: { primary: string; ink?: string }): BrandTheme {
   const base = normalizeHex(colors.primary, "#16324f");
-  // A button barely darker than the page reads as disabled; deepen it until it holds its own.
-  const fill = contrast(base, WHITE) < 1.8 ? ensureContrast(base, WHITE, 3) : base;
+  const pale = contrast(base, WHITE) < 1.8;
+  const dark = colors.ink ? normalizeHex(colors.ink, "#0b1220") : null;
+  const fill = !pale ? base : dark && contrast(dark, WHITE) >= 3 ? dark : ensureContrast(base, WHITE, 3);
   const onFill = readableOn(fill);
-  const ink = ensureContrast(base, WHITE, 4.5);
+  const ink = ensureContrast(pale ? fill : base, WHITE, 4.5);
   return {
     fill,
     onFill,
     // Hover moves toward the text colour, so it is visible on near-black and near-white brands alike.
     strong: mix(fill, onFill, 0.14),
     ink,
-    soft: mix(ink, WHITE, 0.9),
+    soft: pale ? mix(base, WHITE, 0.6) : mix(ink, WHITE, 0.9),
   };
 }
 
 /** Inline style that themes everything inside it (the UI primitives read these variables). */
-export function brandStyle(colors: { primary: string }): CSSProperties {
+export function brandStyle(colors: { primary: string; ink?: string }): CSSProperties {
   const theme = brandTheme(colors);
   return {
     "--brand": theme.fill,

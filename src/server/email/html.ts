@@ -16,6 +16,12 @@ export function escMultiline(value: string): string {
 }
 
 const SAFE_SCHEMES = /^(https?:\/\/|mailto:|tel:)/i;
+const WEB_URL = /^https?:\/\/[^\s/?#]+/i;
+
+/** True for an absolute http(s) address: the only kind an image or an opt-out link can use. */
+export function isWebUrl(url: string): boolean {
+  return WEB_URL.test(url.trim());
+}
 
 /**
  * Attribute-ready URL. Anything that is not a web, mail or phone link becomes
@@ -25,6 +31,18 @@ const SAFE_SCHEMES = /^(https?:\/\/|mailto:|tel:)/i;
 export function safeHref(url: string): string {
   const trimmed = url.trim();
   return SAFE_SCHEMES.test(trimmed) ? esc(trimmed) : "#";
+}
+
+/** Attribute-ready image source: images load from the web, never from a mail or phone link. */
+export function safeSrc(url: string): string {
+  return isWebUrl(url) ? esc(url.trim()) : "";
+}
+
+/**
+ * Ends a sentence that may close on a name: "Acme Co." must not become "Acme Co..".
+ */
+export function sentence(text: string): string {
+  return /[.!?]$/.test(text.trimEnd()) ? text.trimEnd() : `${text.trimEnd()}.`;
 }
 
 /**

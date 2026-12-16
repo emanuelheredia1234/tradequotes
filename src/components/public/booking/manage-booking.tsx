@@ -122,11 +122,7 @@ export function ManageBooking({ token, initial, label, ownerName, estimatePath }
             <h2 className="text-lg font-bold text-ink">{label} booked</h2>
           </div>
           <BookingFacts booking={booking} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
-          <a
-            href={booking.googleCalendarUrl}
-            rel="noopener"
-            className="mt-3 inline-flex h-11 items-center gap-2 text-[15px] font-semibold text-(--brand-ink) underline-offset-4 hover:underline"
-          >
+          <a href={booking.googleCalendarUrl} rel="noopener" className="mt-3 inline-flex h-11 items-center gap-2 text-[15px] font-semibold text-(--brand-ink) underline-offset-4 hover:underline">
             <CalendarPlus className="size-4" aria-hidden="true" />
             Add to Google Calendar
           </a>

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
-import { WEEKDAYS } from "@/lib/defaults";
+import { TIMEZONES, WEEKDAYS } from "@/lib/defaults";
 import {
   MAX_DISCLAIMER,
   MAX_FOLLOW_UPS,
@@ -172,6 +172,12 @@ export async function updateOperations(businessId: string, update: OperationsUpd
     await tx.update(schema.businesses).set({ settings, updatedAt: new Date() }).where(eq(schema.businesses.id, businessId));
     return settings;
   });
+}
+
+/** "Times are Eastern time", for hints next to clock settings. */
+export function timezoneLabel(timezone: string): string {
+  const known = TIMEZONES.find((z) => z.id === timezone);
+  return known ? `Times are ${known.label} time` : `Times are in the ${timezone.replace(/_/g, " ")} time zone`;
 }
 
 // ───────────────────────────── Slot preview ─────────────────────────────

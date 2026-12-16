@@ -112,7 +112,7 @@ export function plainText(value: unknown, maxLength = 500): string {
   const stripped = decoded
     .replace(/<(script|style)\b[^>]*>[\s\S]*?(<\/\1\s*>|$)/gi, " ")
     .replace(/<\/?[a-z!][^>]*>/gi, " ")
-    // eslint-disable-next-line no-control-regex -- control characters are exactly what must go
+    // Control characters are exactly what must go.
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
   return collapse(stripped).slice(0, maxLength);
 }

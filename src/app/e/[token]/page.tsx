@@ -70,7 +70,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
           {view.status === "ready" ? "here is your estimate" : view.status === "review" ? "we have your request" : "thanks for your request"}
         </h1>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-x-8">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-x-8">
           <div className="space-y-5 lg:col-start-1">
             {view.emergency ? (
               <UrgentCall business={pub} title="Is this urgent?">
@@ -98,14 +98,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
                   description={view.booking.existing ? undefined : `${owner} comes to see the job and confirm the price. It takes about ${view.booking.visitMinutes} minutes.`}
                 />
                 <CardBody>
-                  <BookingPanel
-                    token={token}
-                    booking={view.booking}
-                    business={pub}
-                    contactPhone={view.contact.phone}
-                    initialSlot={initialSlot}
-                    slotGone={slotGone}
-                  />
+                  <BookingPanel token={token} booking={view.booking} business={pub} contactPhone={view.contact.phone} initialSlot={initialSlot} slotGone={slotGone} />
                 </CardBody>
               </Card>
             </section>
@@ -128,7 +121,11 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
           </Card>
 
           <Card className="lg:col-start-1">
-            <CardHeader title={`Questions for ${pub.name}?`} description={pub.phone ? "Call, or reply to your estimate email." : "Reply to your estimate email."} action={<CallButton phone={pub.phone} />} />
+            <CardHeader
+              title={`Questions for ${pub.name}?`}
+              description={pub.phone ? "Call, or reply to your estimate email." : "Reply to your estimate email."}
+              action={<CallButton phone={pub.phone} />}
+            />
             {pub.rating || pub.reviews.length ? (
               <CardBody className="space-y-4">
                 {pub.rating ? <RatingLine rating={pub.rating} /> : null}

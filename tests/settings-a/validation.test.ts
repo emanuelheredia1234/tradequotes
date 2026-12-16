@@ -103,7 +103,7 @@ describe("business section", () => {
     const fields = rejected("business", goodBusiness({ serviceAreas: Array.from({ length: 31 }, (_, i) => `Town ${i}`), usps: Array(7).fill("Proof"), badges: Array.from({ length: 9 }, (_, i) => `Badge ${i}`) }));
     expect(fields).toMatchObject({ serviceAreas: expect.any(String), usps: expect.any(String), badges: expect.any(String) });
     expect(rejected("business", { ...goodBusiness(), isAdmin: true })._).toBeDefined();
-    const { name: _omitted, ...withoutName } = goodBusiness();
+    const withoutName = Object.fromEntries(Object.entries(goodBusiness()).filter(([key]) => key !== "name"));
     expect(rejected("business", withoutName).name).toBeDefined();
     expect(rejected("business", "business")._).toBeDefined();
   });
@@ -128,7 +128,7 @@ describe("brand section", () => {
   });
 
   it("refuses a missing colour and extra keys", () => {
-    const { paper: _paper, ...three } = good.colors;
+    const three = Object.fromEntries(Object.entries(good.colors).filter(([key]) => key !== "paper"));
     expect(rejected("brand", { ...good, colors: three })["colors.paper"]).toBeDefined();
     expect(rejected("brand", { ...good, logoAssetId: "ast_x" })._).toBeDefined();
   });

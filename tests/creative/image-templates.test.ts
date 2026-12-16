@@ -244,19 +244,9 @@ function allowedWords(input: RenderInput): Set<string> {
   return allowed;
 }
 
-/**
- * Two templates hand over to the hero layout when their own subject is missing
- * (no review to quote, no photos to compare). That layout belongs to the hero
- * template and does not keep clear of the vertical-video button column, so the
- * rule is not applied to it here.
- */
-function drawsHeroInstead(input: RenderInput): boolean {
-  return (input.spec.template === "review" && !input.spec.review) || (input.spec.template === "before_after" && input.photos.length === 0);
-}
-
 function expectSoundLayout(rec: Recording, input: RenderInput, label: string): void {
   const story = storyLowerRight(rec.W, rec.H);
-  const isStory = rec.H / rec.W > 1.6 && !drawsHeroInstead(input);
+  const isStory = rec.H / rec.W > 1.6;
   const allowed = allowedWords(input);
   const drawnWords = new Set(rec.texts.flatMap((t) => words(t.text)));
 

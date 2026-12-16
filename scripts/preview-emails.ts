@@ -109,6 +109,27 @@ const followUpBase = {
   },
 };
 
+/**
+ * The longest values the forms accept, to check that nothing overflows the
+ * card on a phone: a long trading name, a long service, a long unbroken email
+ * address and an owner name with an apostrophe and accents.
+ */
+const longBusiness: EmailBusiness = {
+  ...business,
+  name: "O'Sullivan & Daughters Kitchen, Bath and Whole-Home Remodeling Co.",
+  ownerName: "Siobhán-Éléonore",
+  logoUrl: null,
+  licenseNumber: "CA Lic. #987654 · Bonded and insured under policy GL-2026-000184",
+  postalAddress: "12500 Northwest Business Park Boulevard, Building C, Suite 1400, Rancho Santa Margarita, CA 92688",
+  colors: { primary: "#0b0b0b", accent: "#ffffff", ink: "#000000" },
+};
+const longService = "whole-house repipe with PEX-A, drywall patching and texture matching";
+const longCustomer = { ...customer, business: longBusiness, customerFirstName: "Maximilian-Alexander", serviceName: longService };
+const longUnsubscribe = {
+  ...unsubscribe,
+  reason: `You're receiving this because you asked ${longBusiness.name} for an estimate on Jan 4, 2027.`,
+};
+
 const lead = { leadName: "Dana Whitfield", leadPhone: "7205550199", serviceName: "Roof replacement", leadUrl: `${APP}/app/leads/led_8sKq2LmN4pRt6VwX0yZaBc` };
 const address = "2718 Kearney St, Denver, CO 80207";
 const whenLabel = "Tue, Jan 5 · arrives 9–11 am";
@@ -157,12 +178,54 @@ const previews: Preview[] = [
     emergency: false,
     bookingEnabled: false,
   }),
+  render("estimate_ready.long", "estimate_ready", {
+    ...longCustomer,
+    ...longUnsubscribe,
+    estimate: {
+      ...estimate,
+      lowCents: 12_480_000,
+      highCents: 17_720_000,
+      tiers: estimate.tiers.map((tier) => ({ ...tier, label: `${tier.label} with upgraded fittings and a 50-year manufacturer warranty` })),
+    },
+    slots: [],
+    emergency: true,
+    bookingEnabled: true,
+  }),
   render("request_received", "request_received", { ...customer, ...unsubscribe, slots, emergency: false, bookingEnabled: true }),
+  render("request_received.emergency-no-phone", "request_received", {
+    ...customer,
+    ...unsubscribe,
+    business: plainBusiness,
+    reason: "You're receiving this because you asked Brightside Plumbing & Drain for an estimate on Jan 4, 2027.",
+    serviceName: "burst pipe repair",
+    slots: [],
+    emergency: true,
+    bookingEnabled: true,
+  }),
   render("follow_up.1", "follow_up", { ...followUpBase, step: 1 }),
   render("follow_up.2", "follow_up", { ...followUpBase, step: 2 }),
   render("follow_up.3", "follow_up", { ...followUpBase, step: 3 }),
   render("follow_up.4", "follow_up", { ...followUpBase, step: 4 }),
   render("follow_up.expiry", "follow_up", { ...followUpBase, step: "expiry" }),
+  render("follow_up.2.long", "follow_up", { ...followUpBase, ...longCustomer, ...longUnsubscribe, step: 2, slots: [], photoUrl: null, review: null }),
+  render("follow_up.4.plain", "follow_up", {
+    ...followUpBase,
+    business: plainBusiness,
+    reason: "You're receiving this because you asked Brightside Plumbing & Drain for an estimate on Jan 4, 2027.",
+    serviceName: "water heater replacement",
+    step: 4,
+    slots: [],
+  }),
+  render("booking_confirmed.long", "booking_confirmed", {
+    ...longCustomer,
+    appointmentLabel: "Free on-site visit",
+    whenLabel,
+    address: "12500 Northwest Business Park Boulevard, Unit 1400B, Rancho Santa Margarita, CA 92688",
+    visitMinutes: 90,
+    manageUrl: `${APP}/b/Hn5tR9wQ2zXc7VbK4mLs8PdF`,
+    googleCalendarUrl: "https://calendar.google.com/calendar/render?action=TEMPLATE",
+    rescheduled: true,
+  }),
   render("booking_confirmed", "booking_confirmed", {
     ...customer,
     appointmentLabel: "Free on-site visit",
@@ -204,6 +267,24 @@ const previews: Preview[] = [
     estimateStatus: "review",
     reviewReasons: ["The request describes a possible emergency", "The customer's description mentions damage the price book does not cover"],
     emergency: true,
+    sourceLabel: null,
+  }),
+  render("contractor_new_lead.long", "contractor_new_lead", {
+    business: longBusiness,
+    ...lead,
+    leadName: "Maximilian-Alexander Featherstonehaugh-Montgomery",
+    leadPhone: null,
+    serviceName: longService,
+    leadEmail: "maximilian.alexander.featherstonehaugh-montgomery@verylongcustomerdomain.example.com",
+    timingLabel: "Within 2 weeks",
+    location: "",
+    answers: [{ key: "notes", label: "Which rooms have exposed pipes or access panels", display: "Basement utility room, under the kitchen sink and behind the upstairs linen closet", value: "x" }],
+    description: "",
+    photoCount: 0,
+    rangeText: null,
+    estimateStatus: "pending",
+    reviewReasons: [],
+    emergency: false,
     sourceLabel: null,
   }),
   render("contractor_booking", "contractor_booking", {

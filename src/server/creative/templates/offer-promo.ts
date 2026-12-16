@@ -117,7 +117,7 @@ export const offerPromoTemplate: VideoTemplate = {
         let y = bodyTop + (room - badgeH - headline.height) * 0.46;
         if (spec.badge) {
           const p = progress(t, 0.05, 0.45, ease.outBack);
-          animated(scene, { alpha: clamp01(p * 1.5) * (1 - hookExit), scale: 0.8 + 0.2 * p, origin: { x: column.x + u * 9, y: y + badgeSize } }, () => {
+          animated(scene, { alpha: clamp01(p * 1.5) * (1 - hookExit), scale: 0.8 + 0.2 * p, origin: { x: column.x, y: y + badgeSize } }, () => {
             badge(scene, spec.badge, { x: column.x, y, size: badgeSize, style: tone.badge });
           });
           y += badgeH;

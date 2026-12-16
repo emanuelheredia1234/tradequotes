@@ -8,7 +8,7 @@ import { enqueue } from "../jobs/queue";
 import { errorMessage, logger } from "../log";
 import { emailDriver } from "./drivers";
 import type { EmailMessage } from "./drivers/types";
-import { oneLine } from "./html";
+import { isWebUrl, oneLine } from "./html";
 import type { EmailKind, OutgoingEmail } from "./types";
 import { suppressionFor, type SuppressionReason } from "./unsubscribe";
 
@@ -56,11 +56,28 @@ function cleanHeaders(headers: Record<string, string>): Record<string, string> {
 }
 
 /**
+ * An opt-out email must reach Gmail and Yahoo with a one-click unsubscribe
+ * (RFC 8058) and must name the business whose opt-outs apply to it; without a
+ * business id only platform-wide blocks would be checked and a customer's own
+ * unsubscribe would be ignored. Missing either is a bug at the call site.
+ */
+function assertOptOutReady(email: OutgoingEmail, headers: Record<string, string>): void {
+  if (!OPT_OUT_KINDS.has(email.kind)) return;
+  if (!email.businessId) throw new Error(`A ${email.kind} email needs the business id its opt-outs are recorded under`);
+  const target = /^<([^<>]+)>$/.exec(headers["List-Unsubscribe"] ?? "")?.[1];
+  if (!target || !isWebUrl(target) || headers["List-Unsubscribe-Post"] !== "List-Unsubscribe=One-Click") {
+    throw new Error(`A ${email.kind} email needs List-Unsubscribe and List-Unsubscribe-Post headers with a web link`);
+  }
+}
+
+/**
  * Stores an email and queues its delivery. Returns the email id, or null when
  * an email with the same dedupe key already exists, in which case nothing is
  * stored or sent. Pass `tx` to make the email part of the caller's transaction.
  */
 export async function queueEmail(email: OutgoingEmail, tx?: DbOrTx): Promise<string | null> {
+  const headers = cleanHeaders(email.headers ?? {});
+  assertOptOutReady(email, headers);
   const db = tx ?? (await getDb());
   const id = newId("eml");
   const inserted = await db
@@ -77,7 +94,7 @@ export async function queueEmail(email: OutgoingEmail, tx?: DbOrTx): Promise<str
       html: email.rendered.html,
       text: email.rendered.text,
       attachments: email.attachments ?? [],
-      headers: cleanHeaders(email.headers ?? {}),
+      headers,
       dedupeKey: email.dedupeKey ?? null,
     })
     .onConflictDoNothing({ target: schema.emails.dedupeKey })
@@ -97,8 +114,10 @@ export async function queueEmail(email: OutgoingEmail, tx?: DbOrTx): Promise<str
 
 /** Why an email must not go out after all, checked at send time because the opt-out may be newer than the email. */
 async function blockedBecause(email: Email): Promise<string | null> {
-  if (!OPT_OUT_KINDS.has(email.kind)) return null;
   const reason = await suppressionFor(email.businessId, email.toEmail);
+  // A hard-bounced address bounces every kind of email, and each new bounce costs the shared sending domain reputation.
+  if (reason === "bounce") return SUPPRESSION_NOTES.bounce;
+  if (!OPT_OUT_KINDS.has(email.kind)) return null;
   // "Not now" pauses reminders only: an estimate the same person asks for later must still reach them.
   if (reason && (reason !== "not_now" || email.kind === "follow_up")) return SUPPRESSION_NOTES[reason];
   if (email.kind !== "follow_up" || !email.leadId) return null;

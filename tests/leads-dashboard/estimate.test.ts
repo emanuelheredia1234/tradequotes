@@ -7,6 +7,7 @@ import { GET as pollRoute } from "@/app/api/app/leads/[id]/route";
 import { POST as saveRoute } from "@/app/api/app/leads/[id]/estimate/route";
 import { POST as sendRoute } from "@/app/api/app/leads/[id]/estimate/send/route";
 import { POST as recalcRoute } from "@/app/api/app/leads/[id]/estimate/recalculate/route";
+import { createTenant as createBareTenant } from "../media/helpers";
 import { call, createTenant, dateIn, seedLead, type Tenant } from "./helpers";
 
 // With the worker reported as running, recalculation only queues the job and the test runs it, so nothing races the assertions.
@@ -162,6 +163,15 @@ describe("POST /api/app/leads/[id]/estimate/send", () => {
     expect(await emailsOf(lead.id)).toHaveLength(0);
   });
 
+  it("passes on why a business without a mailing address cannot send yet", async () => {
+    const bare = await createBareTenant("No Address Roofing");
+    const { lead } = await seedLead(bare.business, { status: "needs_review" }, {});
+    const res = await send(lead.id, bare.cookie);
+    expect(res.status).toBe(400);
+    expect(res.error?.message).toMatch(/mailing address/i);
+    expect(await emailsOf(lead.id)).toHaveLength(0);
+  });
+
   it("refuses when there is no estimate at all", async () => {
     const { lead } = await seedLead(acme.business);
     expect((await send(lead.id)).status).toBe(409);
@@ -198,6 +208,21 @@ describe("POST /api/app/leads/[id]/estimate/send", () => {
     const results = await Promise.all([send(lead.id), send(lead.id)]);
     expect(results.map((r) => r.status)).toEqual([200, 200]);
     expect(await emailsOf(lead.id)).toHaveLength(1);
+  });
+
+  it("replaces the old version's follow-ups with the new version's", async () => {
+    const { lead } = await seedLead(acme.business, { status: "needs_review" }, {});
+    await send(lead.id);
+    const db = await getDb();
+    const queued = async () => (await db.select().from(schema.jobs).where(and(eq(schema.jobs.type, "lead.follow_up"), eq(schema.jobs.status, "queued")))).filter((j) => j.payload.leadId === lead.id);
+    const first = await queued();
+    expect(first.length).toBeGreaterThan(0);
+    await save(lead.id, editorInput());
+    expect(await queued()).toHaveLength(0);
+    await send(lead.id);
+    const second = await queued();
+    expect(second).toHaveLength(first.length);
+    expect(second.map((j) => j.id)).not.toEqual(first.map((j) => j.id));
   });
 
   it("sends one email per estimate version", async () => {

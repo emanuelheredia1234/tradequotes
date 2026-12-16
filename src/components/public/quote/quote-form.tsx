@@ -223,6 +223,8 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
     const n = Number(new URLSearchParams(window.location.search).get("step"));
     if (n !== 2 && n !== 3) return;
     const blocked = firstInvalidStep(n);
+    // The step lives in the URL, which only the client can read after a reload.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     showStep(blocked ?? n, "replace");
   }, [draft.draftKey, embedded, firstInvalidStep, showStep]);
 
@@ -542,7 +544,9 @@ function QuoteSteps({ config, embedded, src, utm, initial }: Props & { initial: 
       {step === 1 && (choosing || (!service && !draft.other)) ? (
         <div className="h-4" />
       ) : (
-        <div className={cn("rounded-b-(--radius-card) bg-surface/95 px-4 pb-4 pt-3 backdrop-blur sm:px-6 sm:pb-5", !embedded && "sticky bottom-0 z-10 safe-bottom")}>
+        // Sticky on the first two steps so Continue is always in reach; on the last step the consent text must sit
+        // in the page flow right above the button, and a five-line sticky block would cover the fields being typed in.
+        <div className={cn("rounded-b-(--radius-card) bg-surface/95 px-4 pb-4 pt-3 backdrop-blur sm:px-6 sm:pb-5", !embedded && step < 3 && "sticky bottom-0 z-10 safe-bottom")}>
           {step === 3 ? <p className="mb-3 text-[13px] leading-relaxed text-muted">{config.consentText}</p> : null}
           <Button type="submit" size="lg" full loading={busy} aria-describedby={busy ? "quote-progress" : undefined}>
             {step === 3 ? "Get my estimate" : "Continue"}
@@ -620,7 +624,7 @@ function StepNeed({ config, draft, service, choosing, setChoosing, errors, updat
       <div className="flex items-center justify-between gap-3 rounded-(--radius-control) bg-sunken px-4 py-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted">Your project</p>
-          <p className="truncate text-[15px] font-bold text-ink">{draft.other ? "Something else" : service?.name}</p>
+          <p className="text-[15px] leading-snug font-bold text-ink">{draft.other ? "Something else" : service?.name}</p>
         </div>
         <button type="button" onClick={() => setChoosing(true)} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-(--brand-ink) hover:bg-surface">
           <Pencil className="size-4" aria-hidden="true" />

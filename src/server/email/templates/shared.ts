@@ -1,6 +1,7 @@
 import "server-only";
 import { formatPhone, formatRange, telHref } from "@/lib/format";
 import type { Block, Inline, Rich } from "../blocks";
+import { oneLine, sentence } from "../html";
 import type { EmailBusiness, EmailSlot, EstimateContent } from "../types";
 
 /** Pieces of copy and layout that several templates share. */
@@ -16,8 +17,14 @@ export function rangeOf(estimate: Pick<EstimateContent, "lowCents" | "highCents"
   return formatRange(estimate.lowCents, estimate.highCents);
 }
 
+/** The range for running text, held together so a line never ends on "$14,800 –" with the rest below. */
+export function rangeInText(estimate: Pick<EstimateContent, "lowCents" | "highCents">): string {
+  return rangeOf(estimate).replace(/ /g, "\u00a0");
+}
+
 export function greeting(firstName: string): Block {
-  const name = firstName.trim();
+  // The name is the customer's own input; a line break in it must not open a paragraph of its own.
+  const name = oneLine(firstName);
   return { kind: "text", content: name ? `Hi ${name},` : "Hello," };
 }
 
@@ -49,7 +56,7 @@ export function emergencyCallout(business: EmailBusiness): Block {
       action: { label: `Call ${formatPhone(business.phone)}`, url: href },
     };
   }
-  const reply = business.replyTo ? `Reply to this email and it goes straight to ${business.name}. ` : "";
+  const reply = business.replyTo ? `${sentence(`Reply to this email and it goes straight to ${business.name}`)} ` : "";
   return { kind: "callout", tone: "urgent", title: "Is this urgent?", body: reply + safety };
 }
 

@@ -177,7 +177,8 @@ describe("POST /api/app/services (blank)", () => {
   it("accepts every service of every standard trade list unchanged", () => {
     for (const pack of listPacks()) {
       for (const [i, s] of pack.services.entries()) {
-        const { key: _key, sort: _sort, ...fields } = packServiceValues(s, i);
+        // The key and sort order are set by the price book, not typed by the contractor.
+        const fields = Object.fromEntries(Object.entries(packServiceValues(s, i)).filter(([name]) => name !== "key" && name !== "sort"));
         expect(() => parseServiceFields(fields), `${pack.id}/${s.key}`).not.toThrow();
         expect(parseServiceFields(fields).questions).toEqual(s.questions);
       }
