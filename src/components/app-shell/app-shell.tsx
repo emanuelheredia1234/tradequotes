@@ -21,6 +21,13 @@ export function AppShell({ businessName, user, children }: Props) {
 
   return (
     <div className="min-h-dvh lg:flex">
+      {/* Keyboard users would otherwise tab through the whole navigation on every page. */}
+      <a
+        href="#main"
+        className="sr-only z-50 rounded-(--radius-control) bg-ink px-4 py-3 text-sm font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
       {hasBusiness ? (
         <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
           <div className="px-5 pb-4 pt-5">
@@ -57,7 +64,7 @@ export function AppShell({ businessName, user, children }: Props) {
         </header>
 
         {/* The bottom padding keeps the last element clear of the tab bar on phones. */}
-        <main className={cn("container-page flex-1 py-6 lg:py-9", hasBusiness ? "pb-28 lg:pb-12" : "pb-12")}>{children}</main>
+        <main id="main" tabIndex={-1} className={cn("container-page flex-1 py-6 outline-none lg:py-9", hasBusiness ? "pb-28 lg:pb-12" : "pb-12")}>{children}</main>
       </div>
 
       {hasBusiness ? <BottomTabs /> : null}

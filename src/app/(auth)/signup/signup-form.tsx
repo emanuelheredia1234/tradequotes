@@ -31,7 +31,7 @@ export function SignupForm() {
       <Field label="Your name" htmlFor="name" error={form.fieldError("name")}>
         <Input id="name" name="name" type="text" autoComplete="name" autoCapitalize="words" required maxLength={80} invalid={Boolean(form.fieldError("name"))} />
       </Field>
-      <Field label="Email" htmlFor="email" hint="New leads and bookings are sent here." error={form.fieldError("email")}>
+      <Field label="Email" htmlFor="email" hint="New quote requests and bookings are sent here." error={form.fieldError("email")}>
         <Input
           id="email"
           name="email"

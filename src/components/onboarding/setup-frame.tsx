@@ -84,9 +84,10 @@ export function SetupFrame({ current, progress, children }: FrameProps) {
                 <ProgressBar value={pct} label="Setup progress" />
               </span>
             </span>
-            <span className="shrink-0 text-xs font-medium text-muted">{counter}</span>
+            {/* "Step 1 of 7" beside "0 of 6 done" read as two conflicting counts; the bar carries progress here. */}
+            <span className="shrink-0 text-xs font-semibold text-ink-2">All steps</span>
             <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden="true" />
-            <span className="sr-only">Show all steps</span>
+            <span className="sr-only">({counter})</span>
           </summary>
           <nav className="border-t border-line p-2" aria-label="Setup steps">
             <StepList current={current} progress={progress} />

@@ -20,7 +20,7 @@ const schema = z.object({
   APP_BASE_URL: z.string().optional(),
   /** Used to sign unsubscribe links and hash IPs. Generated and stored in the database when unset. */
   APP_SECRET: z.string().optional(),
-  /** Comma-separated emails that are always platform admins. */
+  /** Comma-separated emails that become platform admins once they have reset their password through an emailed link. */
   ADMIN_EMAILS: z.string().optional(),
   /** Set to "false" to stop new contractor sign-ups. */
   ALLOW_SIGNUP: z.string().optional(),

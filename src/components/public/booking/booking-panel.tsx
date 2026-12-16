@@ -24,13 +24,15 @@ interface Props {
   slotGone: boolean;
   /** The contractor viewing their customer's page: times can be seen but not booked. */
   preview?: boolean;
+  /** "Times are Eastern time": the quick choices show no zone of their own. */
+  timezoneNote: string;
 }
 
 /**
  * Booking on the estimate page: the soonest windows as one-tap choices, the
  * full two weeks on request, then the address and a confirm button.
  */
-export function BookingPanel({ token, booking, business, contactPhone, initialSlot, slotGone, preview = false }: Props) {
+export function BookingPanel({ token, booking, business, contactPhone, initialSlot, slotGone, preview = false, timezoneNote }: Props) {
   const router = useRouter();
   const [booked, setBooked] = useState<BookingDto | null>(booking.existing);
   const [selected, setSelected] = useState<SlotDto | null>(initialSlot);
@@ -69,7 +71,7 @@ export function BookingPanel({ token, booking, business, contactPhone, initialSl
 
   if (!booking.enabled) return null;
 
-  if (booked) return <BookingConfirmed booking={booked} label={booking.label} ownerName={owner} />;
+  if (booked) return <BookingConfirmed booking={booked} label={booking.label} ownerName={owner} timezoneNote={timezoneNote} />;
 
   if (selected) {
     return (
@@ -113,6 +115,7 @@ export function BookingPanel({ token, booking, business, contactPhone, initialSl
               <SlotButton key={slot.start} slot={slot} onClick={() => pick(slot)} />
             ))}
           </div>
+          <p className="mt-2.5 text-xs text-muted">{timezoneNote}. The window is when we arrive.</p>
           <Button variant="secondary" size="lg" full className="mt-3" onClick={() => setShowAll(true)}>
             See more times
           </Button>

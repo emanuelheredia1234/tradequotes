@@ -18,7 +18,7 @@ const body = z.strictObject({
  * Starts reading the contractor's website. One reading per business at a time:
  * asking again while one runs answers with its progress instead of starting another.
  */
-export const POST = appRoute({ body, limit: { name: "onboarding-scan", limit: 20, windowMs: 10 * 60_000 } }, async ({ business, body }) => {
+export const POST = appRoute({ body, limit: { name: "onboarding-scan", limit: 20, windowMs: 10 * 60_000 }, perBusiness: { name: "onboarding-scan-business", limit: 20, windowMs: 60 * 60_000 } }, async ({ business, body }) => {
   let current = business;
   if (body.websiteUrl !== undefined) {
     const url = body.websiteUrl ? normalizeWebsite(body.websiteUrl) : null;

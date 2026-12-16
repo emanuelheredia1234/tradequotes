@@ -19,9 +19,14 @@
   --color-surface: #ffffff;
   --color-sunken: #f0ede5;
 
-  --color-brand: #f05a1a;
-  --color-brand-strong: #d44a0e;
+  /* White on brand is 4.97:1 and brand on paper 4.56:1 (WCAG AA for text);
+     the brighter #f05a1a it replaces failed both. brand-strong is for hover
+     and small brand text on brand-soft (5.84:1). */
+  --color-brand: #c4460e;
+  --color-brand-strong: #a63a0c;
   --color-brand-soft: #fff0e8;
+  /* Brand-coloured text on ink panels: the darker brand is only 3.7:1 there, this is 6.7:1. */
+  --color-brand-bright: #f47a3f;
   --color-on-brand: #ffffff;
 
   --color-ok: #14784a;
@@ -68,6 +73,7 @@
   --brand-strong: var(--color-brand-strong);
   --brand-soft: var(--color-brand-soft);
   --on-brand: var(--color-on-brand);
+  --brand-ink: var(--color-brand-strong);
   color-scheme: light;
 }
 

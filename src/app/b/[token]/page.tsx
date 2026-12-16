@@ -4,6 +4,7 @@ import { cache } from "react";
 import { appointmentLabel, bookingByToken } from "@/server/booking/service";
 import { publicBusiness } from "@/server/businesses/public";
 import { estimatePath } from "@/server/leads/compose";
+import { timezoneLabel } from "@/server/settings/operations";
 import { bookingDto } from "@/server/leads/view";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { brandStyle } from "@/components/public/brand-theme";
@@ -45,7 +46,7 @@ export default async function ManageBookingPage(props: PageProps<"/b/[token]">) 
         </div>
         <Card>
           <CardBody className="sm:p-6">
-            <ManageBooking token={token} initial={bookingDto(business, lead, booking)} label={label} ownerName={owner} estimatePath={estimatePath(lead)} />
+            <ManageBooking token={token} initial={bookingDto(business, lead, booking)} label={label} ownerName={owner} estimatePath={estimatePath(lead)} timezoneNote={timezoneLabel(business.timezone)} />
           </CardBody>
         </Card>
         {pub.phone ? (

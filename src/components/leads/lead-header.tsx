@@ -12,7 +12,7 @@ export function LeadHeader({ lead, callIsPrimary }: { lead: LeadDetail; callIsPr
     <header className="space-y-4">
       <Link href="/app/leads" className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-ink-2 hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" />
-        All leads
+        All requests
       </Link>
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">

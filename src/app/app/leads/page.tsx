@@ -9,7 +9,7 @@ import { requireBusiness } from "@/server/auth/current";
 import { quotePath } from "@/server/businesses/service";
 import { listLeads, parseListParams } from "@/server/leads/dashboard";
 
-export const metadata: Metadata = { title: "Leads" };
+export const metadata: Metadata = { title: "Requests" };
 export const dynamic = "force-dynamic";
 
 function Empty({ page, quoteHref }: { page: LeadListPage; quoteHref: string }) {
@@ -63,7 +63,7 @@ export default async function LeadsPage(props: PageProps<"/app/leads">) {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
-        title="Leads"
+        title="Requests"
         description={needsYou ? `${needsYou} ${needsYou === 1 ? "request needs" : "requests need"} you. Customers who hear back fast book more often.` : "Quote requests from your quote page, newest first."}
       />
       <div className="space-y-4">

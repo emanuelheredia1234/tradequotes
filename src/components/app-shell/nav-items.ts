@@ -6,10 +6,10 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-/** The five sections of the dashboard, in the order a lead moves through them. */
+/** The five sections of the dashboard, in the order a request moves through them. */
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/app", label: "Overview", icon: LayoutDashboard },
-  { href: "/app/leads", label: "Leads", icon: Inbox },
+  { href: "/app/leads", label: "Requests", icon: Inbox },
   { href: "/app/jobs", label: "Jobs", icon: CalendarCheck },
   { href: "/app/ads", label: "Ads", icon: Megaphone },
   { href: "/app/settings", label: "Settings", icon: Settings },

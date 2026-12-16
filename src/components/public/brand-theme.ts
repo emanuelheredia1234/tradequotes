@@ -30,7 +30,10 @@ export function brandTheme(colors: { primary: string; ink?: string }): BrandThem
   const base = normalizeHex(colors.primary, "#16324f");
   const pale = contrast(base, WHITE) < 1.8;
   const dark = colors.ink ? normalizeHex(colors.ink, "#0b1220") : null;
-  const fill = !pale ? base : dark && contrast(dark, WHITE) >= 3 ? dark : ensureContrast(base, WHITE, 7);
+  const chosen = !pale ? base : dark && contrast(dark, WHITE) >= 3 ? dark : ensureContrast(base, WHITE, 7);
+  // Near the point where white and dark text tie (bright reds and oranges) neither reaches 4.5:1,
+  // so the button is darkened just enough for white labels to pass WCAG AA.
+  const fill = contrast(chosen, readableOn(chosen)) >= 4.5 ? chosen : ensureContrast(chosen, WHITE, 4.5);
   const onFill = readableOn(fill);
   // Brand-coloured text appears on white cards, on the sunken summary boxes and on the brand tint.
   let ink = ensureContrast(pale ? fill : base, SUNKEN, 4.5);

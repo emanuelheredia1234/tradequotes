@@ -135,7 +135,7 @@ export function EstimatesForm({ estimate, followUps, timezoneLabel }: Props) {
                   />
                 }
               >
-                Each estimate waits in Leads until you check it and tap Send.
+                Each estimate waits in Requests until you check it and tap Send.
               </ModeChoice>
             </div>
           </fieldset>

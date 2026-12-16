@@ -24,7 +24,7 @@ const STEPS: Step[] = [
   {
     icon: CalendarCheck,
     title: "Customers get an estimate and book",
-    body: "A homeowner answers a few questions, receives an estimate range from your price list by email, and picks a time for a visit. The lead and the booking land in your dashboard.",
+    body: "A homeowner answers a few questions, receives an estimate range from your price list by email, and picks a time for a visit. The request and the booking land in your dashboard.",
     yourPart: "Show up and win the job",
   },
 ];

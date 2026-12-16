@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { tooLarge } from "@/server/http/errors";
+import { readBodyCapped } from "@/server/http/body";
 import { publicRoute } from "@/server/http/route";
 import { handleWebhook } from "@/server/social/publish";
 
@@ -16,10 +16,8 @@ const MAX_BODY_BYTES = 256 * 1024;
  * retry; a 5xx asks it to.
  */
 export const POST = publicRoute({ limit: { name: "upload-post-webhook", limit: 600, windowMs: 60_000 } }, async ({ req }) => {
-  const declared = Number(req.headers.get("content-length") ?? "0");
-  if (declared > MAX_BODY_BYTES) throw tooLarge("Payload too large.");
-  const raw = new Uint8Array(await req.arrayBuffer());
-  if (raw.byteLength > MAX_BODY_BYTES) throw tooLarge("Payload too large.");
+  // Read in pieces: a chunked delivery declares no length, and the cap must hold before the signature is even checked.
+  const raw = new Uint8Array(await readBodyCapped(req, MAX_BODY_BYTES, "Payload too large."));
   const reply = await handleWebhook(req.headers, raw);
   return NextResponse.json(reply.body, { status: reply.status });
 });

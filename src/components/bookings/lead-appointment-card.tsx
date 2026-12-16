@@ -9,8 +9,11 @@ import { AppointmentActions } from "./appointment-actions";
 import { AppointmentFacts, AppointmentStatus } from "./appointment-card";
 import { BookButton } from "./book-dialog";
 
-/** The appointment on a request, with the same actions as the Jobs screen, or a way to book one. */
-export function LeadAppointmentCard({ data }: { data: LeadAppointment }) {
+/**
+ * The appointment on a request, with the same actions as the Jobs screen, or a way to book one.
+ * `bookIsPrimary` is false while the estimate waits for review: sending it is then the page's one main action.
+ */
+export function LeadAppointmentCard({ data, bookIsPrimary = true }: { data: LeadAppointment; bookIsPrimary?: boolean }) {
   const { appointment, bookable, context } = data;
   if (!appointment && !bookable) return null;
   const bookLabel = bookable?.kindLabel === KIND_LABELS.job ? "Book the job start" : "Book a visit";
@@ -41,7 +44,7 @@ export function LeadAppointmentCard({ data }: { data: LeadAppointment }) {
         ) : null}
         {bookable ? (
           <div className={cn(appointment && "border-t border-line pt-4")}>
-            <BookButton leads={[bookable]} context={context} label={appointment ? "Book another time" : bookLabel} variant={appointment ? "secondary" : "primary"} full />
+            <BookButton leads={[bookable]} context={context} label={appointment ? "Book another time" : bookLabel} variant={appointment || !bookIsPrimary ? "secondary" : "primary"} full />
           </div>
         ) : null}
         <Link href="/app/jobs" className="-mx-1 flex min-h-11 items-center justify-between rounded-lg px-1 text-sm font-semibold text-ink hover:bg-sunken">

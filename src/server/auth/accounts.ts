@@ -59,8 +59,12 @@ export interface Registration {
 }
 
 /**
- * Creates a contractor account. The first account on a fresh instance, and
- * anyone listed in ADMIN_EMAILS, is a platform admin.
+ * Creates a contractor account. The first account on a fresh instance is a
+ * platform admin. An address listed in ADMIN_EMAILS is not made one here:
+ * sign-up does not prove that whoever types an address owns it, and the
+ * first person to register a listed address would otherwise get every
+ * business's private files. It becomes an admin once it has used a reset
+ * link sent to that inbox (see resetPassword).
  */
 export async function registerUser(input: Registration): Promise<User> {
   const name = input.name.trim().replace(/\s+/g, " ");
@@ -86,7 +90,7 @@ export async function registerUser(input: Registration): Promise<User> {
   try {
     [user] = await db
       .insert(schema.users)
-      .values({ id: newId("usr"), email, name, passwordHash, isAdmin: isFirstUser || adminEmails().includes(email) })
+      .values({ id: newId("usr"), email, name, passwordHash, isAdmin: isFirstUser })
       .returning();
   } catch (err) {
     // Two sign-ups for one address raced past the check above.
@@ -191,7 +195,15 @@ export async function resetPassword(token: string, newPassword: string): Promise
       .where(and(eq(schema.passwordResets.tokenHash, sha256(token)), isNull(schema.passwordResets.usedAt), gt(schema.passwordResets.expiresAt, now)))
       .returning({ userId: schema.passwordResets.userId });
     if (!claimed) throw badRequest(RESET_LINK_INVALID);
-    const [user] = await tx.update(schema.users).set({ passwordHash }).where(eq(schema.users.id, claimed.userId)).returning();
+    const [owner] = await tx.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, claimed.userId));
+    if (!owner) throw badRequest(RESET_LINK_INVALID);
+    // Using a link that was emailed to the address proves the inbox, which is what ADMIN_EMAILS is about.
+    const promote = adminEmails().includes(owner.email) ? { isAdmin: true } : {};
+    const [user] = await tx
+      .update(schema.users)
+      .set({ passwordHash, ...promote })
+      .where(eq(schema.users.id, claimed.userId))
+      .returning();
     if (!user) throw badRequest(RESET_LINK_INVALID);
     await tx.delete(schema.sessions).where(eq(schema.sessions.userId, user.id));
     return user;

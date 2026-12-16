@@ -19,11 +19,12 @@ export function EmergencyBadge() {
 }
 
 /** Marks a request the contractor has not opened yet. */
+/** Not opened by the contractor yet. Not "New": that is a status, and a request can be unopened at any status. */
 export function NewBadge() {
   return (
     <Badge tone="brand">
       <span className="size-1.5 rounded-full bg-(--brand)" aria-hidden="true" />
-      New
+      Not opened
     </Badge>
   );
 }

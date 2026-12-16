@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthCard
       title="Sign in"
-      description="Welcome back. Your leads and booked jobs are waiting."
+      description="Welcome back. Your requests and booked jobs are waiting."
       footer={
         <>
           New to TradeQuotes?{" "}

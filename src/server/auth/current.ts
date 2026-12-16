@@ -3,7 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { findBusinessForUser } from "../businesses/service";
-import { adminEmails, appUrl, isProduction, isReplitWorkspace } from "../env";
+import { appUrl, isProduction, isReplitWorkspace } from "../env";
 import { SESSION_COOKIE, SESSION_MAX_AGE_SECONDS, findSessionUser } from "./session";
 import type { Business, User } from "../db/schema";
 
@@ -40,8 +40,13 @@ export const currentUser = cache(async (): Promise<User | null> => {
   return findSessionUser(await sessionToken());
 });
 
+/**
+ * The stored flag only. Being listed in ADMIN_EMAILS is not enough by itself,
+ * because anyone can sign up with a listed address that has no account yet;
+ * the flag is set when the inbox is proven (see registerUser).
+ */
 export function isAdmin(user: User): boolean {
-  return user.isAdmin || adminEmails().includes(user.email);
+  return user.isAdmin;
 }
 
 /** The user's business, looked up once per request however many components ask. */

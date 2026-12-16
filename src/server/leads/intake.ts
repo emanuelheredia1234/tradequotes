@@ -64,6 +64,11 @@ export interface IntakeResult {
   lead: Lead | null;
 }
 
+/** A homeowner comparing several contractors on this platform stays well under this. */
+export const MAX_REQUESTS_PER_INBOX_PER_DAY = 10;
+/** Many times a busy contractor's real volume; past it the form is being driven by a script. */
+export const MAX_REQUESTS_PER_BUSINESS_PER_HOUR = 60;
+
 /** Bots fill hidden fields and submit within a second or two of loading the page. */
 function looksAutomated(input: LeadSubmission): boolean {
   return Boolean(input.website && input.website.trim()) || input.elapsedMs < 2500;
@@ -105,6 +110,22 @@ export async function createLead(business: Business, input: LeadSubmission, ctx:
     .from(schema.leads)
     .where(and(eq(schema.leads.businessId, business.id), eq(schema.leads.email, email), gt(schema.leads.createdAt, dayAgo)));
   if ((recent?.n ?? 0) >= 4) throw tooManyRequests(3600);
+
+  // The per-address limits above key on a header a client controls (see clientIp), so two more limits
+  // hold whatever address a sender claims. Each request makes the app email whoever is named in it:
+  // one inbox may be named this often across every business here, and one business takes this many
+  // requests an hour (each also costs an estimate run and a notification to the contractor).
+  const [sameInbox] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.leads)
+    .where(and(eq(schema.leads.email, email), gt(schema.leads.createdAt, dayAgo)));
+  if ((sameInbox?.n ?? 0) >= MAX_REQUESTS_PER_INBOX_PER_DAY) throw tooManyRequests(3600);
+  const hourAgo = new Date(Date.now() - 60 * 60_000);
+  const [sameBusiness] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.leads)
+    .where(and(eq(schema.leads.businessId, business.id), gt(schema.leads.createdAt, hourAgo)));
+  if ((sameBusiness?.n ?? 0) >= MAX_REQUESTS_PER_BUSINESS_PER_HOUR) throw tooManyRequests(600);
 
   const source = await resolveSource(business, { code: input.src, utm: input.utm, referrer: input.referrer, userAgent: ctx.userAgent });
   const serviceName = service?.name ?? (input.customService?.trim() || "Something else");

@@ -51,7 +51,7 @@ export default async function LeadPage(props: PageProps<"/app/leads/[id]">) {
             <EstimateCard />
           </div>
           <aside aria-label="Appointment, outcome and notes" className="min-w-0 space-y-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-            {appointment ? <LeadAppointmentCard data={appointment} /> : null}
+            {appointment ? <LeadAppointmentCard data={appointment} bookIsPrimary={!waitingForReview} /> : null}
             <OutcomeCard id={lead.id} name={lead.name} status={lead.status} wonValueCents={lead.wonValueCents} lostReason={lead.lostReason} range={range} />
             <NotesCard leadId={lead.id} notes={lead.notes} />
             <FollowUpCard leadId={lead.id} name={lead.name} initial={lead.followUps} />

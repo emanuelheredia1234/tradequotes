@@ -231,7 +231,7 @@ export function SocialSettings({ view }: { view: SocialSettingsView }) {
     <div className="space-y-6">
       {!view.live ? (
         <Notice tone="warn" title="Demo mode">
-          No publishing key is set up on this TradeQuotes site. The accounts below are examples so you can try connecting and posting. Nothing is sent to social media until a key is added.
+          Posting to social media is not switched on for this TradeQuotes site yet. The accounts below are examples so you can try connecting and posting; nothing appears on your real accounts.
         </Notice>
       ) : null}
       <div aria-live="polite">

@@ -429,7 +429,7 @@ export function PhotosStep({ initial, back, next }: Props) {
         )}
       </StepFooter>
       {count > 0 && count < RECOMMENDED_PHOTOS ? (
-        <p className="-mt-4 text-right text-sm text-muted">One photo is enough to start. More photos give your ads more variety.</p>
+        <p className="mt-3 text-center text-sm text-muted sm:-mt-4 sm:text-right">One photo is enough to start. More photos give your ads more variety.</p>
       ) : null}
     </div>
   );

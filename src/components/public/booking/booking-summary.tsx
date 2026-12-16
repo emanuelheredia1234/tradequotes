@@ -3,7 +3,8 @@ import type { BookingDto } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 /** When and where, as a definition list: the two facts a customer checks on the day. */
-export function BookingFacts({ booking, className }: { booking: BookingDto; className?: string }) {
+/** `timezoneNote` ("Times are Eastern time") matters when the customer reads it away from home or on a phone set to another zone. */
+export function BookingFacts({ booking, className, timezoneNote }: { booking: BookingDto; className?: string; timezoneNote?: string }) {
   return (
     <dl className={cn("space-y-3", className)}>
       <div className="flex gap-3">
@@ -11,7 +12,10 @@ export function BookingFacts({ booking, className }: { booking: BookingDto; clas
           <Clock className="size-5 text-(--brand-ink)" aria-hidden="true" />
           <span className="sr-only">When</span>
         </dt>
-        <dd className="text-[15px] font-semibold text-ink">{booking.whenLabel}</dd>
+        <dd className="text-[15px] font-semibold text-ink">
+          {booking.whenLabel}
+          {timezoneNote ? <span className="block text-xs font-normal text-muted">{timezoneNote}</span> : null}
+        </dd>
       </div>
       <div className="flex gap-3">
         <dt className="mt-0.5">
@@ -25,7 +29,7 @@ export function BookingFacts({ booking, className }: { booking: BookingDto; clas
 }
 
 /** Confirmation shown on the estimate page once a time is booked. */
-export function BookingConfirmed({ booking, label, ownerName }: { booking: BookingDto; label: string; ownerName: string }) {
+export function BookingConfirmed({ booking, label, ownerName, timezoneNote }: { booking: BookingDto; label: string; ownerName: string; timezoneNote?: string }) {
   return (
     <div role="status" className="animate-rise">
       <div className="flex items-center gap-2.5">
@@ -33,7 +37,7 @@ export function BookingConfirmed({ booking, label, ownerName }: { booking: Booki
         <p className="text-lg font-bold text-ink">{label} booked</p>
       </div>
       <p className="mt-1 text-[15px] text-muted">{ownerName} will see you then. We emailed you a confirmation.</p>
-      <BookingFacts booking={booking} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
+      <BookingFacts booking={booking} timezoneNote={timezoneNote} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
       <div className="mt-4 grid gap-2">
         <a
           href={booking.googleCalendarUrl}

@@ -24,7 +24,8 @@ export function PlatformResults({ post }: { post: AdPostSummary }) {
         <li key={r.platform} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2">
           <span className="text-sm font-semibold text-ink">{r.label}</span>
           <span className="flex items-center gap-2">
-            <Badge tone={POST_TARGET_STATUS[r.status].tone}>{POST_TARGET_STATUS[r.status].label}</Badge>
+            {/* A green "Published" beside a simulated post would read as live on that platform. */}
+            {post.simulated && r.status === "published" ? <Badge tone="warn">Simulated only</Badge> : <Badge tone={POST_TARGET_STATUS[r.status].tone}>{POST_TARGET_STATUS[r.status].label}</Badge>}
             {r.url ? (
               <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink sm:min-h-0">
                 View post
@@ -114,10 +115,16 @@ export function PostActions({ post, onChanged }: { post: AdPostSummary; onChange
   );
 }
 
+/** One-word status for tight spots; a simulated post never says "Published". */
+export function postStatusLabel(post: Pick<AdPostSummary, "status" | "simulated">): string {
+  return post.simulated && (post.status === "published" || post.status === "partial") ? "Simulated" : POST_STATUS[post.status].label;
+}
+
 export function PostStatusBadges({ post }: { post: AdPostSummary }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
-      <Badge tone={POST_STATUS[post.status].tone}>{POST_STATUS[post.status].label}</Badge>
+      {/* A simulated post never appeared anywhere, so it is not shown as published next to the "Simulated" mark. */}
+      {post.simulated && (post.status === "published" || post.status === "partial") ? null : <Badge tone={POST_STATUS[post.status].tone}>{POST_STATUS[post.status].label}</Badge>}
       {post.simulated ? <Badge tone="warn">Simulated</Badge> : null}
     </span>
   );

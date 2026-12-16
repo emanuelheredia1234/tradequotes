@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { HttpError, badRequest, forbidden, tooManyRequests, unauthorized } from "./errors";
+import { readBodyCapped } from "./body";
 import { rateLimit, type RateLimitRule } from "../security/rate-limit";
 import { findSessionUser, SESSION_COOKIE } from "../auth/session";
 import { businessForUser, isAdmin } from "../auth/current";
@@ -41,7 +42,22 @@ interface Options<B, Q> {
   query?: z.ZodType<Q>;
   /** Per-IP limit applied before anything else. */
   limit?: RateLimitRule & { name: string };
+  /** Largest JSON body accepted, in bytes (default `MAX_JSON_BYTES`). */
+  maxBodyBytes?: number;
+  /**
+   * Dashboard routes only: a limit per business on top of the per-IP one. The
+   * address is whatever a client says it is (see clientIp), so work that costs
+   * real money (model calls, renders, emails) is also capped for the account.
+   */
+  perBusiness?: RateLimitRule & { name: string };
 }
+
+/**
+ * Far above any form this app sends (the largest, the website step with its
+ * kept reviews, stays under 200 KB), and small enough that parsing it costs
+ * nothing worth attacking.
+ */
+export const MAX_JSON_BYTES = 512 * 1024;
 
 type Result = Response | Record<string, unknown> | unknown[] | null | void;
 type NextHandler = (req: NextRequest, ctx: { params: Promise<Params> }) => Promise<Response>;
@@ -103,11 +119,12 @@ function fieldErrors(error: z.ZodError): Record<string, string> {
   return out;
 }
 
-async function parseBody<B>(req: NextRequest, schema: z.ZodType<B> | undefined): Promise<B> {
+async function parseBody<B>(req: NextRequest, schema: z.ZodType<B> | undefined, maxBytes: number): Promise<B> {
   if (!schema) return undefined as B;
+  const bytes = await readBodyCapped(req, maxBytes);
   let raw: unknown;
   try {
-    const text = await req.text();
+    const text = bytes.toString("utf8");
     raw = text ? JSON.parse(text) : {};
   } catch {
     throw badRequest("The request body is not valid JSON.");
@@ -156,7 +173,7 @@ function build<B, Q, P extends Params, C extends BaseContext<B, Q, P>>(
       const params = ((await routeCtx?.params) ?? {}) as P;
       const base: BaseContext<B, Q, P> = { req, params, body: undefined as B, query: parseQuery(req, opts.query), ip };
       const ctx = await resolve(req, base);
-      ctx.body = await parseBody(req, opts.body);
+      ctx.body = await parseBody(req, opts.body, opts.maxBodyBytes ?? MAX_JSON_BYTES);
       return toResponse(await handler(ctx));
     } catch (err) {
       return errorResponse(err);
@@ -202,6 +219,10 @@ export function appRoute<B = undefined, Q = undefined, P extends Params = Params
       if (!user) throw unauthorized();
       const business = await businessForUser(user.id);
       if (!business) throw forbidden("Finish setting up your business first.");
+      if (opts.perBusiness) {
+        const r = rateLimit(opts.perBusiness.name, business.id, opts.perBusiness);
+        if (!r.ok) throw tooManyRequests(r.retryAfterSeconds);
+      }
       return { ...base, user, business };
     },
     handler,

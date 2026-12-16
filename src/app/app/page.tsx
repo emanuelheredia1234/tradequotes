@@ -43,11 +43,16 @@ export default async function OverviewPage(props: PageProps<"/app">) {
     <div className="mx-auto max-w-6xl space-y-8">
       <div>
         <PageHeader title={greeting(business.timezone, business.profile.ownerName)} description={summary || "Here is what is happening with your business."} />
-        <QuickActions quoteUrl={quoteUrl(business)} primary={!showChecklist} />
+        {showChecklist ? null : <QuickActions quoteUrl={quoteUrl(business)} primary />}
       </div>
 
       {showChecklist ? (
-        <SetupChecklist progress={progress} />
+        // During setup "Continue setup" is the one main action: on a phone the three stacked
+        // shortcuts above it pushed it below the fold, so they follow the checklist instead.
+        <div className="space-y-3">
+          <SetupChecklist progress={progress} />
+          <QuickActions quoteUrl={quoteUrl(business)} primary={false} />
+        </div>
       ) : gaps.length ? (
         // The checklist already asks for these details; on their own they need saying here.
         <div className="space-y-2">

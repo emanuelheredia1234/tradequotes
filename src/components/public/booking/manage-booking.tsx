@@ -19,10 +19,12 @@ interface Props {
   label: string;
   ownerName: string;
   estimatePath: string;
+  /** "Times are Eastern time", shown with the booked window. */
+  timezoneNote: string;
 }
 
 /** Reschedule or cancel an appointment from the link in the confirmation email. */
-export function ManageBooking({ token, initial, label, ownerName, estimatePath }: Props) {
+export function ManageBooking({ token, initial, label, ownerName, estimatePath, timezoneNote }: Props) {
   const [booking, setBooking] = useState(initial);
   const [mode, setMode] = useState<"view" | "reschedule">("view");
   const [picked, setPicked] = useState<SlotDto | null>(null);
@@ -101,7 +103,7 @@ export function ManageBooking({ token, initial, label, ownerName, estimatePath }
     return (
       <div>
         <Badge tone={status.tone}>{status.label}</Badge>
-        <BookingFacts booking={booking} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
+        <BookingFacts booking={booking} timezoneNote={timezoneNote} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
         <p className="mt-4 text-[15px] text-muted">This appointment has passed and can no longer be changed online.</p>
         <Link href={estimatePath} className="mt-3 inline-flex h-11 items-center text-[15px] font-semibold text-(--brand-ink) underline-offset-4 hover:underline">
           See your estimate
@@ -124,7 +126,7 @@ export function ManageBooking({ token, initial, label, ownerName, estimatePath }
             <CheckCircle2 className="size-6 shrink-0 text-ok" aria-hidden="true" />
             <h2 className="text-lg font-bold text-ink">{label} booked</h2>
           </div>
-          <BookingFacts booking={booking} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
+          <BookingFacts booking={booking} timezoneNote={timezoneNote} className="mt-4 rounded-(--radius-control) bg-sunken p-4" />
           <a href={booking.googleCalendarUrl} rel="noopener" className="mt-3 inline-flex h-11 items-center gap-2 text-[15px] font-semibold text-(--brand-ink) underline-offset-4 hover:underline">
             <CalendarPlus className="size-4" aria-hidden="true" />
             Add to Google Calendar

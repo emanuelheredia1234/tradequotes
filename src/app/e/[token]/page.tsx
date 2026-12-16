@@ -5,6 +5,7 @@ import { Eye } from "lucide-react";
 import type { SlotDto } from "@/lib/api";
 import { businessForUser, currentUser } from "@/server/auth/current";
 import { openSlots } from "@/server/booking/service";
+import { timezoneLabel } from "@/server/settings/operations";
 import { estimateView, leadByToken, slotDto } from "@/server/leads/view";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { brandStyle } from "@/components/public/brand-theme";
@@ -98,7 +99,7 @@ export default async function EstimatePage(props: PageProps<"/e/[token]">) {
                   description={view.booking.existing ? undefined : `${owner} comes to see the job and confirm the price. It takes about ${view.booking.visitMinutes} minutes.`}
                 />
                 <CardBody>
-                  <BookingPanel token={token} booking={view.booking} business={pub} contactPhone={view.contact.phone} initialSlot={initialSlot} slotGone={slotGone} preview={preview} />
+                  <BookingPanel token={token} booking={view.booking} business={pub} contactPhone={view.contact.phone} initialSlot={initialSlot} slotGone={slotGone} preview={preview} timezoneNote={timezoneLabel(business.timezone)} />
                 </CardBody>
               </Card>
             </section>

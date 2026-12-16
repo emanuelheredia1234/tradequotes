@@ -22,7 +22,7 @@ function JobPhoto() {
       <path d="M150 92 82 158h136z" fill="#efe7d8" />
       <path d="M118 96 92 121M150 58v10M182 96l26 25M72 138l-18 17M228 138l18 17" stroke="#2c4a69" strokeWidth="3" strokeLinecap="round" />
       <circle cx="150" cy="130" r="13" fill="#a6cbe8" stroke="#fff" strokeWidth="3" />
-      <rect x="136" y="200" width="28" height="62" rx="2" fill="#f05a1a" />
+      <rect x="136" y="200" width="28" height="62" rx="2" fill="#c4460e" />
       <circle cx="158" cy="232" r="2" fill="#fff" />
       <g fill="#a6cbe8" stroke="#fff" strokeWidth="3">
         <rect x="80" y="188" width="38" height="40" rx="2" />

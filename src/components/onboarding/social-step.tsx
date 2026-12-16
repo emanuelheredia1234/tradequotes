@@ -148,8 +148,8 @@ export function SocialStep({ live, accounts: initialAccounts, back, next }: Prop
   return (
     <div className="space-y-6">
       {!live ? (
-        <Notice tone="info" title="Demo mode">
-          Publishing is not switched on for this installation yet, so connections and posts are simulated: nothing is posted to your real accounts until the operator adds the publishing key.
+        <Notice tone="warn" title="Demo mode">
+          Posting to social media is not switched on for this TradeQuotes site yet, so connecting and posting are only simulated: nothing appears on your real accounts.
         </Notice>
       ) : null}
 

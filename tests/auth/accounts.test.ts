@@ -13,6 +13,7 @@ import {
   updateUserName,
 } from "@/server/auth/accounts";
 import * as passwords from "@/server/auth/password";
+import { isAdmin } from "@/server/auth/current";
 import { createSession, findSessionUser } from "@/server/auth/session";
 import { sha256 } from "@/server/security/secret";
 import { HttpError } from "@/server/http/errors";
@@ -52,13 +53,26 @@ describe("registerUser", () => {
     expect(second.isAdmin).toBe(false);
   });
 
-  it("makes anyone listed in ADMIN_EMAILS an admin, whatever the letter case", async () => {
+  it("does not make an ADMIN_EMAILS address an admin at sign-up, which proves nothing about the inbox", async () => {
     await registerUser({ name: "First", email: "first@example.com", password: PASSWORD });
     setEnv({ ADMIN_EMAILS: "ops@example.com, Boss@Example.com" });
     const boss = await registerUser({ name: "Boss", email: "boss@example.com", password: PASSWORD });
-    const other = await registerUser({ name: "Other", email: "other@example.com", password: PASSWORD });
-    expect(boss.isAdmin).toBe(true);
-    expect(other.isAdmin).toBe(false);
+    expect(boss.isAdmin).toBe(false);
+    expect(isAdmin(boss)).toBe(false);
+  });
+
+  it("makes an ADMIN_EMAILS address an admin once it has used a reset link sent there, whatever the letter case", async () => {
+    await registerUser({ name: "First", email: "first@example.com", password: PASSWORD });
+    setEnv({ ADMIN_EMAILS: "ops@example.com, Boss@Example.com" });
+    await registerUser({ name: "Boss", email: "boss@example.com", password: PASSWORD });
+    await registerUser({ name: "Other", email: "other@example.com", password: PASSWORD });
+
+    await requestPasswordReset("boss@example.com");
+    const boss = await resetPassword(lastResetToken(), "another-good-password");
+    await requestPasswordReset("other@example.com");
+    const other = await resetPassword(lastResetToken(), "another-good-password");
+    expect(isAdmin(boss)).toBe(true);
+    expect(isAdmin(other)).toBe(false);
   });
 
   it("rejects an email that is already registered, ignoring case, with an error on the email field", async () => {

@@ -369,9 +369,9 @@ export function PublishDialog({ ad, open, onClose, onPosted }: Props) {
       >
         {!options.live ? (
           <Notice tone="warn" title="Simulated post">
-            No publishing key is set up on this TradeQuotes site, so nothing
-            will appear on social media. The post is recorded so you can see how
-            it works.
+            Posting to social media is not switched on for this TradeQuotes
+            site yet, so nothing will appear on your accounts. The post is
+            recorded so you can see how it works.
           </Notice>
         ) : null}
         <fieldset className="space-y-3">

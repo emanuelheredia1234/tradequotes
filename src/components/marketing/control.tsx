@@ -14,7 +14,7 @@ export function Control() {
       <div className="container-page">
         <div className="rounded-3xl bg-ink px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 lg:px-14">
           <div>
-            <p className="text-sm font-bold uppercase tracking-wider text-brand">You set the rules</p>
+            <p className="text-sm font-bold uppercase tracking-wider text-brand-bright">You set the rules</p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight sm:text-[40px] sm:leading-[1.1]">It works for you, on your terms.</h2>
             <p className="mt-4 text-lg leading-relaxed text-white/70">Automation is only useful when it says what you would have said. So every number, time and word starts from something you set.</p>
           </div>

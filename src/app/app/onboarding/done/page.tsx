@@ -92,7 +92,7 @@ export default async function SetupDonePage() {
                 <span>
                   In{" "}
                   <Link href="/app/leads" className="font-semibold text-ink underline underline-offset-4">
-                    Leads
+                    Requests
                   </Link>
                   , each with its estimate and what the customer told you.
                 </span>

@@ -29,8 +29,8 @@ const FEATURES: Feature[] = [
   },
   {
     icon: Route,
-    title: "Know which post brought each lead",
-    body: "Every ad carries its own tracked link, so each lead shows the post and platform it came from. Do more of what works.",
+    title: "Know which post brought each request",
+    body: "Every ad carries its own tracked link, so each request shows the post and platform it came from. Do more of what works.",
   },
   {
     icon: Smartphone,

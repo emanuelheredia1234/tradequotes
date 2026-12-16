@@ -5,8 +5,7 @@ import { useRouter } from "next/navigation";
 import { Film, ImageIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 import type { AdPostRow, AdPostsPage } from "@/lib/dto/ads";
-import { POST_STATUS } from "@/lib/labels";
-import { PlatformResults, PostActions, PostStatusBadges } from "./post-item";
+import { PlatformResults, PostActions, PostStatusBadges, postStatusLabel } from "./post-item";
 
 function Thumb({ ad, className }: { ad: AdPostRow["ad"]; className?: string }) {
   return (
@@ -71,11 +70,11 @@ export function PostCalendar({ page }: { page: AdPostsPage }) {
                     if (!post) return null;
                     return (
                       <li key={id}>
-                        <a href={`#post-${id}`} className="flex items-center gap-1.5 rounded-md p-1 hover:bg-sunken" title={`${post.ad.title}, ${POST_STATUS[post.status].label}`}>
+                        <a href={`#post-${id}`} className="flex items-center gap-1.5 rounded-md p-1 hover:bg-sunken" title={`${post.ad.title}, ${postStatusLabel(post)}`}>
                           <Thumb ad={post.ad} className="h-8 w-6.5" />
                           <span className="min-w-0 text-xs leading-tight">
                             <span className="block font-semibold text-ink">{post.timeLabel}</span>
-                            <span className="block truncate text-muted">{POST_STATUS[post.status].label}</span>
+                            <span className="block truncate text-muted">{postStatusLabel(post)}</span>
                           </span>
                         </a>
                       </li>
